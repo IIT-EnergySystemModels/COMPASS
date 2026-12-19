@@ -1,3 +1,178 @@
 ## Mathematical optimisation
 
-<!-- TODO: Add section content. -->
+### Building an optimisation problem
+
+An optimisation model requires a defined choice of **decision variables**,
+a set of permitted choices described by **constraints** and an **objective
+function** that evaluates those choices. Parameters are inputs such as demand,
+costs, capacities and time duration. Sets identify the elements over which
+decisions and constraints are defined. The mathematical structure determines
+the class of optimisation problem and the solution methods that can be used.
+Ramos, Sánchez and Wogrin introduce these elements and the geometry of
+linear programming in their lectures [@ramosEtAlLP, PDF pp. 4–19].
+
+Consider the decision in Chapter 2, under the assumptions that demand and
+availability are known, generation is continuously adjustable from zero to its
+available maximum, and there is no network or storage operation. Using the
+notation we will employ throughout the book:
+
+| Symbol | Code name | Unit | Interpretation |
+|:--|:--|:--|:--|
+| $n \in N$ | `n` | 1 | Operating interval |
+| $g \in G$ | `g` | 1 | Eligible generator |
+| $D_n$ | `pDemand` | MW | Electricity demand |
+| $DUR_n$ | `pDuration` | h | Physical interval duration |
+| $GP_g^{max}$ | `pMaxOutput` | MW | Available maximum production |
+| $CV_g$ | `pVariableCost` | €/MWh | Marginal production cost |
+| $gp_{ng}$ | `vOutput` | MW | Generation output (decision) |
+
+The economic dispatch problem can be written as
+
+$$
+\begin{aligned}
+\min_{gp}\ C &= \sum_{n\in N}\sum_{g\in G} DUR_n\,CV_g\,gp_{ng} \\
+\text{subject to}\quad
+\sum_{g\in G} gp_{ng}
+  &= D_n && \forall n\in N, \\
+0 \le gp_{ng}
+  &\le GP_g^{max} && \forall n\in N,\ g\in G.
+\end{aligned}
+$$ {#eq-intro-lp}
+
+The objective is the total variable generation cost in euros
+(`eTotalCost`). The first constraint is the power balance (`eBalance`).
+The second limits generation (`eMaxOutput` and the nonnegative variable
+domain). The product of power (MW) and duration (h) gives energy (MWh).
+Multiplying energy by the variable cost (€/MWh) yields euros.
+
+A **feasible solution** satisfies all constraints, including the variable
+domains. The feasible set contains all such solutions. An **optimal
+solution** is a feasible solution with the best objective value. Knowing that
+a schedule is feasible does not establish that it is optimal. An infeasible
+problem has no schedule satisfying all its constraints.
+
+For the strict, single interval dispatch in @eq-intro-lp, with nonnegative
+demand and available limits, feasibility is equivalent to
+
+$$
+D_n \le \sum_{g\in G} GP_g^{max}.
+$$ {#eq-intro-feasibility}
+
+This equivalence relies on the assumption that each generator can freely
+choose any output between zero and its limit. Once minimum production,
+reserve requirements, ramps or transmission limits are introduced, this
+aggregate capacity check alone is generally insufficient.
+
+### A two-generator calculation by hand
+
+To see the difference between feasible and optimal decisions, select two
+gas generators from the 16G-ED input file. Retain their available limits and
+variable costs, but set an illustrative demand of 350 MW for one hour,
+served by these two units only. This is a controlled teaching calculation,
+not the original 16G-ED operating point. There is no new solver model.
+
+| Asset | Available output (MW) | Variable cost (€/MWh) |
+|:--|--:|--:|
+| CCGT_5 | 300 | 84.90 |
+| CCGT_1 | 200 | 85.35 |
+
+The outputs must sum to 350 MW. Consequently, CCGT_5 can produce between
+150 and 300 MW, while CCGT_1 supplies the remainder. The capacity bounds
+form a rectangle in two dimensions. The balance restricts feasible
+solutions to a line segment inside that rectangle (@fig-intro-dispatch).
+
+![Feasible output combinations for the two-generator hand calculation. The shaded rectangle respects generation limits; only the highlighted segment also satisfies demand.](figures/dispatch-feasible-set.svg){#fig-intro-dispatch width=95% fig-alt="CCGT 5 output on the horizontal axis and CCGT 1 output on the vertical axis. The feasible line segment runs from (150, 200) to (300, 50), with the minimum cost at (300, 50)."}
+
+| Output CCGT_5 (MW) | Output CCGT_1 (MW) | Total cost (€) | Feasible? |
+|--:|--:|--:|:--|
+| 150 | 200 | 29,805.00 | Yes |
+| 250 | 100 | 29,760.00 | Yes |
+| 300 | 50 | 29,737.50 | Yes |
+| 350 | 0 | — | No: CCGT_5 exceeds its available limit |
+
+Moving 1 MW of production from CCGT_1 to CCGT_5 reduces the cost by €0.45
+over the one-hour interval. Cost therefore decreases along the feasible
+segment until CCGT_5 reaches 300 MW. The third schedule minimizes cost,
+saving €67.50 relative to the first. Making the cheaper unit produce
+350 MW would violate its limit, regardless of the calculated cost.
+
+In this linear programming (LP) model the objective and constraints are
+linear in continuous decision variables. In a bounded nonempty feasible
+polyhedron, at least one optimal solution is an extreme point. A whole edge
+or face can also be optimal if the objective is constant along it. In a
+larger LP, algorithms such as simplex and interior-point methods can solve
+the problem without listing every feasible schedule.
+
+### Marginal values and sensitivity
+
+The dual value (also called the shadow price) of a constraint describes the
+local change in the optimal objective resulting from a change in its
+right-hand side, with an appropriate sign convention
+[@ramosEtAlLP, PDF pp. 99–111, 120–125].
+
+In the hand calculation, raising demand from 350 to 351 MW requires CCGT_1
+to produce one additional MW because CCGT_5 is already at its limit.
+The new cost is €29,822.85. The change in cost per additional MWh is
+€85.35/MWh. This conclusion holds while the same generator has spare
+capacity and other inputs are unchanged. At a boundary where the marginal
+unit changes, a unique two-sided marginal value need not exist.
+
+For a one-hour interval, the numerical values in €/MW per interval and
+€/MWh coincide. In general, the shadow value of the unscaled MW balance
+has units of euros per MW for the interval. Divide this value by the
+physical duration in hours to express it per MWh. Chapter 2 uses the
+same interpretation for the full reference fleet.
+
+### Discrete decisions and large problems
+
+Some decisions cannot be represented by arbitrary continuous values. A
+thermal generating unit is either committed or not in a given interval; a
+candidate transmission circuit may either be built or not. When a linear
+formulation has both continuous and integer or binary decision variables,
+it becomes a mixed-integer linear programme (MILP)
+[@ramosEtAlMIP, PDF pp. 3–6]. When nonlinear relationships such as detailed AC power flow are retained
+without reformulation, the resulting continuous problem is a nonlinear
+programme (NLP). Combining nonlinear relationships with integer decisions
+can result in a mixed-integer nonlinear programme.
+
+An LP relaxation of a MILP replaces integer domains by continuous ones while
+retaining the other restrictions. For a minimisation problem the relaxation
+provides a lower bound on the integer optimum if the relaxation has a finite
+optimal value. A feasible integer solution provides an upper bound.
+Branch-and-bound divides the set of integer decisions into subproblems,
+using bounds and feasibility to eliminate parts of the search; cutting
+planes can strengthen the relaxation. These concepts are developed in
+Ramos, Sánchez and Wogrin's lectures [@ramosEtAlMIP, PDF pp. 14–17, 29–31].
+Their lecture also cites Klotz and Newman on practical ways to address
+difficult MILPs [@klotzNewman2013].
+
+Adding temporal and network detail may increase variables, constraints and
+data requirements. Binary decisions can also make the search more difficult.
+Record the solver's termination status, objective bounds and gap for MILPs.
+A time-limited feasible solution is not necessarily a proven optimum.
+For this reason, later teaching examples use short windows and a common
+small dataset while discussing what must change in larger applications.
+
+### Try it yourself
+
+1. Calculate the unused capacity of the full 16G-ED baseline in the previous
+   section and explain why it does not establish network or reserve feasibility.
+2. For the two-unit calculation, set demand to 501 MW. Without solving,
+   determine whether there is a feasible dispatch.
+3. Return to 350 MW and set the physical duration to 0.5 h. Calculate the
+   energy supplied and the optimal variable cost.
+4. If the two generators had identical marginal costs, identify two distinct
+   feasible schedules with the same objective value. Why would comparing
+   individual outputs across solvers then be inappropriate?
+
+::: {.callout-tip collapse="true"}
+## Check your reasoning
+
+1. There is 1,908.919878096 MW of aggregate unused available capacity; the
+   model does not represent reserve deliverability or a network.
+2. Demand exceeds the combined 500 MW limit, so the strict balance is infeasible.
+3. The same optimal power dispatch delivers 175 MWh; cost is €14,868.75.
+4. For example, (150, 200) and (300, 50) MW are both optimal when the
+   marginal costs are identical. Feasibility and objective value must agree;
+   the particular allocation need not.
+:::
