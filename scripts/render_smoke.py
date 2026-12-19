@@ -21,6 +21,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "examples/data/compass_16g/variants/16G-ED"
 SITE = ROOT / "_site"
+INTRO = Path("chapters/01-introduction")
 ED = Path("chapters/02-economic-dispatch")
 PAGES = {"python": ED / "index-examples-in-python.html",
          "julia": ED / "index-examples-in-julia.html"}
@@ -104,6 +105,48 @@ def link_target(site, relative, href):
     return target.resolve(), unquote(link.fragment)
 
 
+def check_crossrefs(site, pages):
+    """Verify local bibliography, equation and figure references."""
+    count = 0
+    for relative in pages:
+        page = Page(site / relative)
+        for href in page.links:
+            target = link_target(site, relative, href)
+            if target is None:
+                continue
+            path, fragment = target
+            if fragment.startswith(("ref-", "eq-", "fig-")):
+                require(path.is_file(), f"{relative}: missing cross-reference file {href}")
+                require(fragment in Page(path).ids, f"{relative}: missing cross-reference anchor {href}")
+                count += 1
+    return count
+
+
+def check_placeholders(chapter):
+    for path in (ROOT / chapter).glob("*.qmd"):
+        require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", path.read_text(), re.I),
+                f"Unfinished placeholder in completed chapter: {path}")
+
+
+def check_intro(site):
+    """Verify Chapter 1 reaches both runnable examples, with resolved citations and figures."""
+    relative = INTRO / "index.html"
+    page = Page(site / relative)
+    targets = {link_target(site, relative, href)[0] for href in page.links
+               if link_target(site, relative, href)}
+    for path in PAGES.values():
+        require((site / path).resolve() in targets, f"Introduction missing link to {path}")
+        require((site / path).is_file(), f"Introduction example target missing: {path}")
+    for anchor in ("eq-intro-lp", "eq-intro-feasibility", "eq-intro-balance",
+                   "fig-intro-dispatch"):
+        require(anchor in page.ids, f"Introduction missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No introduction bibliography/equation/figure references were checked")
+    check_placeholders(INTRO)
+    print(f"Introduction navigation and {count} bibliography/equation/figure links verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -112,22 +155,9 @@ def check_links(site):
                if link_target(site, landing, href)}
     for path in PAGES.values():
         require((site / path).resolve() in targets, f"ED landing missing link to {path}")
-    count = 0
-    for relative in [landing, *PAGES.values()]:
-        page = Page(site / relative)
-        for href in page.links:
-            target = link_target(site, relative, href)
-            if target is None:
-                continue
-            path, fragment = target
-            if fragment.startswith(("ref-", "eq-")):
-                require(path.is_file(), f"{relative}: missing cross-reference file {href}")
-                require(fragment in Page(path).ids, f"{relative}: missing cross-reference anchor {href}")
-                count += 1
+    count = check_crossrefs(site, [landing, *PAGES.values()])
     require(count > 0, "No ED bibliography/equation anchor references were checked")
-    for path in (ROOT / ED).glob("*.qmd"):
-        require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", path.read_text(), re.I),
-                f"Unfinished placeholder in completed ED chapter: {path}")
+    check_placeholders(ED)
     print(f"ED navigation and {count} bibliography/equation links verified", flush=True)
     return count
 
@@ -171,6 +201,7 @@ def main(report):
     evidence["baseline_seconds"] = render("baseline")
     evidence["baseline"] = read_outputs(SITE, demand, objective)
     evidence["checked_links"] = check_links(SITE)
+    evidence["intro_checked_links"] = check_intro(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -182,6 +213,7 @@ def main(report):
     evidence["restored"] = read_outputs(SITE, demand, objective)
     require(evidence["baseline"] == evidence["restored"], "Restored displayed results differ")
     check_links(SITE)
+    check_intro(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)
