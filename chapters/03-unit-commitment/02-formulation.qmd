@@ -1,201 +1,312 @@
 ## Formulation
 
-Here we present the mathematical formulation of the unit commitment problem solved by the model.
+The deterministic formulation adapts the cost, balance, operating reserve, storage and thermal commitment equations in @ramos2026SDUC (PDF pp. 82–100, 108–110) and the openSDUC documentation [@openSDUCDocs]. The notation follows Chapter 1. The formulation below is a compact teaching MILP, not a reproduction of the complete stochastic or security-constrained model. It separates total output from the block above minimum output and uses chronological start times for minimum up/down obligations.
 
-The presentation follows the stochastic unit commitment lecture and the openSDUC model documentation, adapted here to the deterministic book formulation [@ramos2026SDUC; @openSDUCDocs]. For a comparison framework for unit commitment formulations, see @tejadaArango2020UC.
+### Indices and sets
 
-## Indices
+| Symbol | Code | Meaning |
+|---|---|---|
+| $n\in N$ | `n` | Chronologically ordered operating intervals |
+| $g\in G$ | `g` | All generation assets, including storage discharging |
+| $t\in T\subseteq G$ | `t` | Thermal units with binary commitment |
+| $e\in E\subseteq G$ | `e` | Storage assets |
+| $gu\in GU$, $gd\in GD$ | `gu`, `gd` | Upward- and downward-reserve eligible units (both gas-only here) |
+| $e\in E_c\subseteq E$ | `pump` | Storage with positive charging capability |
 
-::: {.tbl-fit}
-| Symbol   | Description                                             |
-|:---------|:--------------------------------------------------------|
-| $n$      | Load level                                              |
-| $\nu$    | Time step. Duration of each load level (e.g., 2 h, 3 h) |
-| $g$      | Generator (thermal or hydro unit or ESS)                |
-| $t$      | Thermal unit                                            |
-| $e$      | Energy Storage System (ESS)                             |
-:::
+The symbol $n^-$ denotes the interval immediately before $n$; for the first interval use the supplied initial state. Let $H_n=\sum_{k<n}DUR_k$ be the elapsed hours at the start of interval $n$. All intervals in this example have duration one hour. The formulation uses $DUR_n$ as the elapsed ramping interval for the hourly schedule.
 
-## Parameters
+### Parameters
 
-They are written in uppercase letters.
+| Symbol | Code | Unit | Description |
+|---|---|---|---|
+| $D_n$ | `pDemand` | MW | Demand |
+| $DUR_n$ | `pDuration` | h | Interval duration |
+| $GP^{max}_{ng}$ | `pMaxOutput` | MW | Available output (including profile limits) |
+| $GP^{min}_t$ | `pMinOutput` | MW | Minimum stable thermal output |
+| $CAP^0_g$ | `pExistingPowerCapacity` | MW | Rated output; also assumed startup/shutdown capability |
+| $CV_g$ | `pVariableCost` | €/MWh | Marginal electrical generation cost |
+| $CF_t$ | `pFixedCost` | €/h | No-load cost while committed |
+| $CSU_t,CSD_t$ | `pStartupCost`, `pShutdownCost` | €/event | Startup/shutdown costs |
+| $CENS$ | `pUnservedEnergyCost` | €/MWh | Unserved-energy penalty |
+| $RU_t,RD_t$ | `pRampUp`, `pRampDown` | MW/h | Normal thermal ramp rates |
+| $TU_t,TD_t$ | `pMinUpTime`, `pMinDownTime` | h | Minimum continuous on/off time |
+| $UC^0_t,GP^0_t$ | `pInitialCommitment`, `pInitialOutput` | 1, MW | Commitment and output immediately before first interval |
+| $TU^0_t,TD^0_t$ | `pInitialUpTime`, `pInitialDownTime` | h | Initial elapsed on/off time |
+| $UR_n,DR_n$ | `pOperReserveUp`, `pOperReserveDw` | MW | System reserve requirements |
+| $\tau_n$ | `pReserveActivationTime` | h | Reserve activation time |
+| $GC^{max}_e$ | `pMaxCharge` | MW | Charging capability |
+| $I^{min}_e,I^{max}_e$ | `pMinStorage`, `pMaxStorage` | MWh | Inventory bounds |
+| $I^0_e,I^{end}_e$ | `pInitialStorage`, `pTerminalStorage` | MWh | Initial and final storage inventory |
+| $EI_{ne}$ | `pEnergyInflow` | MWh | Energy entering storage during interval |
+| $\eta^c_e,\eta^d_e$ | `pChargeEfficiency`, `pDischargeEfficiency` | 1 | Charge/discharge efficiencies |
 
-**Demand**
+The charge efficiency includes the supplied round-trip losses and discharge efficiency equals one in this case, following the source preprocessing convention. A non-charging reservoir uses one for the otherwise unused charge-efficiency coefficient. No round-trip efficiency is applied a second time.
 
-::: {.tbl-fit}
-| Symbol       | Description                                          | Unit  |
-|:-------------|:-----------------------------------------------------|:------|
-| $D_n$        | Demand                                               | GW    |
-| $DUR_n$      | Duration of each load level                          | h     |
-| $CENS$       | Cost of energy not served. Value of Lost Load (VoLL) | €/MWh |
-:::
+### Variables
 
-**Operating reserves**
+| Symbol | Code | Unit / domain | Description |
+|---|---|---|---|
+| $gp_{ng}$ | `vOutput` | MW, nonnegative | Total generation, including storage discharge |
+| $p_{nt}$ | `vOutputAboveMin` | MW, nonnegative | Thermal generation above minimum |
+| $uc_{nt}$ | `vCommitment` | binary | Online status |
+| $su_{nt},sd_{nt}$ | `vStartup`, `vShutdown` | binary | Startup and shutdown events |
+| $ur_{n,gu},dr_{n,gd}$ | `vReserveUp`, `vReserveDown` | MW, nonnegative | Reserve provision |
+| $ens_n$ | `vUnservedPower` | MW, nonnegative | Demand not supplied |
+| $gc_{ne}$ | `vCharge` | MW, nonnegative | Electrical charging power |
+| $i_{ne}$ | `vStorage` | MWh, nonnegative | End-of-interval inventory |
+| $s_{ne}$ | `vSpillage` | MWh, nonnegative | Energy spilled |
+| $z_{ne}$ | `vStorageMode` | binary | Charge-enabled mode (only $e\in E_c$) |
 
-::: {.tbl-fit}
-| Symbol                     | Description                            | Unit |
-|:---------------------------|:---------------------------------------|:-----|
-| $UR_n,        DR_n$        | Upward and downward operating reserves | GW   |
-:::
+A reserve variable is defined only for an eligible unit; references to reserve from ineligible units in equations below mean zero, not additional decision variables. The storage mode binary is a separate operating restriction, not thermal commitment.
 
-**Generation system**
+### Equations
 
-::: {.tbl-fit}
-| Symbol                              | Description                                                                                             | Unit       |
-|:------------------------------------|:--------------------------------------------------------------------------------------------------------|:-----------|
-| $\underline{GP}_g, \overline{GP}_g$ | Minimum load and maximum output of a generator                                                          | GW         |
-| $\overline{GC}_g$                   | Maximum consumption of an ESS                                                                           | GW         |
-| $CF_g, CV_g$                        | Fixed and variable cost of a generator. Variable cost includes fuel, O&M and emission cost              | €/h, €/MWh |
-| $RU_t, RD_t$                        | Ramp-up and ramp-down of a thermal unit                                                                 | MW/h       |
-| $TU_t, TD_t$                        | Minimum uptime and downtime of a thermal unit                                                           | h          |
-| $CSU_g, CSD_g$                      | Startup and shutdown cost of a committed unit                                                           | M€         |
-| $\tau_e$                            | Characteristic duration of the ESS (e.g., 24 h, 168 h, 672 h -for monthly-)                             | h          |
-| $EF_e$                              | Round-trip efficiency of the pump/turbine cycle of a hydro power plant or charge/discharge of a battery | p.u.       |
-| $I_e$                               | Capacity of an ESS (e.g., hydro power plant)                                                            | GWh        |
-| $EI_{ne}$                           | Energy inflows of an ESS (e.g., hydro power plant)                                                      | GWh        |
-:::
+#### Objective function
 
-## Variables
-
-They are written in lowercase letters.
-
-**Demand**
-
-::: {.tbl-fit}
-| Symbol         | Description       | Unit |
-|:---------------|:------------------|:-----|
-| $ens_n$        | Energy not served | GW   |
-:::
-
-**Generation system**
-
-::: {.tbl-fit}
-| Symbol                           | Description                                                               | Unit  |
-|:---------------------------------|:--------------------------------------------------------------------------|:------|
-| $gp_{ng},        gc_{ng}$        | Generator output (discharge if an ESS) and consumption (charge if an ESS) | GW    |
-| $p_{ng}$                         | Generator output of the second block (i.e., above the minimum load)       | GW    |
-| $ur_{ng},        dr_{ng}$        | Upward and downward operating reserves of a committed unit                | GW    |
-| $i_{ne}$                         | ESS stored energy (inventory)                                             | GWh   |
-| $s_{ne}$                         | ESS spilled energy                                                        | GWh   |
-| $uc_{nt}, su_{nt}, sd_{nt}$      | Commitment, startup and shutdown of generation unit per load level        | {0,1} |
-:::
-
-## Equations
-
-**Objective function**: minimization of operation cost over the model horizon
-
-Generation operation cost [M€] («`eTotalTCost`», «`eTotalVCost`», «`eTotalECost`»)
+The objective (`eTotalCost`) minimizes the cost of the conditional 24-hour schedule:
 
 $$
-\sum_{n}{DUR_n \left(\sum_g {CV_g gp_{ng}} + CENS\, ens_n\right)} + \sum_{ng}{\left(DUR_n CF_g uc_{ng} + CSU_g su_{ng} + CSD_g sd_{ng}\right)}
-$$ {#eq-total-cost}
+\min C=\sum_n\left[
+DUR_n\left(\sum_g CV_g gp_{ng}+\sum_t CF_t uc_{nt}+CENS\,ens_n\right)
++\sum_t(CSU_t su_{nt}+CSD_t sd_{nt})
+\right].
+$$ {#eq-uc-objective}
 
-**Constraints**
+Output and the unserved-power penalty are multiplied by duration to obtain energy-based costs. The no-load cost also scales with hours online. Startup and shutdown costs are incurred per event, regardless of interval duration.
 
-Balance of generation and demand [GW] («`eBalance`»)
+#### Power balance and operating limits
 
-$$
-\sum_{g} gp_{ng} - \sum_{g} gc_{ng} + ens_n = D_n \quad \forall n
-$$ {#eq-balance}
-
-Upward and downward operating reserves [GW] («`eOperReserveUp`», «`eOperReserveDw`»)
-
-$$
-\sum_g ur_{ng} \geq UR_n \quad \forall n
-$$ {#eq-oper-reserve-up}
+Electricity generated plus unserved demand must cover consumption and charging (`eBalance`):
 
 $$
-\sum_g dr_{ng} \geq DR_n \quad \forall n
-$$ {#eq-oper-reserve-dw}
+\sum_g gp_{ng}-\sum_e gc_{ne}+ens_n=D_n,\qquad \forall n.
+$$ {#eq-uc-balance}
 
-VRES units (i.e., those with linear variable cost equal to 0 and no storage capacity) do not contribute to operating reserves.
+Unserved power is bounded by demand, $0\le ens_n\le D_n$. It makes supply shortages representable at a penalty but does not guarantee that every reserve or other constraint is feasible.
 
-ESS energy inventory (only for load levels multiple of 24, 168, or 672 h, depending on the ESS type) [GWh] («`eESSInventory`»)
-
-$$
-i_{n-\tau_e,e} + \sum_{n' = n+\nu-\tau_e}^n DUR_n (EI_{ne} - gp_{ne} + EF_e gc_{ne}) = i_{ne} + s_{ne} \quad \forall ne
-$$ {#eq-ess-inventory}
-
-Maximum and minimum output of the second block of a committed unit (all except the VRES units) [p.u.] («`eMaxOutput2ndBlock`», «`eMinOutput2ndBlock`»)
-
-Related formulations and comparisons are discussed in [@tejadaArango2020UC; @gentile2017UC; @moralesEspana2014Reserves; @moralesEspana2013UC].
+For non-thermal generators and storage discharging (`eMaxOutput`),
 
 $$
-\frac{p_{ng} + ur_{ng}}{\overline{GP}_g - \underline{GP}_g} \leq uc_{ng} \quad \forall ng
-$$ {#eq-max-output-2nd-block}
+0\le gp_{ng}\le GP^{max}_{ng},\qquad \forall n,\ g\notin T.
+$$ {#eq-uc-availability}
+
+Thermal total output equals committed minimum output plus the above-minimum block (`eTotalOutput`):
 
 $$
-\frac{p_{ng} - dr_{ng}}{\overline{GP}_g - \underline{GP}_g} \geq 0       \quad \forall ng
-$$ {#eq-min-output-2nd-block}
+gp_{nt}=GP^{min}_t uc_{nt}+p_{nt},\qquad \forall n,t.
+$$ {#eq-uc-total-output}
 
-Total output of a committed unit (all except the VRES units) [GW] («`eTotalOutput`»)
-
-$$
-\frac{gp_{ng}}{\underline{GP}_g} = uc_{ng} + \frac{p_{ng}}{\underline{GP}_g} \quad \forall ng
-$$ {#eq-total-output}
-
-Logical relation between commitment, startup, and shutdown status of a committed unit (all except the VRES units) [p.u.] («`eUCStrShut`»)
+The operating range also accounts for upward reserve headroom and downward reserve footroom (`eMaxOutput2ndBlock`, `eMinOutput2ndBlock`):
 
 $$
-uc_{ng} - uc_{n-\nu,g} = su_{ng} - sd_{ng} \quad \forall ng
-$$ {#eq-uc-startup-shutdown}
+\begin{aligned}
+p_{nt}+ur_{nt}&\le (GP^{max}_{nt}-GP^{min}_t)uc_{nt}, &&\forall n,t,\\
+dr_{nt}&\le p_{nt}, &&\forall n,t\in GD.
+\end{aligned}
+$$ {#eq-uc-block}
 
-Initial commitment of the units is determined by the model based on the merit-order loading, including the VRES and ESS units.
+When $uc_{nt}=0$, the output and above-minimum block are zero. When $uc_{nt}=1$, the operating range is between minimum and available maximum output; reserves must fit inside that range. The inequality is well-defined even for a unit with no second block. This compact treatment is informed by the formulation literature [@tejadaArango2020UC; @gentile2017UC; @moralesEspana2013UC; @moralesEspana2014Reserves].
 
-Maximum ramp-up and ramp-down for the second block of a thermal unit [p.u.] («`eRampUp`», «`eRampDw`»)
+#### Commitment, transitions and ramping
 
-For related strong ramping formulations, see @damciKurt2016Ramping.
-
-$$
-\frac{p_{nt} - p_{n-\nu,t} + ur_{nt}}{DUR_n RU_t} \leq   uc_{nt}      - su_{nt} \quad \forall nt
-$$ {#eq-ramp-up}
-
-$$
-\frac{p_{nt} - p_{n-\nu,t} - dr_{nt}}{DUR_n RD_t} \geq - uc_{n-\nu,t} + sd_{nt} \quad \forall nt
-$$ {#eq-ramp-dw}
-
-Minimum uptime and downtime of a thermal unit [h] («`eMinUpTime`», «`eMinDownTime`»)
-
-For the polyhedral treatment of minimum up and down times, see @rajanTakriti2005.
+The commitment transition (`eUCStrShut`) and event exclusivity (`eStartupShutdownExclusive`) are
 
 $$
-\sum_{n'=n+\nu-TU_t}^n su_{n't} \leq     uc_{nt} \quad \forall nt
-$$ {#eq-min-up-time}
+\begin{aligned}
+uc_{nt}-uc_{n^-t}&=su_{nt}-sd_{nt},\\
+su_{nt}+sd_{nt}&\le 1,\qquad \forall n,t.
+\end{aligned}
+$$ {#eq-uc-transition}
+
+For the first interval, substitute $UC^0_t$ for $uc_{n^-t}$.
+
+Normal ramp limits apply when a verified rate exists (`eRampUp`, `eRampDw`):
 
 $$
-\sum_{n'=n+\nu-TD_t}^n sd_{n't} \leq 1 - uc_{nt} \quad \forall nt
-$$ {#eq-min-down-time}
+\begin{aligned}
+gp_{nt}-gp_{n^-t}&\le DUR_n RU_t uc_{n^-t}+CAP^0_t su_{nt},\\
+gp_{n^-t}-gp_{nt}&\le DUR_n RD_t uc_{nt}+CAP^0_t sd_{nt}.
+\end{aligned}
+$$ {#eq-uc-ramp}
 
-Bounds on generation variables [GW]
+Use $GP^0_t$ for the previous output in the first interval. The capacity terms permit startups and shutdowns to move from or to zero output within an interval; independent startup/shutdown ramp data are unavailable. This is an explicit simplification, not a claim about actual turbine flexibility. More detailed or tighter formulations model the event ramp capabilities and ramp-reserve coupling [@damciKurt2016Ramping; @moralesEspana2013UC]. The nuclear ramp constraints are omitted because the source rates are blank.
 
-$$
-0 \leq gp_{ng} \leq \overline{GP}_g                    \quad \forall ng
-$$ {#eq-bound-qp}
-
-$$
-0 \leq gc_{ne} \leq \overline{GC}_e                    \quad \forall ne
-$$ {#eq-bound-qc}
+The minimum up/down time restrictions (`eMinUpTime`, `eMinDownTime`) use elapsed hours rather than subtracting hours from an interval identifier [@rajanTakriti2005]:
 
 $$
-0 \leq ur_{ng} \leq \overline{GP}_g - \underline{GP}_g \quad \forall ng
-$$ {#eq-bound-ur}
+\begin{aligned}
+\sum_{k:\,0\le H_n-H_k<TU_t}su_{kt}&\le uc_{nt}, &&TU_t>0,\\
+\sum_{k:\,0\le H_n-H_k<TD_t}sd_{kt}&\le 1-uc_{nt}, &&TD_t>0.
+\end{aligned}
+$$ {#eq-uc-min-time}
+
+If a unit is initially on and $H_n<TU_t-TU^0_t$, fix $uc_{nt}=1$; if initially off and $H_n<TD_t-TD^0_t$, fix $uc_{nt}=0$ (`eInitialCommitment`). A final startup or shutdown may create an obligation beyond the finite horizon; the model imposes the restrictions inside the horizon only. Later rolling-horizon schedules must transfer the final status, output and elapsed on/off time.
+
+#### Operating reserves
+
+The total upward and downward reserve requirements (`eOperReserveUp`, `eOperReserveDw`) are
 
 $$
-0 \leq dr_{ng} \leq \overline{GP}_g - \underline{GP}_g \quad \forall ng
-$$ {#eq-bound-dr}
+\sum_{gu\in GU}ur_{n,gu}\ge UR_n,\qquad
+\sum_{gd\in GD}dr_{n,gd}\ge DR_n,\qquad \forall n.
+$$ {#eq-uc-reserve}
+
+For the gas units eligible here, the corresponding reserve ramp limits (`eReserveRampUp`, `eReserveRampDown`) are
 
 $$
-0 \leq  p_{ng} \leq \overline{GP}_g - \underline{GP}_g \quad \forall ng
-$$ {#eq-bound-p}
+ur_{n,gu}\le\tau_n RU_{gu}uc_{n,gu},\qquad
+dr_{n,gd}\le\tau_n RD_{gd}uc_{n,gd}.
+$$ {#eq-uc-reserve-ramp}
+
+Together with @eq-uc-block, these constraints require available headroom or footroom and an assumed one-hour response. Reserve is capacity, not additional dispatched electricity in @eq-uc-balance. We do not model a real activation trajectory, deliverability through the transmission network, simultaneous reserve activation and scheduled ramping, or reserve procurement payments. The reserve model is intentionally simple.
+
+#### Energy storage
+
+For each storage asset (`eESSInventory`),
 
 $$
-0 \leq i_{ne} \leq I_e \quad \forall ne
-$$ {#eq-bound-i}
+i_{ne}=i_{n^-e}+EI_{ne}+DUR_n\left(\eta^c_e gc_{ne}-\frac{gp_{ne}}{\eta^d_e}\right)-s_{ne},\qquad \forall n,e.
+$$ {#eq-uc-storage}
+
+The initial state is $I^0_e$. The inflow and spillage are already interval energy, so multiplying them by duration again would be incorrect. The bounds are $I^{min}_e\le i_{ne}\le I^{max}_e$, $0\le gc_{ne}\le GC^{max}_e$, and $0\le s_{ne}\le EI_{ne}$. The spillage bound permits discarding natural inflow, rather than creating an arbitrary sink for stored electricity. The terminal condition (`eStorageTerminal`) prevents artificial depletion at the end of the day:
 
 $$
-0 \leq s_{ne} \quad \forall ne
-$$ {#eq-bound-s}
+i_{|N|,e}=I^{end}_e=I^0_e,\qquad \forall e.
+$$ {#eq-uc-terminal}
+
+For charge-capable storage, `eChargeMode` and `eDischargeMode` enforce mutual exclusivity:
 
 $$
-0 \leq ens_n \leq D_n \quad \forall n
-$$ {#eq-bound-ens}
+gc_{ne}\le GC^{max}_e z_{ne},\qquad
+gp_{ne}\le GP^{max}_{ne}(1-z_{ne}),\qquad \forall n,e\in E_c .
+$$ {#eq-uc-mode}
+
+This adds binary mode decisions for pumping and the battery. Hydro and storage modelling in Chapter 5 will expand the treatment of reservoir scheduling and terminal value.
+
+### Computer implementation
+
+Both implementations use the same generated CSV files (`assets.csv`, `intervals.csv`, `availability.csv`) and the same named variable and constraint families. They build their own MILPs, not a translated solver matrix. Each uses HiGHS with one solver thread, a fixed random seed, zero relative MIP gap, €10⁻⁵ absolute gap and a 60-second solve limit. A time limit or nonoptimal status is a failed check, not an accepted solution. From a checkout of the repository with the Chapter 1 environments installed, run:
+
+**Python (Pyomo)** — [complete script](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/unit_commitment.py)
+
+```bash
+uv run --locked python examples/python/unit_commitment.py uc-python
+```
+
+```python
+# In the model builder, the thermal output and commitment are linked.
+m.eTotalOutput = pyo.Constraint(n, t, rule=lambda _, i, j:
+    m.vOutput[i, j] == a(j, "pMinOutput") * m.vCommitment[i, j]
+    + m.vOutputAboveMin[i, j])
+```
+
+**Julia (JuMP)** — [complete script](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/unit_commitment.jl)
+
+```bash
+julia --project=. examples/julia/unit_commitment.jl uc-julia
+```
+
+```julia
+@constraint(m, eTotalOutput[i in n,j in t],
+    vOutput[i,j] == a(j,"pMinOutput")*vCommitment[i,j] + vOutputAboveMin[i,j])
+```
+
+The first code fragment is an indexed Pyomo rule; the second is an indexed JuMP constraint. Both express @eq-uc-total-output with identical input and variable names. The same approach applies to the other constraint families above. The scripts export the unrounded inputs, actual model coefficients, variable domains, solver status, values, cost components and row violations. Running the full suite also solves a no-reserve sensitivity and a four-hour hand-verifiable synthetic case. The book runs both base cases below, in separate processes using the locked environments.
+
+```{python}
+#| echo: false
+import csv
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+while not (root / "examples" / "python" / "unit_commitment.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+
+with tempfile.TemporaryDirectory() as directory:
+    outputs = {}
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/unit_commitment.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/unit_commitment.jl"]),
+    ):
+        output = Path(directory) / language
+        subprocess.run(command + [str(output), "--base-only"], cwd=root, check=True,
+                       capture_output=True, text=True, timeout=180)
+        outputs[language] = {
+            table: list(csv.DictReader((output / f"{table}.csv").open()))
+            for table in ("results", "values", "metrics")
+        }
+
+for language, result in outputs.items():
+    row = result["results"][0]
+    print(f"{language} UC status: {row['status']}")
+    print(f"{language} UC cost: EUR {float(row['objective']):,.6f}")
+    for metric in result["metrics"]:
+        print(f"  {metric['name']}: EUR {float(metric['value']):,.2f}")
+
+assert abs(float(outputs["Python"]["results"][0]["objective"]) -
+           float(outputs["Julia"]["results"][0]["objective"])) < 0.001
+```
+
+```{python}
+#| echo: false
+#| label: fig-uc-schedule
+#| fig-cap: "One optimal Python dispatch and commitment solution. Reserve capacity is plotted separately from electrical generation; the storage inventory is energy in MWh."
+import matplotlib.pyplot as plt
+import numpy as np
+
+data = root / "examples/data/compass_16g/variants/16G-UC"
+assets = [r for r in csv.DictReader((data / "assets.csv").open()) if r["case_id"] == "base"]
+intervals = [r for r in csv.DictReader((data / "intervals.csv").open()) if r["case_id"] == "base"]
+values = {(r["name"], r["index"]): float(r["value"]) for r in outputs["Python"]["values"]}
+hours = np.arange(len(intervals))
+
+def series(name, axis, asset=None):
+    return np.array([values[name, f"n={r['n']}" + (f"|{axis}={asset}" if asset else "")]
+                     for r in intervals])
+
+groups = [
+    ("Wind", ["Wind"]), ("Solar", ["Solar"]), ("Run-of-river", ["SmallHydro"]),
+    ("Other", ["OtherRES", "OtherNonRES"]), ("Thermal", ["Nuclear", "Gas"]),
+    ("Storage discharge", ["StorageHydro", "PumpedHydro", "Battery"]),
+]
+generation = [sum((series("vOutput", "g", a["g"]) for a in assets if a["technology"] in tech),
+                  np.zeros(len(hours))) for _, tech in groups]
+charge = sum(series("vCharge", "e", a["g"]) for a in assets if a["is_storage"] == "1")
+reserve = sum(series("vReserveUp", "gu", a["g"]) for a in assets if a["reserve_eligible"] == "1")
+fig, axes = plt.subplots(3, 1, figsize=(9, 8), sharex=True, layout="constrained")
+axes[0].stackplot(hours, generation, labels=[g[0] for g in groups], alpha=0.85)
+axes[0].plot(hours, [float(r["pDemand"]) for r in intervals], color="black", label="Demand")
+axes[0].plot(hours, np.array([float(r["pDemand"]) for r in intervals]) + charge, color="black",
+             linestyle=":", label="Demand + charging")
+axes[0].set_ylabel("Power (MW)")
+axes[0].legend(ncol=3, fontsize=8, loc="upper left")
+axes[1].step(hours, reserve, where="mid", label="Scheduled upward reserve")
+axes[1].plot(hours, [float(r["pOperReserveUp"]) for r in intervals], "--", label="Requirement")
+axes[1].set_ylabel("Reserve (MW)")
+axes[1].legend(fontsize=8)
+for a in assets:
+    if a["is_storage"] == "1":
+        axes[2].plot(hours, series("vStorage", "e", a["g"]), label=a["g"])
+axes[2].set_ylabel("Inventory (MWh)")
+axes[2].set_xlabel("Hour of day")
+axes[2].set_xticks(range(0,24,3))
+axes[2].legend(ncol=2, fontsize=8)
+plt.show()
+```
+
+### Interpretation and exercises
+
+The reference optimum costs **€40,000**: the OCGT starts once and can provide the entire 300 MW upward reserve while producing zero electricity. Both nuclear units can shut down because they start with their minimum up-time satisfied; they cannot restart within the 24-hour window. Renewable and other zero-marginal-cost generation, together with storage, can cover demand in this particular scenario. The objective is not negative, and every eligible gas unit is initially off with a startup cost of at least €40,000. Meeting a positive reserve therefore requires at least one startup costing €40,000. The feasible schedule establishes that this lower bound is attainable.
+
+There may be multiple equally good schedules for zero-cost production, charging, spillage and reserves. Python and Julia must agree on the problem, optimal objective and feasibility, not necessarily on every individual allocation. A single schedule in @fig-uc-schedule is illustrative. The gas-only reserve restriction, zero minimum output of the OCGT, one-hour activation and full-capacity startup capability are important assumptions behind this outcome. An actual unit may have more restrictive start trajectories, minimum output and reserve qualification requirements.
+
+1. **Reserve sensitivity.** The shared `no_reserve` case sets both reserve requirements to zero and leaves all other inputs unchanged. Its minimum operating cost is €0. Explain why relaxing a constraint cannot increase the optimal cost of a minimization problem.
+2. **Startup costs.** Increase the OCGT startup cost in a copy of the teaching data. Which alternative unit or combination could provide 300 MW of upward headroom? Check that the optimal objective cannot decrease when only a nonnegative startup coefficient increases.
+3. **Hand check.** The synthetic `hand` case uses one 100 MW thermal unit with 20 MW minimum output, 20 MW/h normal ramp rates, two-hour minimum up/down times, no-load cost €3/h, startup/shutdown costs €50/€10 and variable cost €2/MWh. It starts offline with one hour of its minimum downtime still outstanding. Demands are 0, 50, 70 and 0 MW; upward reserve is 10 MW in the middle two hours. Check the schedule off–on–on–off. The normal upward ramp in the third hour binds; the objective is $2(50+70)+3(2)+50+10=306$ euros. This is a synthetic regression, not original reference data.
+
+The next chapter retains the physical unit commitment structure but introduces uncertainty and decisions that must be made before the realization of a scenario is known.
