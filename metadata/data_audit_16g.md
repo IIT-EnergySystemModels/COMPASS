@@ -205,3 +205,17 @@ author supplementary research.
   water representation; Chapter 6 annual weights/candidates; Chapter 8
   topology; Chapter 9 candidates; Chapter 11 year/rolling policies remain
   open. No new formulas, solvers or Quarto chapter contents are changed here.
+
+## Chapter 3 follow-up (19 December 2026)
+
+The approved 16G-UC teaching assumptions and derived files are recorded in
+[uc_assumptions.json](../examples/data/compass_16g/uc_assumptions.json)
+and [the derived case manifest](../examples/data/compass_16g/variants/16G-UC/manifest.json).
+Both nuclear units begin online at minimum output with up-time obligations
+satisfied; gas starts offline with down-time obligations satisfied. Gas-only
+reserves use committed operating range and one-hour response. Each storage
+unit returns to its initial inventory. Missing nuclear ramp rates remain
+unspecified; no source or canonical value was changed. The original data
+lineage/reuse and physical water-volume conversion remain unresolved.
+Chapter-specific acceptance is recorded separately in
+[chapter_03_review.md](chapter_03_review.md).
