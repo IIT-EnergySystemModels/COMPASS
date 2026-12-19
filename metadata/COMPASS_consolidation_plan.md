@@ -60,28 +60,30 @@ Use [Ramos’s homepage](https://pascua.iit.comillas.edu/aramos/) as the startin
 
 ## 4. Agree on the model vocabulary before drafting chapters
 
-Treat [03-computer-implementation.qmd](https://github.com/IIT-EnergySystemModels/COMPASS/blob/4691703c6112feda99bb6e298cdf0f0ba1dc63d7/chapters/01-introduction/03-computer-implementation.qmd) as the authority. Cross-check it against source B. Keep the same concept under one name in equations, tables, Pyomo and JuMP. Keep short mathematical symbols readable and show the corresponding code identifier beside them.
+Treat [03-computer-implementation.qmd](../chapters/01-introduction/03-computer-implementation.qmd) as the authority. Cross-check it against source B. Keep the same concept under one name in equations, tables, Pyomo and JuMP. Keep short mathematical symbols readable and show the corresponding code identifier beside them.
 
-1. Compile a single dictionary, for example `metadata/notation.csv`. Record concept, kind, mathematical symbol, code identifier, index order, domain, unit, sign convention, first use and source aliases. Generate chapter-specific subsets from it.
+1. Maintain [notation.csv](notation.csv) as the single dictionary. Record concept, kind, mathematical symbol, code identifier, index order, domain, unit, sign convention, first use and source aliases. Generate chapter-specific subsets from it.
 2. Group sets with their subsets, then parameters, variables, objective and constraints. Use one- or two-letter set names, `pParameterName`, `vVariableName` and `eEquationName`. Lay out long constraints consistently with the right-hand side indented on the following line.
-3. Reserve `n` for load level, `g` for generator, `t` for thermal unit and `e` for storage, following the existing UC draft. Choose a distinct bus index such as `b`. Use `sc` for scenario if adopted. Check for conflicts before adding names. A new index may extend a concept, but a new physical meaning needs a new definition.
+3. Reserve `n` for load level, `g` for generator, `t` for thermal unit and `e` for storage, following the existing UC draft. Reserve `b` for bus, `l` for line and `sc` for scenario. Use year, scenario, interval then asset/network element when those axes are needed. Check for conflicts before adding names. A new index may extend a concept, but a new physical meaning needs a new definition.
 4. Start each chapter with only the symbols students need. Mark additions and changed index domains. Distinguish the common code name from the globally unique Quarto label, for example `eBalance` and `eq-ed-balance`. Use unique anchors across the book.
 
 | Concept | Mathematical notation | Common identifier | Status or decision |
 |---|---|---|---|
-| Demand | $D_n$ | `pDemand` | Proposed book mapping, MW |
-| Duration | $DUR_n$ | `pDuration` | Proposed, hours per interval |
-| Generator output | $gp_{ng}$ | `vOutput` | Proposed, MW. Distinguish total output from output above minimum. |
+| Demand | $D_n$ | `pDemand` | Common book mapping, MW |
+| Duration | $DUR_n$ | `pDuration` | Common, hours per interval |
+| Generator output | $gp_{ng}$ | `vOutput` | Common, MW. Distinguish total output from output above minimum. |
 | Power balance | $\sum_g gp_{ng}=D_n$ | `eBalance` | Existing UC name. Show how the dispatch equation gains extra terms. |
 | Downward reserve requirement | $DR_n$ | `pOperReserveDw` | Existing naming example, MW |
-| Downward reserve provision | $dr_{ng}$ | `vReserveDown` | Existing naming example, MW |
-| Downward reserve constraint | $\sum_g dr_{ng}\geq DR_n$ | `eOperReserveDw` | Existing naming example, MW |
+| Downward reserve provision | $dr_{n,g}$ (eligible $g$) | `vReserveDown` | Existing naming example, MW |
+| Downward reserve constraint | $\sum_{g\in gd} dr_{ng}\geq DR_n$ | `eOperReserveDw` | Existing naming example, MW |
 
-**Resolve units before extending the UC draft.** Dispatch reports MW. The [current UC section](https://github.com/IIT-EnergySystemModels/COMPASS/blob/4691703c6112feda99bb6e298cdf0f0ba1dc63d7/chapters/03-unit-commitment/02-formulation.qmd) combines GW, GWh, MW/h, €/MWh, €/h and M€. I recommend MW, MWh, h and € for the small cases, with documented conversions when reproducing lecture data. Distinguish rates from event costs. Multiply power by interval duration to obtain energy. Apply start-up cost once per event. Keep representative-period counts and probabilities separate from durations.
+**Resolve units before extending the UC draft.** Dispatch reports MW. The [current UC section](https://github.com/IIT-EnergySystemModels/COMPASS/blob/4691703c6112feda99bb6e298cdf0f0ba1dc63d7/chapters/03-unit-commitment/02-formulation.qmd) combines GW, GWh, MW/h, €/MWh, €/h and M€. The authors confirmed MW, MWh, h and € on 19 December 2026, with documented conversions when reproducing lecture data. Thermal-only binary commitment was also confirmed: use `t` for commitment, startup and shutdown; storage and renewable assets have their own constraints. Raw 16g units and efficiency conventions require verification before conversion. Distinguish rates from event costs. Multiply power by interval duration to obtain energy. Apply start-up cost once per event. Keep representative-period counts and probabilities separate from durations.
 
 Audit the UC indices before copying equations. For instance, commitment is defined for thermal units but some expressions sum over all generators. Check the storage summation against its running index, verify whether inflow is energy or power, specify initial and final conditions, and remove divisions that are undefined at zero minimum output. Use a half-hour case to expose missing duration factors.
 
-**Completion check.** The same input and output names map to the same concepts in both languages. Every term in each balance has compatible units and every cost term reduces to the stated currency.
+**Step 4 delivery.** The naming section in Chapter 1, [dictionary and guidance](notation.md), [chapter map](notation_chapter_map.csv), [migration register](notation_migration.csv), [UC dimensional review](uc_dimensional_review.csv) and [validator](validate_notation.py) establish the vocabulary. The map distinguishes core from proposed later-chapter names; Chapter 10 remains deferred until after Chapter 11. The validator checks the registry, map, migration references and simple unit examples without Julia or Pyomo.
+
+**Completion check.** At Step 4, trace each existing implementation and UC concept to the canonical name and flag ambiguities. At Steps 6–8, verify input units and migrate the actual implementations, including the half-hour tests; every term in each balance must have compatible units and every cost term reduce to its stated accounting unit. No current model, equations or raw inputs are silently changed in the notation PR.
 
 ## 5. Give every chapter the same teaching sequence
 

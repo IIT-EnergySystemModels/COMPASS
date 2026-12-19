@@ -1,15 +1,77 @@
 ## Computer implementation
 
-- Must be defined in blocks. For example, a set and all its subsets
-should constitute one block in the sets section.
-- Names are intended to be meaningful. Follow conventions
-  - Items with the same name represent the same concept in different
-models
-  - Units should be used in all definitions
-  - Parameters are named pParameterName (e.g., pOperReserveDw)
-  - Variables are named vVariableName (e.g., vReserveDown)
-  - Equations are named eEquationName (e.g., eOperReserveDw)
-  - Use short set names (one or two letters) for easier reading
-- Equations are laid out as clearly as possible
-- Use the same layout for all equations, with the left-hand side on one line and the right-hand side on another line, indented by a tab
-- Good Optimisation Modelling Practices
+A formulation is easier to learn, implement and verify when its mathematical
+notation, data and code use the same vocabulary. Throughout this book, we use a
+common naming convention adapted from the recommended modelling practices
+[@ramos2026PyomoPractices, p. 16].
+
+### Naming and indexing
+
+Organise each model into blocks: sets and their subsets, parameters, variables,
+the objective function, and constraints. Use meaningful names in both Pyomo
+(Python) and JuMP (Julia). The same identifier always refers to the same concept;
+extend its indices when the model gains detail, rather than inventing a new name.
+
+| Item | Convention | Example |
+|:---|:---|:---|
+| Set or subset | One or two lowercase letters | `g` generators, `t` thermal units |
+| Parameter (input) | `pParameterName` | `pDemand`, `pDuration` |
+| Decision variable | `vVariableName` | `vOutput`, `vReserveDown` |
+| Objective or constraint | `eEquationName` | `eTotalCost`, `eOperReserveDw` |
+| Model (when named) | `mModelName` | `mDispatch` |
+
+Use $n$ for time intervals (load levels), $g$ for generation assets, $t$ for
+thermal units, $e$ for electrical-energy storage, $sc$ for scenarios, $b$ for
+buses and $l$ for circuits. Thermal units and storage are subsets of generation
+assets. Only thermal units have binary commitment, startup and shutdown
+variables in the base unit-commitment model; other assets have their own
+operating constraints.
+
+When applicable, indices follow the order planning year ($y$), scenario ($sc$),
+operating interval ($n$), then the relevant asset or network element. Omit
+indices that the problem does not need. For instance, `pDemand[n]` becomes
+`pDemand[sc,n,b]` in a scenario-dependent network model; demand is still a
+power withdrawal. An interval identifier is not a duration: use ordered
+intervals and elapsed hours for chronological constraints.
+
+Each chapter introduces only the relevant symbols, distinguishing new concepts
+from extensions of previous ones. The repository's
+[`metadata/notation.csv`](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/metadata/notation.csv)
+records the common names, mathematical symbols, index domains, units and
+conventions. The existing examples will migrate to these names as their
+chapters are developed.
+
+### Units and equations
+
+Use MW for power, MWh for energy, h for elapsed time and € for monetary amounts.
+Define units for every parameter and variable. Costs per MWh and per hour
+require a physical-duration factor when multiplied by power and status,
+respectively; a startup or shutdown cost in €/event does not. Scenario
+probabilities and counts of representative intervals are distinct from physical
+duration. Report any conversions from the source data explicitly.
+
+For a single-node system without storage or unmet demand, the power balance
+(`eBalance`) is
+
+$$
+\begin{aligned}
+\sum_{g} gp_{ng}
+  &= D_n \qquad \forall n.
+\end{aligned}
+$$ {#eq-intro-balance}
+
+Here, $gp_{ng}$ (`vOutput`) is total generation in MW and $D_n$ (`pDemand`) is
+demand in MW. Power is positive for injection or for the stated magnitude of a
+withdrawal; charging and demand enter the balance as withdrawals. A signed
+network flow has an explicitly defined direction.
+
+A generator supplying 100 MW for half an hour delivers 50 MWh. At 50 €/MWh,
+its interval variable cost is €2,500. This check illustrates why duration
+belongs in the cost equation, but not in a power balance.
+
+Lay out long equations consistently with their left-hand side on one line
+and the right-hand side on a following indented line. Use globally unique
+Quarto equation labels (for example, `eq-intro-balance` and
+`eq-ed-balance`), while retaining the common identifier `eBalance` in
+mathematics and both implementations. Validate the input data, solver status,
+constraint residuals and reconstructed objective before interpreting results.

@@ -1,0 +1,126 @@
+identifier,kind,symbol,indices,domain,unit,meaning,convention,first_chapter,chapters,source_alias,status
+n,set,n,-,ordered interval IDs,1,Operating intervals (load levels),Chronology is in ordered timestamps not numeric IDs,01,01;02;03;04;05;06;07;08;09;11,C: n; 16g: LoadLevel,core
+g,set,g,-,asset IDs,1,Assets capable of producing electricity,Includes discharge-capable storage; no duplicate generation IDs,01,01;02;03;04;05;06;07;08;09;11,C: g; 16g: Generator,core
+t,subset,t,g,thermal IDs,1,Thermal units with commitment decisions,Subset of g; only these receive binary UC states,03,03;04;05;07;11,C: t,core
+e,subset,e,g,storage IDs,1,Electricity storage assets,Subset of g; separate energy state and charging domain,03,03;04;05;06;07;11,C: e,core
+gr,subset,gr,g,renewable IDs,1,Variable renewable generation assets,Explicit technology classification; not inferred from marginal cost,03,03;04;05;06;07;08;09;11,C: VRES,core
+gu,subset,gu,g,eligible IDs,1,Assets eligible to provide upward reserve,Explicit capability and deliverability; toy base may restrict to t,03,03;04;07;11,C: reserve eligible units,core
+gd,subset,gd,g,eligible IDs,1,Assets eligible to provide downward reserve,Explicit capability and deliverability; toy base may restrict to t,03,03;04;07;11,C: reserve eligible units,core
+sc,set,sc,-,scenario IDs,1,Scenario paths,Include positive-probability paths in stochastic example,04,04;05;06;07;09;11,D: scenarios; 16g: Scenario,core
+r,set,r,-,reservoir IDs,1,Water reservoirs,Separate physical water-volume state from electrical-energy storage,05,05,E: reservoir,proposed
+y,set,y,-,ordered planning-year IDs,1,Investment or accounting years,Order explicitly; no arithmetic on IDs,11,11,16g: Period (verify semantic correspondence),proposed
+ge,subset,ge,g,existing asset IDs,1,Existing generation assets,Disjoint from candidate assets in a model instance,06,06;07;09;11,F: existing fleet,proposed
+gn,subset,gn,g,candidate asset IDs,1,Candidate generation assets,Disjoint from ge,06,06;07;11,F: candidate plants,proposed
+k,set,k,-,ordered iteration IDs,1,Decomposition algorithm iterations,"Algorithm index, not necessarily a model axis",07,07,D: iterations,proposed
+b,set,b,-,bus IDs,1,Electrical buses,One reference angle per connected electrical island,08,08;09;11,G: nodes,proposed
+l,set,l,-,line IDs,1,Oriented electrical circuits,Distinct circuits even if endpoints coincide,08,08;09;11,G: lines,proposed
+le,subset,le,l,existing line IDs,1,Existing circuits,Disjoint from candidate circuits,09,09;11,G: existing circuits,proposed
+ln,subset,ln,l,candidate line IDs,1,Candidate circuits,Disjoint from le,09,09;11,G: candidate circuits,proposed
+br,subset,br,b,reference bus IDs,1,Angle reference buses,One per connected island for a fixed topology,08,08;09;11,G: reference node,proposed
+w,set,w,-,ordered window IDs,1,Rolling-horizon solve windows,Algorithm index; overlapping look-ahead is not executed twice,11,11,E: rolling horizon,proposed
+pDemand,parameter,D,n,nonnegative real,MW,Interval-average power demand,Positive withdrawal; nodal extension adds b,01,01;02;03;04;05;06;07;08;09;11,C: D_n; 16g: Demand; ED: demand,core
+pDuration,parameter,DUR,n,positive real,h,Physical length of operating interval,Multiply MW by h to obtain MWh; never an index offset,01,01;02;03;04;05;06;07;08;09;11,C: DUR_n; 16g: Duration,core
+pMaxOutput,parameter,GP^{max},g,nonnegative real,MW,Available upper bound on generation output,"May extend to n,g with availability; use installed capacity separately in expansion",01,01;02;03;04;05;06;07;08;09;11,C: upper GP; ED: capacity; 16g: MaximumPower/MaximumGeneration (verify),core
+pVariableCost,parameter,CV,g,real,EUR/MWh,Marginal cost of electrical generation,Multiply output and duration; signed values allowed if documented,01,01;02;03;04;05;06;07;08;09;11,C: CV; ED: marginal_cost; 16g: cost components (derive),core
+pMinOutput,parameter,GP^{min},t,nonnegative real,MW,Minimum output when thermal unit is on,Must not exceed available maximum when online,03,03;04;05;07;11,C: lower GP; 16g: MinimumPower/MinimumGeneration (verify),core
+pUnservedEnergyCost,parameter,CENS,-,nonnegative real,EUR/MWh,Penalty per MWh of unmet demand,Positive cost; availability of slack is a model choice,03,03;04;05;06;07;08;09;11,C: CENS; 16g: ENSCost,core
+pOperReserveUp,parameter,UR,n,nonnegative real,MW,Upward reserve requirement,At least requirement,03,03;04;07;11,C: UR; 16g: Up,core
+pOperReserveDw,parameter,DR,n,nonnegative real,MW,Downward reserve requirement,At least requirement,03,03;04;07;11,C: DR; 16g: Down; B: pOperReserveDw,core
+pFixedCost,parameter,CF,t,real,EUR/h,No-load cost of committed thermal unit,Multiply by duration and on-status; not annual fixed O&M,03,03;04;05;07;11,C: CF; 16g: ConstantTerm (derive/verify),core
+pStartupCost,parameter,CSU,t,nonnegative real,EUR/event,Cost of each thermal startup,No duration factor,03,03;04;05;07;11,C: CSU; 16g: StartUpCost,core
+pShutdownCost,parameter,CSD,t,nonnegative real,EUR/event,Cost of each thermal shutdown,No duration factor,03,03;04;05;07;11,C: CSD; 16g: ShutDownCost,core
+pRampUp,parameter,RU,t,nonnegative real,MW/h,Upward thermal ramp-rate limit,Use elapsed hours between modeled points,03,03;04;05;07;11,C: RU; 16g: RampUp,core
+pRampDown,parameter,RD,t,nonnegative real,MW/h,Downward thermal ramp-rate limit,Use elapsed hours between modeled points,03,03;04;05;07;11,C: RD; 16g: RampDown,core
+pMinUpTime,parameter,TU,t,nonnegative real,h,Minimum continuous on-time,Use chronological elapsed hours not interval IDs,03,03;04;05;07;11,C: TU; 16g: UpTime,core
+pMinDownTime,parameter,TD,t,nonnegative real,h,Minimum continuous off-time,Use chronological elapsed hours not interval IDs,03,03;04;05;07;11,C: TD; 16g: DownTime,core
+pInitialCommitment,parameter,UC^0,t,binary,1,Commitment immediately before first interval,Known input to solve/window; not inferred silently,03,03;04;05;07;11,C: initial commitment prose,core
+pInitialOutput,parameter,GP^0,t,nonnegative real,MW,Thermal output immediately before first interval,Consistent with initial commitment and ramp boundary,03,03;04;05;07;11,C: boundary audit,core
+pInitialUpTime,parameter,TU^0,t,nonnegative real,h,Elapsed continuous on-time at start,Zero for initially off units,03,03;04;05;07;11,C: boundary audit,core
+pInitialDownTime,parameter,TD^0,t,nonnegative real,h,Elapsed continuous off-time at start,Zero for initially on units,03,03;04;05;07;11,C: boundary audit,core
+pMaxCharge,parameter,GC^{max},e,nonnegative real,MW,Available charging power bound,Positive withdrawal magnitude,03,03;04;05;06;07;11,C: upper GC; 16g: MaximumCharge,core
+pMinStorage,parameter,I^{min},e,nonnegative real,MWh,Minimum stored electrical-equivalent energy,May vary by interval; no conversion from volume without factor,03,03;04;05;06;07;11,16g: MinimumStorage,core
+pMaxStorage,parameter,I^{max},e,nonnegative real,MWh,Maximum stored electrical-equivalent energy,May vary by interval; distinguish from MW capacity,03,03;04;05;06;07;11,C: I; 16g: MaximumStorage,core
+pInitialStorage,parameter,I^0,e,nonnegative real,MWh,Storage energy at start of solve/window,Within storage bounds,03,03;04;05;06;07;11,16g: InitialStorage,core
+pChargeEfficiency,parameter,ETA^c,e,"real (0,1]",1,Fraction of charging energy added to storage,Multiply electrical charging energy,03,03;04;05;06;07;11,C: EF split; 16g: Efficiency (verify convention),core
+pDischargeEfficiency,parameter,ETA^d,e,"real (0,1]",1,Ratio of delivered electricity to withdrawn stored energy,Divide delivered electrical energy by efficiency,03,03;04;05;06;07;11,C: EF split; 16g: Efficiency (verify convention),core
+pRoundTripEfficiency,parameter,EF,e,"real (0,1]",1,Product of charge and discharge efficiencies,Source input only when supplied; do not apply again in inventory,03,03;04;05;06;07;11,C: EF; 16g: Efficiency (verify),core
+pEnergyInflow,parameter,EI,n;e,nonnegative real,MWh,External energy delivered into storage during interval,Already integrated over interval; no extra duration factor,03,03;04;05;06;07;11,C: EI; 16g: EnergyInflows (raw units unresolved),core
+pTerminalStorage,parameter,I^{end},e,nonnegative real,MWh,Explicit terminal stored-energy target,Only use when boundary condition is selected,03,03;04;05;06;07;11,C/E: terminal condition,core
+pScenarioProbability,parameter,PROB,sc,"real [0,1]",1,Probability of a scenario path,Sum of included paths equals one; not duration or weight,04,04;05;06;07;09;11,D: scenario probability; 16g: Probability,core
+pWaterInflow,parameter,WI,n;r,nonnegative real,hm3,Natural inflow volume within interval,Already integrated; do not also inject pEnergyInflow into the same physical reservoir,05,05,E: inflows,proposed
+pInitialReservoirVolume,parameter,WV^0,r,nonnegative real,hm3,Reservoir volume at start,Consistent with volume bounds,05,05,E: initial reservoir,proposed
+pMinReservoirVolume,parameter,WV^{min},r,nonnegative real,hm3,Minimum stored water volume,Volume not energy,05,05,E: reservoir bounds,proposed
+pMaxReservoirVolume,parameter,WV^{max},r,nonnegative real,hm3,Maximum stored water volume,Volume not energy,05,05,E: reservoir bounds,proposed
+pHydroConversion,parameter,HC,g,positive real,MWh/hm3,Electric energy produced per hm3 turbined,Linear constant-head teaching approximation; assign water balance links explicitly,05,05,E: hydro production,proposed
+pTerminalReservoirVolume,parameter,WV^{end},r,nonnegative real,hm3,Terminal target for physical water volume,Only use where selected,05,05,E: terminal condition,proposed
+pTimeWeight,parameter,WT,n,nonnegative real,1,Number of times an operating state is represented,Apply to represented costs/energy totals; not physical step length or transition count by default,06,06;07;09;11,F: load-level weights,core
+pExistingPowerCapacity,parameter,CAP^0,g,nonnegative real,MW,Installed existing generation capacity at baseline,Not time-varying available generation limit,06,06;07;08;09;11,F: existing capacity,proposed
+pMaxNewCapacity,parameter,"CAP^{new,max}",gn,nonnegative real,MW,Maximum permitted candidate capacity addition,Candidate-specific,06,06;07;11,F: candidate limits,proposed
+pAvailability,parameter,AV,n;g,"real [0,1]",1,Available fraction of installed generating capacity,Available power = fraction times installed capacity where modeled,02,02;03;04;05;06;07;08;09;11,16g: derive only if documented; F: capacity availability,core
+pAnnualInvestmentCost,parameter,AIC,gn,nonnegative real,EUR/MW/year,Annualized generation investment cost per MW,"Use annual accounting, not alongside full upfront capex for same investment",06,06;07;11,F: investment cost; book annual convention,proposed
+pAnnualFixedCost,parameter,AFC,g,nonnegative real,EUR/MW/year,Annual fixed O&M per installed MW,Separate from thermal no-load cost,06,06;07;11,F: fixed costs,proposed
+pCutIntercept,parameter,CUT^0,k,real,EUR,Benders cut intercept,Sign derived from chosen recourse problem,07,07,D: Benders cuts,proposed
+pCutCoefficient,parameter,CUT,k;gn,real,EUR/MW,Benders cut slope in candidate capacity,For capacity-based master; rescale if variable unit changes,07,07,D: Benders cuts,proposed
+pBalanceMultiplier,parameter,LAM,n,real,EUR/MW,Lagrangian multiplier of unweighted MW balance,For residual D minus injection in total EUR objective; normalized price distinct,07,07,D: Lagrangian relaxation,proposed
+pAssetBus,parameter,GB,g,bus ID,1,Bus to which generation asset connects,Storage uses same bus for charge and discharge unless modeled otherwise,08,08;09;11,G: asset-node mapping,proposed
+pFromBus,parameter,FB,l,bus ID,1,Origin of oriented line,Positive flow leaves from-bus,08,08;09;11,G: network endpoints,proposed
+pToBus,parameter,TB,l,bus ID,1,Destination of oriented line,Positive flow enters to-bus,08,08;09;11,G: network endpoints,proposed
+pLineCapacity,parameter,F^{max},l,nonnegative real,MW,Symmetric thermal transfer limit,Absolute line flow bounded by value,08,08;09;11,G: line capacity,proposed
+pReactance,parameter,X,l,positive real,p.u.,Series reactance on common system base,Use with pBasePower; not MW directly,08,08;09;11,G: reactance,proposed
+pBasePower,parameter,SBASE,-,positive real,MVA,Common apparent-power base for p.u. network parameters,DC conversion uses active power under assumptions,08,08;09;11,G: DC power flow,proposed
+pLineInvestmentCost,parameter,LIC,ln,nonnegative real,EUR/circuit/year,Annualized candidate-circuit investment cost,Match weighted annual operation; not full upfront capex,09,09;11,G: candidate circuit cost,proposed
+pBigMFlow,parameter,MF,ln,nonnegative real,MW,Valid bound on inactive conditional DC flow residual,Derive from angle bounds and reactance; not simply thermal capacity,09,09;11,G: disjunctive formulation,proposed
+pDiscountFactor,parameter,DF,y,positive real,1,Present-value multiplier at accounting date,Specify base year and timing,11,11,book multi-year extension (source to verify),proposed
+pYearWeight,parameter,YW,y,positive real,year,Number of accounting years represented,Separate from time-state weights; explicit dates and discount treatment,11,11,book multi-year extension,proposed
+pUpfrontInvestmentCost,parameter,UIC,gn,nonnegative real,EUR/MW,Upfront generation capex per MW added,Alternative to annualized treatment; document cash-flow timing,11,11,book multi-year extension (source to verify),proposed
+pUpfrontLineInvestmentCost,parameter,ULIC,ln,nonnegative real,EUR/circuit,Upfront capex for candidate circuit,Alternative to annualized treatment,11,11,book multi-year extension (source to verify),proposed
+vOutput,variable,gp,n;g,nonnegative real,MW,"Total electrical output, including storage discharge",Positive injection; never above-minimum block only,01,01;02;03;04;05;06;07;08;09;11,C: gp; ED Python/Julia: output,core
+vUnservedPower,variable,ens,n,nonnegative real,MW,Demand power not served in interval,Positive shortage; bound by demand; energy not served = duration times power,03,03;04;05;06;07;08;09;11,C: ens (misnamed energy not served),core
+vCharge,variable,gc,n;e,nonnegative real,MW,Electrical charging power,Positive withdrawal; subtract in balance,03,03;04;05;06;07;11,C: gc,core
+vOutputAboveMin,variable,p,n;t,nonnegative real,MW,Thermal output above committed minimum,vOutput = pMinOutput times commitment + this block,03,03;04;05;07;11,C: p_ng (restrict to t),core
+vReserveUp,variable,ur,n;gu,nonnegative real,MW,Upward reserve provision,Positive available increase; capability required,03,03;04;07;11,C: ur,core
+vReserveDown,variable,dr,n;gd,nonnegative real,MW,Downward reserve provision,Positive available decrease; capability required,03,03;04;07;11,C: dr; B: vReserveDown,core
+vCommitment,variable,uc,n;t,binary,1,Thermal unit on-status,"1 on, 0 off",03,03;04;05;07;11,C: uc,core
+vStartup,variable,su,n;t,binary,1,Thermal startup event,1 when starts at interval boundary,03,03;04;05;07;11,C: su,core
+vShutdown,variable,sd,n;t,binary,1,Thermal shutdown event,1 when shuts at interval boundary,03,03;04;05;07;11,C: sd,core
+vStorage,variable,i,n;e,nonnegative real,MWh,Electrical-equivalent stored energy at interval end,State; not charge or generation power,03,03;04;05;06;07;11,C: i,core
+vSpillage,variable,s,n;e,nonnegative real,MWh,Energy spilled from storage during interval,Subtract already integrated energy,03,03;04;05;06;07;11,C: s,core
+vReservoirVolume,variable,wv,n;r,nonnegative real,hm3,Stored physical water at interval end,"Use volume conservation, not simultaneous equivalent electrical balance for same reservoir",05,05,E: reservoir storage,proposed
+vWaterRelease,variable,wr,n;r,nonnegative real,hm3,Water released through turbines during interval,Positive withdrawal; convert using production relation,05,05,E: turbinated water,proposed
+vWaterSpillage,variable,ws,n;r,nonnegative real,hm3,Water spilled from reservoir during interval,Positive withdrawal; routed downstream if applicable,05,05,E: spillage,proposed
+vNewCapacity,variable,cap^{new},gn,nonnegative real,MW,New generation capacity added at decision stage,First-stage or stage-dependent by information structure,06,06;07;11,F: generation investment,proposed
+vInstalledCapacity,variable,cap,g,nonnegative real,MW,Installed generation capacity available in accounting year,Existing plus additions minus retirements where modeled,06,06;07;11,F: installed capacity,proposed
+vRetiredCapacity,variable,cap^{ret},g,nonnegative real,MW,Capacity retired at decision stage,Cannot retire more than available capacity,11,11,book multi-year extension,proposed
+vTheta,variable,theta^{rec},-,real,EUR,Master approximation of recourse cost,Bound/cuts according to chosen recourse problem; not voltage angle,07,07,D: Benders auxiliary objective,proposed
+vLineFlow,variable,f,n;l,real,MW,Signed active-power flow in oriented line,Positive from pFromBus to pToBus,08,08;09;11,G: line flow,proposed
+vVoltageAngle,variable,theta,n;b,real,rad,DC bus voltage angle,Relative to reference angle,08,08;09;11,G: voltage angle,proposed
+vBuildLine,variable,z,ln,binary,1,Candidate circuit investment event,1 built at investment stage; in multi-year separate in-service state,09,09;11,G: candidate investment,proposed
+vLineInService,variable,z^{on},ln,binary,1,Candidate circuit available in accounting year,Accumulate commissioned builds; no retirement in simplest example,11,11,book multi-year extension,proposed
+eTotalCost,objective,min C,-,minimization,EUR,Minimize total modeled cost,State scope; annualized choices use one-year accounting horizon; not cost rate,01,01;02;03;04;05;06;07;08;09;11,C: eTotalTCost/eTotalVCost/eTotalECost; ED: total_cost,core
+eBalance,constraint,balance,n,equality,MW,Electricity supply-demand power balance,Injection minus withdrawals plus unmet demand = demand; nodal extension adds b,01,01;02;03;04;05;06;07;08;09;11,C: eBalance; ED Python: demand_balance; Julia: unnamed,core
+eMaxOutput,constraint,output max,n;g,upper bound,MW,Available generation limit,Include commitment or installed capacity only when appropriate; may be a variable bound,02,02;03;04;05;06;07;08;09;11,C: eq-bound-qp; ED: variable bounds,core
+eOperReserveUp,constraint,reserve up,n,lower bound,MW,Aggregate upward reserve requirement,Sum over gu,03,03;04;07;11,C: eOperReserveUp,core
+eOperReserveDw,constraint,reserve down,n,lower bound,MW,Aggregate downward reserve requirement,Sum over gd,03,03;04;07;11,C: eOperReserveDw; B: eOperReserveDw,core
+eESSInventory,constraint,energy inventory,n;e,equality,MWh,Electrical-energy state conservation,Use previous state plus integrated inflows and net charging less spill,03,03;04;05;06;07;11,C: eESSInventory,core
+eMaxOutput2ndBlock,constraint,block max,n;t,upper bound,MW,Thermal upper headroom above minimum including upward reserve,Multiply capability by commitment; no division by zero capacity range,03,03;04;05;07;11,C: eMaxOutput2ndBlock,core
+eMinOutput2ndBlock,constraint,block min,n;t,lower bound,MW,Thermal lower headroom allowing downward reserve,No division by capacity range,03,03;04;05;07;11,C: eMinOutput2ndBlock,core
+eTotalOutput,constraint,total output,n;t,equality,MW,Link total thermal output to minimum and extra block,No division by minimum output,03,03;04;05;07;11,C: eTotalOutput,core
+eUCStrShut,constraint,commitment transition,n;t,equality,1,Commitment change equals startup minus shutdown,Use predecessor and initial conditions,03,03;04;05;07;11,C: eUCStrShut,core
+eStartupShutdownExclusive,constraint,event exclusivity,n;t,upper bound,1,Cannot start and stop simultaneously,Explicit event logic where needed,03,03;04;05;07;11,C: transition audit,core
+eRampUp,constraint,ramp up,n;t,upper bound,MW,Thermal ramp-up and startup capability,Convert rate to MW using elapsed hours; match formulation,03,03;04;05;07;11,C: eRampUp,core
+eRampDw,constraint,ramp down,n;t,lower or upper bound,MW,Thermal ramp-down and shutdown capability,Consistent signed inequality; avoid dividing by zero ramp rate,03,03;04;05;07;11,C: eRampDw,core
+eMinUpTime,constraint,min up,n;t,upper bound,1,Impose minimum on-time using chronological startup window,Hour-based window; residual obligations at start,03,03;04;05;07;11,C: eMinUpTime,core
+eMinDownTime,constraint,min down,n;t,upper bound,1,Impose minimum off-time using chronological shutdown window,Hour-based window; residual obligations at start,03,03;04;05;07;11,C: eMinDownTime,core
+eStorageTerminal,constraint,terminal energy,e,equality or bound,MWh,Selected terminal energy condition,Explicit target or other documented policy,03,03;04;05;06;07;11,C/E: terminal condition,core
+eNonanticipativity,constraint,nonanticipativity,sc,equality,variable-dependent,Equality of copies of decisions sharing information,Only if scenario copies are used; include relevant decision indices and equal unit,04,04;05;06;07;09;11,D: nonanticipativity,proposed
+eWaterBalance,constraint,water balance,n;r,equality,hm3,Physical water-volume conservation,Use interval volumes and network of water flows,05,05,E: reservoir balance,proposed
+eHydroProduction,constraint,hydro production,n;g,equality,MWh,Link produced energy to allocated water release,Duration times vOutput = allocated release times conversion,05,05,E: hydro production relation,proposed
+eReservoirTerminal,constraint,terminal water,r,equality or bound,hm3,Selected terminal reservoir-volume condition,Explicit terminal policy,05,05,E: terminal condition,proposed
+eCapacityCarryOver,constraint,capacity stock,g,equality,MW,Installed capacity stock accounting,For multi-year add y; use prior stock plus builds minus retirements,06,06;07;11,F: stock accounting,proposed
+eBendersOptimalityCut,constraint,optimality cut,k,lower bound,EUR,Lower bound recourse estimate from valid cut,For minimization with LP recourse; verify bound directions,07,07,D: Benders,proposed
+eBendersFeasibilityCut,constraint,feasibility cut,k,inequality,cut-dependent,Exclude investment decisions with infeasible recourse,State scaling and units of cut; needed only if recourse may be infeasible,07,07,D: Benders,proposed
+eLineLimit,constraint,line limit,n;l,two-sided bound,MW,Symmetric active-power transfer constraint,Candidate flow must be zero when unbuilt,08,08;09;11,G: flow limits,proposed
+eDCFlow,constraint,DC flow,n;l,equality,MW,Active flow-angle relation on in-service circuits,Use l in Chapter 8 with fixed network; reference direction from to,08,08;09;11,G: DC flow,proposed
+eReferenceAngle,constraint,reference angle,n;br,equality,rad,Fix reference voltage angle,One per island; do not overconstrain topology,08,08;09;11,G: reference node,proposed
+eCandidateDCFlow,constraint,candidate DC flow,n;ln,two-sided bound,MW,Condition DC relation on candidate circuit in-service decision,Unbuilt line does not force endpoint angles equal,09,09;11,G: candidate disjunction,proposed
+eLineCarryOver,constraint,line stock,ln,equality,1,Track line in-service state from build events,Add y; at most one build in simplest no-retirement model,11,11,book multi-year extension,proposed
