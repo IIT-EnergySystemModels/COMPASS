@@ -54,13 +54,37 @@
       ]
     },
     {
-      "id": "16G-STO", "chapter": "04", "status": "planned_blocked", "predecessor": "16G-UC",
+      "id": "16G-STO",
+      "chapter": "04",
+      "status": "materialized",
+      "predecessor": "16G-UC",
       "purpose": "Compare shared first-stage decisions and scenario recourse.",
-      "selection": {"scenarios": ["WS003", "WS021", "WS029"], "window": "same_as_16G-UC", "expected_input": "expected_inputs"},
+      "selection": {
+        "scenarios": [
+          "WS003",
+          "WS021",
+          "WS029"
+        ],
+        "window": "same_as_16G-UC",
+        "expected_input": "expected_inputs"
+      },
       "probability_treatment": "0.5, 0.3, 0.2; never include the supplied mean or derived expected inputs in the probability distribution",
-      "active_constraints": ["UC or selected recourse constraints", "information-consistent decisions"],
-      "extensions": ["verified UC boundary conditions", "information reveal and policy evaluation"],
-      "blocker": "UC and stochastic formulation must be developed; expected inputs are separate deterministic comparison data."
+      "active_constraints": [
+        "all Chapter 3 UC block constraints per scenario",
+        "nonanticipativity of thermal commitment, startup and shutdown",
+        "fixed EV policy for EEV only"
+      ],
+      "extensions": [
+        "verified UC boundary conditions",
+        "information reveal and policy evaluation"
+      ],
+      "materialized_path": "variants/16G-STO",
+      "sensitivities": [
+        {
+          "id": "reweighted",
+          "change": "Evaluate original RP policy with path weights 0.2, 0.3, 0.5; no reoptimization"
+        }
+      ]
     },
     {
       "id": "16G-HYD", "chapter": "05", "status": "planned_blocked", "predecessor": "16G-STO;16G-UC",

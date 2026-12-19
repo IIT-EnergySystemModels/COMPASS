@@ -112,7 +112,7 @@ eRampDw,constraint,ramp down,n;t,lower or upper bound,MW,Thermal ramp-down and s
 eMinUpTime,constraint,min up,n;t,upper bound,1,Impose minimum on-time using chronological startup window,Hour-based window; residual obligations at start,03,03;04;05;07;11,C: eMinUpTime,core
 eMinDownTime,constraint,min down,n;t,upper bound,1,Impose minimum off-time using chronological shutdown window,Hour-based window; residual obligations at start,03,03;04;05;07;11,C: eMinDownTime,core
 eStorageTerminal,constraint,terminal energy,e,equality or bound,MWh,Selected terminal energy condition,Explicit target or other documented policy,03,03;04;05;06;07;11,C/E: terminal condition,core
-eNonanticipativity,constraint,nonanticipativity,sc,equality,variable-dependent,Equality of copies of decisions sharing information,Only if scenario copies are used; include relevant decision indices and equal unit,04,04;05;06;07;09;11,D: nonanticipativity,proposed
+eNonanticipativity,constraint,nonanticipativity,sc;n;t;decision,equality,variable-dependent,Equality of copies of decisions sharing information,Only if scenario copies are used; include relevant decision indices and equal unit; thermal decisions are binary in 16G-STO,04,04;05;06;07;09;11,D: nonanticipativity,core
 eWaterBalance,constraint,water balance,n;r,equality,hm3,Physical water-volume conservation,Use interval volumes and network of water flows,05,05,E: reservoir balance,proposed
 eHydroProduction,constraint,hydro production,n;g,equality,MWh,Link produced energy to allocated water release,Duration times vOutput = allocated release times conversion,05,05,E: hydro production relation,proposed
 eReservoirTerminal,constraint,terminal water,r,equality or bound,hm3,Selected terminal reservoir-volume condition,Explicit terminal policy,05,05,E: terminal condition,proposed
@@ -132,3 +132,5 @@ eReserveRampDown,constraint,reserve ramp down,n;gd,upper bound,MW,Limit downward
 eChargeMode,constraint,charge mode,n;e_c,upper bound,MW,Limit charging to charge-enabled intervals,Only for charge-capable storage,03,03;04;05;11,Chapter 3 teaching extension,core
 eDischargeMode,constraint,discharge mode,n;e_c,upper bound,MW,Disallow discharging in charge-enabled intervals,Only for charge-capable storage,03,03;04;05;11,Chapter 3 teaching extension,core
 e_c,subset,E_c,e,charge-capable storage IDs,1,Storage assets with positive charging limit,Subset of e; code local set pump,03,03;04;05;11,Chapter 3 teaching extension,core
+pObjectiveWeight,parameter,w,sc,positive real,1,Weight of a path objective in a study,1 for a conditional deterministic solve; original probability in RP and EEV; not an altered source probability,04,04;05;06;07;09;11,Chapter 4 evaluation adapter,core
+eFixedPolicy,constraint,fixed policy,sc;n;t;decision,equality,1,Fix first-stage decisions to a previously solved policy,Implemented on anchor path with nonanticipativity in EEV; do not fix recourse,04,04;05;06;07;09;11,Chapter 4 policy evaluation,core

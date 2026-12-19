@@ -1,3 +1,111 @@
 ## Formulation
 
-<!-- TODO: Add section content. -->
+### Two-stage stochastic model
+
+Let $sc\in SC$ denote a scenario path and $PROB_{sc}$ (`pScenarioProbability`) its probability. For a discrete distribution with positive probabilities,
+
+$$
+PROB_{sc}>0,\qquad \sum_{sc\in SC} PROB_{sc}=1.
+$$ {#eq-sto-probability}
+
+The generic two-stage cost-minimisation model is
+
+$$
+\begin{aligned}
+\min_{x,\{y_{sc}\}} \quad & C^{\mathrm{first}}(x)
+ +\sum_{sc\in SC} PROB_{sc}\,C^{\mathrm{recourse}}_{sc}(y_{sc}) \\
+\text{s.t.}\quad & x\in X,\\
+& (x,y_{sc})\in F_{sc},\quad \forall sc\in SC.
+\end{aligned}
+$$ {#eq-sto-two-stage}
+
+Here $x$ is the common first-stage decision, $X$ gives its pre-disclosure constraints, and $F_{sc}$ is the feasible set for first-stage and recourse decisions in scenario $sc$. Each $y_{sc}$ can differ. The finite-scenario deterministic equivalent is also called the extensive form. See @ramos2025Stochastic for the equivalent block structure and @birgeLouveaux2011 for the theoretical formulation.
+
+### Uncertain inputs and operational decisions
+
+Apply the Chapter 3 formulation to each scenario. Use the same time, generator, thermal and storage sets and the same units (MW, MWh, h and EUR). Only parameters that vary by scenario require a scenario index.
+
+| Parameter | Mathematical symbol | Code |
+|:----------|:--------------------|:-----|
+| Scenario probability (dimensionless) | $PROB_{sc}$ | `pScenarioProbability` |
+| Demand (MW) | $D_{sc,n}$ | `pDemand` |
+| Available generation (MW) | $GP^{max}_{sc,n,g}$ | `pMaxOutput` |
+| Upward and downward reserve requirements (MW) | $UR_{sc,n},DR_{sc,n}$ | `pOperReserveUp`, `pOperReserveDw` |
+| Storage inflows within the interval (MWh) | $EI_{sc,n,e}$ | `pEnergyInflow` |
+
+Demand and reserve requirements happen to be identical between these paths; they remain scenario-indexed inputs for generality. Asset cost and operating parameters, durations, and initial and terminal conditions are common. The selected scenario-dependent maximum output for run-of-river generation retains its cap from the available inflow.
+
+For the thermal first stage, $uc_{n,t}$, $su_{n,t}$ and $sd_{n,t}$ denote the same commitment, startup and shutdown as in Chapter 3. Recourse variables carry a scenario index: $gp_{sc,n,g}$, $p_{sc,n,t}$, $ur_{sc,n,gu}$, $dr_{sc,n,gd}$, $ens_{sc,n}$, $gc_{sc,n,e}$, $i_{sc,n,e}$, $s_{sc,n,e}$ and $z_{sc,n,e}$. The storage mode $z$ is binary recourse, not a thermal commitment decision. This example is a mixed-integer stochastic program, including integer recourse.
+
+The objective combines the common first-stage thermal costs and the probability-weighted costs of dispatched energy and unserved energy.
+
+$$
+\begin{aligned}
+\min C={}&\underbrace{\sum_{n,t}\left[DUR_n CF_t uc_{n,t}
+ + CSU_t su_{n,t}+CSD_t sd_{n,t}\right]}_{\text{first-stage cost}}\\
+ &+\sum_{sc\in SC} PROB_{sc}
+ \sum_n DUR_n\left(\sum_g CV_g gp_{sc,n,g}+CENS\,ens_{sc,n}\right).
+\end{aligned}
+$$ {#eq-sto-objective}
+
+Because the first-stage schedule is identical for all paths and probabilities sum to one, weighting the *complete* Chapter 3 objective separately in each scenario is equivalent to @eq-sto-objective. Do not multiply the common commitment costs by the number of scenarios or confuse probability with duration.
+
+### Nonanticipativity
+
+One can implement the first-stage variables directly without a scenario index. Alternatively, replicate the Chapter 3 UC block for every path and enforce **nonanticipativity**: any decisions made with the same information must agree. In this example, every thermal commitment decision is made before any path is revealed. Select WS003 as a reference scenario $sc_0$ and add `eNonanticipativity`:
+
+$$
+\begin{aligned}
+uc_{sc,n,t}&=uc_{sc_0,n,t},\\
+su_{sc,n,t}&=su_{sc_0,n,t},\\
+sd_{sc,n,t}&=sd_{sc_0,n,t},
+\quad \forall sc\in SC\setminus\{sc_0\},\; n,t.
+\end{aligned}
+$$ {#eq-sto-nonanticipativity}
+
+Linking each path to the reference suffices; pairwise equalities between all paths would be redundant. If the schedule changes as information is revealed, the links must instead use the information history at each stage. This is why merely adding a scenario index to the deterministic model does not, by itself, make its commitment implementable.
+
+### Scenario feasibility
+
+The thermal transition, initial-state, minimum up/down time, startup/shutdown and ramping relations from Chapter 3 remain in every scenario block. The output, reserve, storage and unserved-power constraints also apply in every scenario. For example, the balance `eBalance` becomes:
+
+$$
+\sum_g gp_{sc,n,g}-\sum_e gc_{sc,n,e}+ens_{sc,n}=D_{sc,n},
+\quad \forall sc,n.
+$$ {#eq-sto-balance}
+
+A thermal unit has the same commitment but can produce different power in different scenarios. Its reserve provision must be compatible with the available power and the eligible ramp rate in that scenario. The storage inventory `eESSInventory` becomes:
+
+$$
+\begin{aligned}
+i_{sc,n,e}={}&i_{sc,n^-,e}+EI_{sc,n,e}\\
+&+ DUR_n\left(\eta_e^c gc_{sc,n,e}-\frac{gp_{sc,n,e}}{\eta_e^d}\right)-s_{sc,n,e},
+\quad \forall sc,n,e.
+\end{aligned}
+$$ {#eq-sto-storage}
+
+The initial state and the same terminal inventory target are enforced in every path separately. Inflows and spillage are already interval energy, rather than power. The inherited storage mode constraint still prevents simultaneous charging and discharging.
+
+No operating constraint is replaced by its expected value in the stochastic model. Each path must be feasible on its own terms. Unserved power in the balance is penalised at EUR 3,000/MWh as in Chapter 3. It represents an explicit shortage, not a guarantee of complete recourse: reserve and terminal requirements could still render a fixed policy infeasible in other inputs.
+
+### Evaluating stochastic solutions
+
+Solving on expected inputs and solving the stochastic model are two different operations. The following concepts, used in the lecture and in stochastic programming literature [@ramos2025Stochastic; @birgeLouveaux2011; @ntaimo2024], allow us to compare decisions on the *same* underlying uncertainty distribution.
+
+| Quantity | Meaning and computation |
+|:---------|:------------------------|
+| WS (wait-and-see) | Independently optimise the deterministic problem for every original path, with the path known before commitment. Weight the optimal costs by its probability. |
+| RP (recourse problem) | Optimise the extensive form with one common thermal commitment and feasible recourse for each path. |
+| EV (expected value problem) | Solve the deterministic problem using the probability-weighted inputs, treating those inputs as certain. Obtain commitment $x^{EV}$. |
+| EEV (expected result of using the EV solution) | Fix the entire thermal commitment/startup/shutdown from EV in the original scenario model, then optimise feasible recourse in every path and weight the costs. |
+
+For a cost-minimisation problem with matched models, feasible policy evaluation and optimal solutions,
+
+$$
+WS\le RP\le EEV,\qquad
+EVPI=RP-WS,\qquad VSS=EEV-RP.
+$$ {#eq-sto-metrics}
+
+The expected value of perfect information (EVPI) is the reduction in expected cost that could be achieved if the path were known before the thermal schedule is selected. The value of the stochastic solution (VSS) is the reduction in expected cost relative to the evaluated EV policy. Both are nonnegative under the conditions stated above and measured in EUR for the selected decision horizon. The deterministic optimum EV is **not** a policy evaluation and is not included in this ordering. If the EV commitment cannot be operated feasibly in all the original paths, EEV may be infeasible, and no finite VSS can be asserted without a stated remedy. Our shortage penalty is unchanged across all cases.
+
+In code, `eFixedPolicy` fixes the copied first-stage variables of the reference path to their EV solution values; @eq-sto-nonanticipativity then fixes the first-stage schedule for every path. This is an evaluation of the actual EV policy, including its startup and shutdown decisions, not a second independent perfect-information solve.

@@ -99,7 +99,7 @@ first-stage decisions and evaluate them against the original paths.
 
 The [variant registry](variants.json) records every distinct case ID referred
 to by the plan (15), its predecessor, selection, constraints, necessary
-extensions and readiness. **16G-ED and 16G-UC are materialized.** It uses
+extensions and readiness. **16G-ED, 16G-UC and 16G-STO are materialized.** It uses
 scenario WS003, original January 13 18:00+01:00 (n019) and all 18 non-storage
 assets, without thermal commitment/minimum-output constraints, ramping,
 reserves, unmet demand or network. RunOfRiver is capped by its inflow rate
@@ -151,11 +151,34 @@ export model coefficients and solutions. See the [Chapter 3 review
 record](../../../metadata/chapter_03_review.md) for validation and
 limitations. The ED files and canonical input tables remain unchanged.
 
+## Materialized Chapter 4 variant: 16G-STO
+
+The [16G-STO variant](variants/16G-STO) retains the Chapter 3 asset data,
+initial and terminal conditions, and 24-hour window. The original WS003,
+WS021 and WS029 paths use probabilities 0.5, 0.3 and 0.2. The complete
+derived `expected_inputs` comparator uses probability-weighted inputs,
+not the incomplete supplied `mean`. Neither is an additional path.
+A separate `reweighted` distribution (0.2, 0.3, 0.5) evaluates the same
+original RP commitment policy without modifying the original paths.
+
+The three original tables retain the UC schema; `case_id` identifies a
+path or the expected-input comparator, and `probabilities.csv` contains
+only the actual paths. Both languages read the same data. The manifest
+hashes the canonical data and Chapter 3 inputs as well as the derived
+files, and records the two-stage information assumptions.
+
+```bash
+python examples/data/compass_16g/build_sto_case.py --write
+python examples/data/compass_16g/build_sto_case.py --check
+```
+
+See [Chapter 4 review](../../../metadata/chapter_04_review.md) for the
+independent reference, policy evaluation, and limits.
+
 ## Later cases
 
 Other variants are `planned_blocked` until their inputs and assumptions have
-been resolved. Stochastic UC uses the same UC window across
-three original paths. Later cases reuse the same original asset/time identities.
+been resolved.  Later cases reuse the same original asset/time identities.
 No candidate investment costs, annual weights, physical water-volume model,
 new network topology or additional years have been invented. Chapter 10 has
 three reserved variants with no method selected; complete Chapter 11 first

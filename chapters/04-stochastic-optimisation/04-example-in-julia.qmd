@@ -1,3 +1,125 @@
 ## Example in Julia
 
-<!-- TODO: Add section content. -->
+The equivalent [JuMP implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/stochastic_uc.jl) uses the identical input tables, solver attributes and study sequence. Run it from the repository root:
+
+```bash
+julia --project=. examples/julia/stochastic_uc.jl sto-julia
+```
+
+Here each deterministic JuMP block is built with the Chapter 3 functions and then its variable domains and affine constraints are copied into a single extensive-form model using JuMP's public model interface. The link is explicit:
+
+```julia
+for sc in study.paths[2:end], (family, index) in first_stage
+    @constraint(m, variables[sc, family, index] == variables[anchor, family, index])
+end
+@objective(m, Min, expected_cost)
+```
+
+The objective expression is constructed by multiplying each block's actual objective coefficients by its case weight. Nonanticipativity applies only to the thermal families. Both languages export the same business keys and units for model and solution comparison. They do not import each other's solver matrices or numerical decisions. The expected-input policy is obtained independently by each language.
+
+### Results and interpretation
+
+The following cell executes both complete suites in separate processes and reconstructs the information-value metrics from their actual solutions.
+
+```{python}
+#| echo: false
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import csv
+import math
+
+root = Path.cwd()
+while not (root / "examples/python/stochastic_uc.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+sys.path.insert(0, str(root / "examples/python"))
+from sto_data import summarize, read_solution, SCENARIOS, path_case, scoped
+
+with tempfile.TemporaryDirectory() as directory:
+    summaries, solutions = {}, {}
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/stochastic_uc.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/stochastic_uc.jl"]),
+    ):
+        target = Path(directory) / language
+        subprocess.run(command + [str(target)], cwd=root, check=True,
+                       capture_output=True, text=True, timeout=300)
+        summaries[language] = summarize(target)
+        solutions[language] = read_solution(target)
+
+for language, summary in summaries.items():
+    for key in ("WS", "EV", "RP", "EEV", "EVPI", "VSS", "RP_policy_reweighted"):
+        print(f"{language} STO {key}: EUR {summary[key]:,.6f}")
+    print(f"{language} EEV expected unserved energy: {summary['EEV_expected_unserved_mwh']:,.6f} MWh")
+    print(f"{language} RP expected unserved energy: {summary['RP_expected_unserved_mwh']:,.6f} MWh")
+for key in ("WS", "EV", "RP", "EEV", "EVPI", "VSS"):
+    assert math.isclose(summaries["Python"][key], summaries["Julia"][key], abs_tol=0.01, rel_tol=1e-8)
+```
+
+```{python}
+#| echo: false
+#| label: fig-sto-schedule
+#| fig-cap: "Input uncertainty, one optimal common thermal schedule from the Python recourse problem, and scenario-specific unserved power when evaluating the expected-input commitment."
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+import numpy as np
+
+case = path_case("WS003")
+hours = np.arange(len(case.n))
+fig, axes = plt.subplots(3, 1, figsize=(9, 8), sharex=True, layout="constrained",
+                         gridspec_kw={"height_ratios": [2, 2.8, 2]})
+colors = {"WS003":"#1874a4", "WS021":"#008579", "WS029":"#b05f1e"}
+for sc in SCENARIOS:
+    data_case = path_case(sc)
+    wind_solar = [g for g in data_case.g if data_case.assets[g]["technology"] in ("Wind", "Solar")]
+    available = [sum(data_case.q(n,g,"pMaxOutput") for g in wind_solar) for n in case.n]
+    axes[0].plot(hours, available, label=sc, color=colors[sc])
+axes[0].plot(hours, [case.h(n,"pDemand") for n in case.n], linestyle="--", color="black", label="Demand")
+axes[0].set_ylabel("Power (MW)")
+axes[0].legend(ncol=4, fontsize=8, loc="lower center", bbox_to_anchor=(0.5,1.0))
+rp = solutions["Python"][1]["RP"]
+commitment = np.array([[rp["vCommitment", scoped("WS003",f"n={n}|t={t}")] for n in case.n] for t in case.t])
+axes[1].imshow(commitment, aspect="auto", interpolation="nearest", vmin=0, vmax=1,
+               cmap=ListedColormap(["#eeeeee","#286090"]))
+axes[1].set_yticks(range(len(case.t)), case.t, fontsize=8)
+axes[1].set_title("RP thermal commitment (blue = online; grey = offline)")
+eev = solutions["Python"][1]["EEV"]
+for sc in SCENARIOS:
+    axes[2].plot(hours, [eev["vUnservedPower",scoped(sc,f"n={n}")] for n in case.n],
+                 label=sc, color=colors[sc], linestyle="-" if sc=="WS029" else "--")
+axes[2].set_ylabel("Unserved power (MW)")
+axes[2].set_title("EEV: shortages after fixing the mean-input commitment")
+axes[2].set_xlabel("Hour of day")
+axes[2].set_xticks(range(0,24,3))
+axes[2].legend(fontsize=8)
+plt.show()
+```
+
+Consider the costs rounded to the nearest EUR from the original probability distribution.
+
+| Scenario | Probability | Deterministic WS cost (EUR) | RP conditional cost (EUR) | EEV conditional cost (EUR) |
+|:---------|------------:|----------------------------:|--------------------------:|---------------------------:|
+| WS003 | 0.5 | 40,000 | 697,121 | 40,000 |
+| WS021 | 0.3 | 40,000 | 697,121 | 40,000 |
+| WS029 | 0.2 | 1,121,777 | 1,183,517 | 29,469,988 |
+| Expected cost | 1.0 | 256,355 | 794,400 | 5,925,998 |
+
+The table reports one independently verified optimal policy and its conditional costs. Individual dispatch, storage and commitment allocations can differ in alternative optimal solutions. The two identical nuclear units, for example, can substitute for each other. Both implementations must reproduce the optimum and satisfy all model rows, not an arbitrary allocation.
+
+WS is inexpensive because it assumes the path is known when choosing thermal commitment. In WS003 and WS021, an OCGT startup provides the required reserves without additional thermal energy production. Under WS029, the system requires considerably more thermal generation. A shared RP commitment keeps one nuclear unit online throughout the day and starts multiple gas units for the less favourable evening periods. It incurs minimum output and commitment costs even in the favourable paths, but has no unserved energy in any selected path.
+
+The expected-input deterministic problem costs EUR 73,832. Its schedule starts only the OCGT. When that schedule is held fixed and evaluated over the actual scenario paths, WS029 cannot meet all demand with the available generation. Approximately 9,770 MWh of unserved energy in that path contributes approximately EUR 29.3 million of penalty before weighting by its probability. EEV has approximately 1,954 MWh of expected unserved energy; RP has zero under these assumptions. Therefore, the expected-value model's apparently low cost is not an indication of performance under uncertainty.
+
+For the original distribution, the expected value of perfect information is approximately EUR 538,044, and the value of the stochastic solution is approximately EUR 5,131,598. These values depend on the supplied artificial teaching scenario set, the availability data, the reserve conditions, the assumed disclosure timing, and the shortage penalty. They are not generic estimates for a real electricity system.
+
+### Exercises
+
+1. **Hand calculation.** Consider one hour, a 10 MW generator that is initially offline, zero minimum output, zero marginal and online cost, and EUR 75 startup cost. Shortage costs EUR 10/MWh. Demand is 0 or 20 MW with equal probabilities. Ignore the reserve and storage constraints for this synthetic example. Calculate the expected-input commitment, WS, RP, EEV, EVPI and VSS by enumerating the two possible commitment decisions. The expected-input model starts the unit; the stochastic model does not. Verify WS = EUR 87.50, RP = EUR 100, EEV = EUR 125, EVPI = EUR 12.50 and VSS = EUR 25.
+2. **Probability sensitivity.** Keep the original paths and RP commitment policy, but change the probabilities to 0.2, 0.3 and 0.5 respectively. Because the recourse for each positive-probability path is independently optimal for that commitment, reweighting the three conditional costs evaluates the same policy under the new distribution. Explain the increase in expected cost (one verified policy costs approximately EUR 940,319 with the new weights). This is an evaluation, not a re-optimisation under the new distribution.
+3. **Information structure.** Explain why removing `eNonanticipativity` from the stochastic model yields a perfect-information benchmark. Discuss which storage or operation decisions would also require nonanticipativity if uncertainty were disclosed hour by hour.
+4. **Scale and realism.** Explain the effect of adding 100 scenarios on the number of operational variables and constraints. Discuss why a model containing binary storage modes requires particular care if a decomposition algorithm assumes continuous linear recourse.
+
+Chapter 5 builds on this separation of present decisions and future operational conditions to address hydrothermal scheduling.

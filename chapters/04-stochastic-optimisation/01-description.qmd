@@ -1,5 +1,41 @@
 ## Description
 
-_"A mathematical framework used to quantify uncertainty before being surprised anyway."_ - Unknown
+In Chapter 3, the system operator knows the demand, available generation and storage inflows for every hour when choosing which thermal units to commit. In practice, those inputs may be uncertain at the time many operating decisions must be made. Starting a unit, for example, can require an earlier decision than adjusting its output during operation.
 
-<!-- TODO: Add section content. -->
+**Stochastic optimisation** models uncertainty explicitly and distinguishes decisions made before information is available from decisions that can be adjusted after it becomes available. In this chapter, we decide a thermal commitment schedule before a day of uncertain generation availability and inflows is revealed. Given the realised path, the operator can adjust dispatch, reserves and storage operation. The objective is to minimise the expected operating cost over the possible paths, including the costs of starting units and of unserved power.
+
+This distinction is useful in scheduling thermal generation with uncertain wind or solar production, in hydrothermal scheduling with uncertain inflows (Chapter 5), and in planning investment decisions against uncertain future demand and generation availability (Chapter 6). We follow the two-stage treatment in @ramos2025Stochastic and the daily stochastic unit commitment (UC) example in @ramos2026SDUC. @cerisola2009StochasticUC illustrates stochastic UC in electricity-market operation; @birgeLouveaux2011 and @ntaimo2024 provide broader treatments of stochastic programming.
+
+### Decisions and information
+
+A stage identifies which information is known when decisions are made. It need not coincide with a single hour. In our teaching model, there are two stages:
+
+- **First stage (here-and-now):** choose the entire 24-hour thermal commitment, startup and shutdown schedule before knowing which path will occur.
+- **Second stage (wait-and-see recourse):** after the path is revealed, operate the committed generators, allocate reserves, schedule storage charging and discharging, manage storage inventories and spill, and allow unserved power at the Chapter 3 penalty.
+
+All second-stage schedules must satisfy the Chapter 3 chronological constraints for the corresponding path. We assume that the **whole daily path** is disclosed before all second-stage decisions. Information in actual operations is generally revealed progressively. A multistage or rolling-horizon formulation can represent progressive revelation and a more realistic decision timeline, but it is beyond the scope of this two-stage example.
+
+The corresponding tree for the COMPASS reference case is:
+
+```{mermaid}
+flowchart LR
+    A["Before disclosure: one thermal commitment schedule"] -->|"0.5"| B["WS003: dispatch, reserve and storage"]
+    A -->|"0.3"| C["WS021: dispatch, reserve and storage"]
+    A -->|"0.2"| D["WS029: dispatch, reserve and storage"]
+```
+
+### Reference case: 16G-STO
+
+Retain all 22 assets, the first 24 hourly intervals (n001–n024), and the operating rules and initial and terminal conditions of 16G-UC. Demand is identical across the three selected paths, but available generation and storage inflows differ. The original probabilities sum to one.
+
+| Original scenario | Probability | Demand energy (MWh) |
+|:------------------|------------:|--------------------:|
+| WS003 | 0.5 | 81,933.098 |
+| WS021 | 0.3 | 81,933.098 |
+| WS029 | 0.2 | 81,933.098 |
+
+The separate `expected_inputs` case contains the probability-weighted values of the three paths for the varying parameters. It is not a fourth event. We preserve the supplied `mean` records unchanged because they lack some generation and run-of-river profiles and do not reproduce every weighted storage inflow. Neither `mean` nor `expected_inputs` is included in the stochastic probability distribution.
+
+### Why the problem becomes difficult
+
+The extensive form contains a separate set of operational variables and constraints for each scenario, and links the pre-disclosure decisions. As the number of scenarios, time steps, units and network constraints grows, memory use and solver work generally increase. The mixed-integer commitment decisions and, in this example, the storage operating modes can make proving optimality computationally expensive. Scenario selection must balance the coverage of relevant extremes with model size. Decomposition (Chapter 7), scenario aggregation (Chapter 10) and rolling horizons (Chapter 11) are different methods of addressing parts of this difficulty. Their use depends on the information structure, formulation and required accuracy.

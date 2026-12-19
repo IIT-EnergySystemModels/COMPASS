@@ -1,0 +1,7 @@
+distribution,sc,pScenarioProbability
+original,WS003,0.5
+original,WS021,0.3
+original,WS029,0.2
+reweighted,WS003,0.2
+reweighted,WS021,0.3
+reweighted,WS029,0.5
