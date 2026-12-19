@@ -98,6 +98,10 @@ Use this sequence inside the existing files. For a methods chapter, open with th
 7. **Explain scale.** Identify the dimensions that multiply the model size, the resulting computational problem, one remedy and what the remedy sacrifices. Cite computational studies for performance claims. A toy solve establishes correctness only.
 8. **End with an experiment.** Change one input, predict the effect, rerun and explain. Supply an expected range, invariant or short answer and link to the next chapter.
 
+**Step 5 delivery.** The [teaching sequence](teaching_sequence.md) expands these eight stages into drafting and verification requirements. Use the [chapter template](templates/chapter_template.md) and [review checklist](teaching_review_checklist.md). The [lesson map](teaching_lesson_map.csv) specifies 13 active lesson plans and reserves the three Chapter 10 topics for the last development milestone. The [section map](teaching_section_map.csv) maps the eight stages to the 28 existing included files; no numbered chapters or example pages are added. Each existing ED language page remains independently usable. Other chapters use the same formulation and shared inputs, paired code excerpts and linked scripts; confirm the actual Quarto execution strategy in Step 9. The introductory lesson links to the first complete ED solve, and the diagnostic practices lesson reuses an earlier validated model.
+
+**Completion check.** Run [the teaching-map validator](validate_teaching_map.py) to confirm scope, stage coverage, planned case IDs, lecture-source pointers and Chapter 10 deferral. This establishes the teaching plan, not completed chapter content or tested solver results. Verify practical applications, exact cited evidence, numerical results and exercise answers during each chapter PR. Step 6 determines data transformations and actual variants; Step 7 executes the dispatch pilot.
+
 ## 6. Plan the cases chapter by chapter
 
 ### Shared reference system: COMPASS-16G
