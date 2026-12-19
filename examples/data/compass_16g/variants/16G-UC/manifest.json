@@ -1,0 +1,54 @@
+{
+  "id": "16G-UC",
+  "base": "COMPASS-16G",
+  "scenario": "WS003",
+  "source_intervals": [
+    "01-13 00:00:00+01:00",
+    "01-13 01:00:00+01:00",
+    "01-13 02:00:00+01:00",
+    "01-13 03:00:00+01:00",
+    "01-13 04:00:00+01:00",
+    "01-13 05:00:00+01:00",
+    "01-13 06:00:00+01:00",
+    "01-13 07:00:00+01:00",
+    "01-13 08:00:00+01:00",
+    "01-13 09:00:00+01:00",
+    "01-13 10:00:00+01:00",
+    "01-13 11:00:00+01:00",
+    "01-13 12:00:00+01:00",
+    "01-13 13:00:00+01:00",
+    "01-13 14:00:00+01:00",
+    "01-13 15:00:00+01:00",
+    "01-13 16:00:00+01:00",
+    "01-13 17:00:00+01:00",
+    "01-13 18:00:00+01:00",
+    "01-13 19:00:00+01:00",
+    "01-13 20:00:00+01:00",
+    "01-13 21:00:00+01:00",
+    "01-13 22:00:00+01:00",
+    "01-13 23:00:00+01:00"
+  ],
+  "cases": {
+    "base": "reference",
+    "no_reserve": "zero requirements, no other changes",
+    "hand": "synthetic four-hour thermal regression, not canonical data"
+  },
+  "source_sha256": {
+    "canonical/assets.csv": "113709948ddf591efbd9407a693f32c325ddc5b08fe9a16e397955db485ec8bb",
+    "canonical/demand.csv": "aaa9a4d1e7f0f4cb9987acb31b5d75f962cab9ca0af5a8b3faf722129df5490f",
+    "canonical/intervals.csv": "5fd9028d24fbe4383b105706f4f4f86b14686d880d8a9f5f60bd6fb9f993aded",
+    "canonical/maximum_output.csv": "b57b11d072bfcca56f8392bd6026732d6c74a4a86efa3b80a2679435900fab3c",
+    "canonical/reserves.csv": "754fc3c05bd2f9fe0a01e0f3796119d2d533820082835be7760b407f829930d5",
+    "canonical/run_of_river.csv": "b62ce590c5e0fd270b4569ff0e49c15b028a7d662e0947c253911ab28be5c94a",
+    "canonical/scenarios.csv": "b7ba4cafa0e9dfe79e1e920f68b98eef79fe538c75fa0521a80530cdcad7704d",
+    "canonical/storage_inflows.csv": "09cee0ebeb41a661652637ca2a389a3c2bb4ac617946f4b3b389e28e8547a64a",
+    "canonical/system.csv": "7432516549f5f80177bd482551d76990a1f013afb41509fe11d8710fa84aee85"
+  },
+  "assumptions_sha256": "9ee567346e12f68216e0638d72b76052112240b3fe33b1a62c73af18ee6e59c9",
+  "builder_sha256": "c0c61815856ae5827b9e8b423604f00455b50292c40de89204dfcfaef5bc6679",
+  "generated_sha256": {
+    "assets.csv": "3b6d683632e4c01c2ffcf1ce84321ebfb508b63f3a29e0d630785e0f2f4fa7b9",
+    "intervals.csv": "3889e6160b1529c446654ebd34b5126e2dad63182ba895e2d5b7d1ee603b4c2f",
+    "availability.csv": "b290327560d3c313899226b118c1b5ca2268a9edb92db6ea0edcdb42fa160420"
+  }
+}
