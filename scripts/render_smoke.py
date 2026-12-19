@@ -147,6 +147,25 @@ def check_intro(site):
     return count
 
 
+def check_uc(site):
+    """Verify that both languages actually execute in the UC chapter."""
+    relative = Path("chapters/03-unit-commitment/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    for language in ("Python", "Julia"):
+        require(f"{language} UC status: optimal" in output, f"{language}: no rendered UC status")
+        cost = read_metric(output, rf"{language} UC cost: EUR ([\d,.]+)", language)
+        require(abs(cost - D(40000)) <= D("0.001"), f"{language}: incorrect UC cost {cost}")
+    for anchor in ("eq-uc-objective", "eq-uc-balance", "eq-uc-transition", "eq-uc-storage",
+                   "fig-uc-schedule"):
+        require(anchor in page.ids, f"UC missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No UC bibliography/equation/figure references were checked")
+    check_placeholders(relative.parent)
+    print(f"UC: both rendered optima and {count} bibliography/equation/figure links verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -202,6 +221,7 @@ def main(report):
     evidence["baseline"] = read_outputs(SITE, demand, objective)
     evidence["checked_links"] = check_links(SITE)
     evidence["intro_checked_links"] = check_intro(SITE)
+    evidence["uc_checked_links"] = check_uc(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -214,6 +234,7 @@ def main(report):
     require(evidence["baseline"] == evidence["restored"], "Restored displayed results differ")
     check_links(SITE)
     check_intro(SITE)
+    check_uc(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

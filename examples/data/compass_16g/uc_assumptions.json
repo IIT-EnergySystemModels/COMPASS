@@ -1,0 +1,14 @@
+{
+  "scenario": "WS003",
+  "first_interval": "n001",
+  "interval_count": 24,
+  "initial_thermal": "Nuclear online at minimum output with elapsed on-time equal to minimum up-time; gas offline with elapsed down-time equal to minimum down-time.",
+  "terminal_storage": "Each asset finishes at its own initial inventory.",
+  "reserve_eligibility": "Gas thermal units only; committed headroom/footroom and one-hour ramp capability.",
+  "reserve_activation_hours": 1,
+  "event_ramping": "Startup and shutdown can reach rated capacity in one interval; no independent event ramp data.",
+  "spillage": "Bound by natural energy inflow during the interval.",
+  "storage_charge_mode": "Separate binary charge/discharge mode for charge-capable assets; no thermal commitment for storage.",
+  "terminal_thermal": "No additional end-of-window restriction; remaining elapsed-time obligations must carry forward in later rolling-horizon models.",
+  "approval": "Author decisions for initial thermal state, terminal storage and reserve eligibility, 19 December 2026."
+}

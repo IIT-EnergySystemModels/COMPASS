@@ -450,7 +450,7 @@ def main() -> None:
         else:
             require(path.is_file() and path.read_bytes() == data, f"Missing or stale generated file: {name}; run --write")
     print(f"{'Wrote' if args.write else 'Verified'} {len(files)} generated files; 22 assets, 168 intervals, 3 positive-probability paths, 1 supplied mean and 1 derived expected-input case; ED materialized.")
-    print("No raw source files were modified. Non-ED variants are planned or deferred, not solver-ready.")
+    print("No raw source files were modified. UC tables are built and checked separately by build_uc_case.py; later variants remain planned or deferred.")
 
 
 if __name__ == "__main__":

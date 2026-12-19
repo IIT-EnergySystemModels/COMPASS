@@ -54,7 +54,7 @@ pMaxReservoirVolume,parameter,WV^{max},r,nonnegative real,hm3,Maximum stored wat
 pHydroConversion,parameter,HC,g,positive real,MWh/hm3,Electric energy produced per hm3 turbined,Linear constant-head teaching approximation; assign water balance links explicitly,05,05,E: hydro production,proposed
 pTerminalReservoirVolume,parameter,WV^{end},r,nonnegative real,hm3,Terminal target for physical water volume,Only use where selected,05,05,E: terminal condition,proposed
 pTimeWeight,parameter,WT,n,nonnegative real,1,Number of times an operating state is represented,Apply to represented costs/energy totals; not physical step length or transition count by default,06,06;07;09;11,F: load-level weights,core
-pExistingPowerCapacity,parameter,CAP^0,g,nonnegative real,MW,Installed existing generation capacity at baseline,Not time-varying available generation limit,06,06;07;08;09;11,F: existing capacity,proposed
+pExistingPowerCapacity,parameter,CAP^0,g,nonnegative real,MW,Installed existing generation capacity at baseline,Not time-varying available generation limit,03,03;04;05;06;07;08;09;11,F: existing capacity,proposed
 pMaxNewCapacity,parameter,"CAP^{new,max}",gn,nonnegative real,MW,Maximum permitted candidate capacity addition,Candidate-specific,06,06;07;11,F: candidate limits,proposed
 pAvailability,parameter,AV,n;g,"real [0,1]",1,Available fraction of installed generating capacity,Available power = fraction times installed capacity where modeled,02,02;03;04;05;06;07;08;09;11,16g: derive only if documented; F: capacity availability,core
 pAnnualInvestmentCost,parameter,AIC,gn,nonnegative real,EUR/MW/year,Annualized generation investment cost per MW,"Use annual accounting, not alongside full upfront capex for same investment",06,06;07;11,F: investment cost; book annual convention,proposed
@@ -124,3 +124,11 @@ eDCFlow,constraint,DC flow,n;l,equality,MW,Active flow-angle relation on in-serv
 eReferenceAngle,constraint,reference angle,n;br,equality,rad,Fix reference voltage angle,One per island; do not overconstrain topology,08,08;09;11,G: reference node,proposed
 eCandidateDCFlow,constraint,candidate DC flow,n;ln,two-sided bound,MW,Condition DC relation on candidate circuit in-service decision,Unbuilt line does not force endpoint angles equal,09,09;11,G: candidate disjunction,proposed
 eLineCarryOver,constraint,line stock,ln,equality,1,Track line in-service state from build events,Add y; at most one build in simplest no-retirement model,11,11,book multi-year extension,proposed
+pReserveActivationTime,parameter,\tau,n,positive real,h,Assumed time to activate operating reserves,Multiply ramp rates by activation hours; not an interval weight,03,03;04;07;11,Chapter 3 teaching assumption,core
+vStorageMode,variable,z,n;e_c,binary,1,Charge-enabled storage operating mode,Only for charge-capable storage; distinct from thermal commitment,03,03;04;05;11,Chapter 3 teaching extension,core
+eInitialCommitment,constraint,initial status,n;t,equality,1,Enforce residual initial on/off-time obligations,Skip if initial obligation already satisfied,03,03;04;07;11,Chapter 3 boundary correction,core
+eReserveRampUp,constraint,reserve ramp up,n;gu,upper bound,MW,Limit upward reserve by ramp capability,Activation duration times ramp rate times commitment,03,03;04;07;11,Chapter 3 teaching extension,core
+eReserveRampDown,constraint,reserve ramp down,n;gd,upper bound,MW,Limit downward reserve by ramp capability,Activation duration times ramp rate times commitment,03,03;04;07;11,Chapter 3 teaching extension,core
+eChargeMode,constraint,charge mode,n;e_c,upper bound,MW,Limit charging to charge-enabled intervals,Only for charge-capable storage,03,03;04;05;11,Chapter 3 teaching extension,core
+eDischargeMode,constraint,discharge mode,n;e_c,upper bound,MW,Disallow discharging in charge-enabled intervals,Only for charge-capable storage,03,03;04;05;11,Chapter 3 teaching extension,core
+e_c,subset,E_c,e,charge-capable storage IDs,1,Storage assets with positive charging limit,Subset of e; code local set pump,03,03;04;05;11,Chapter 3 teaching extension,core

@@ -1,3 +1,32 @@
 ## Description
 
-<!-- TODO: Add section content. -->
+In Chapter 2, the economic dispatch model decided how much electricity each available generator should produce in a single interval. In practice, thermal generators cannot always be treated as available at no additional cost: starting a unit can be expensive, a unit that is online may have to produce a minimum amount, and changing its operating state can take time. **Unit commitment (UC)** determines when to start, keep online or stop each thermal unit, alongside the electricity production schedule. This changes the linear economic dispatch problem into a mixed-integer linear program (MILP).
+
+A system operator uses UC to assess whether available resources can meet forecast demand and provide operating reserves over a sequence of intervals. A generation company can use the same principles when preparing schedules and assessing market opportunities. Production-cost modelling uses repeated UC simulations to study operating costs, renewable integration, curtailment, storage and reliability. The precise objective and scheduling responsibilities depend on the market design [@ramos2018PowerSystems, PDF pp. 60, 69; @ramos2026SDUC, PDF pp. 77–80, 114–117; @ramos2018OperationCases, PDF pp. 5–13, 28].
+
+The decision to start a generator may be economical even if the generator does not produce electricity immediately. For example, an online unit may be needed to provide upward reserve. Conversely, shutting down a nuclear unit can prevent excess minimum generation, but its minimum downtime can make it unavailable for the rest of the study window.
+
+### Why the problem becomes difficult
+
+The number of discrete decisions increases with the number of thermal units and operating intervals. Startups, shutdowns, ramp limits, minimum operating times and storage inventories couple neighbouring intervals; solving each hour independently generally does not produce a feasible chronological schedule. At utility or regional scale, network restrictions, contingencies, uncertain renewable production and many scenarios can add further coupling.
+
+The quality of the MILP formulation matters: two formulations can describe the same feasible integer schedules while having very different linear programming relaxations. Sparsity, tight bounds, strong formulations, appropriate time horizons and solver settings affect computational performance. A poor relaxation may require extensive branching to establish optimality [@tejadaArango2020UC; @gentile2017UC; @montero2022UC]. Later chapters introduce uncertainty, decomposition, network constraints and rolling horizons.
+
+### The reference case
+
+We extend the COMPASS-16G reference fleet used in Chapter 2, retaining the original asset identifiers and costs rather than starting from an unrelated system. The **16G-UC** variant uses 24 consecutive one-hour intervals of scenario WS003, starting at 00:00 on 13 January in the source period 2027. This is a deterministic conditional schedule: the scenario probability is not a multiplier of its operating cost.
+
+| Input | Value or convention |
+|---|---|
+| Assets | 22, including 11 thermal units and 4 storage assets |
+| Demand | 2,657.927–3,921.178 MW; 81,933.098 MWh over the 24 hours |
+| Operating reserve | 300 MW upward, 0 MW downward at each interval |
+| Eligibility | Nine gas units; committed headroom/footroom and a one-hour activation capability |
+| Initial thermal conditions | Both nuclear units on at 200 MW, minimum up-time satisfied; all gas units off, minimum down-time satisfied |
+| Initial storage | Original inventory for each asset; 4,320 MWh in total |
+| Terminal storage | Return each asset to its own initial inventory |
+| Unserved-energy penalty | €3,000/MWh |
+
+The initial thermal history, reserve eligibility and activation time, and terminal storage equality are **teaching assumptions approved by the authors**, not observations from the source data. Missing nuclear ramp limits are omitted, not interpreted as zero. Renewable and other generation availability follows the original scenario profiles, with run-of-river generation capped by available inflow. Storage is represented in electrical-equivalent MWh, without modelling physical water volumes. The underlying files remain unchanged; the [case assumptions](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/uc_assumptions.json) and [derived data](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g/variants/16G-UC) document the transformation.
+
+Before solving, predict whether all gas units can remain offline. Consider the reserve requirement independently of whether there is sufficient energy from renewable generation and storage.

@@ -37,6 +37,20 @@ jobs:
           uv run python examples/validation/ed_reference.py ed-reference
           uv run python examples/python/dispatch_comparison.py ed-python/bundle
           uv run python examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-python/bundle
+      - name: Check derived UC data and independent reference
+        run: |
+          uv run --locked python examples/data/compass_16g/build_case.py --check
+          uv run --locked python examples/data/compass_16g/build_uc_case.py --check
+          uv run --locked python examples/validation/uc_reference.py uc-reference
+      - name: Run and validate the Python UC suite
+        run: |
+          uv run --locked python examples/python/unit_commitment.py uc-python
+          uv run --locked python examples/validation/compare.py --policy examples/validation/uc_policy.json --reference uc-reference uc-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uc-python
+          path: uc-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -66,6 +80,16 @@ jobs:
           python3 examples/validation/ed_reference.py ed-reference
           julia --project=. examples/julia/dispatch_comparison.jl ed-julia/bundle
           python3 examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-julia/bundle
+      - name: Run and validate the Julia UC suite
+        run: |
+          python3 examples/validation/uc_reference.py uc-reference
+          julia --project=. examples/julia/unit_commitment.jl uc-julia
+          python3 examples/validation/compare.py --policy examples/validation/uc_policy.json --reference uc-reference uc-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uc-julia
+          path: uc-julia/
+          if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
       - uses: actions/upload-artifact@v4
@@ -93,3 +117,23 @@ jobs:
           python3 examples/python/dispatch_reference.py ed-python/dispatch.csv ed-julia/dispatch.csv
           python3 examples/validation/ed_reference.py ed-reference
           python3 examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-python/bundle ed-julia/bundle
+
+  compare-uc:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: uc-python
+          path: uc-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: uc-julia
+          path: uc-julia
+      - name: Compare both UC formulations and solutions
+        run: |
+          python3 examples/data/compass_16g/build_uc_case.py --check
+          python3 examples/validation/uc_reference.py uc-reference
+          python3 examples/validation/compare.py --policy examples/validation/uc_policy.json --reference uc-reference uc-python uc-julia
