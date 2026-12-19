@@ -106,6 +106,11 @@ def build_model(case: DispatchCase) -> pyo.ConcreteModel:
 def solve_dispatch(case: DispatchCase, solver_factory=Highs) -> DispatchResult:
     """Solve a fresh model; never read variable values for an infeasible solve."""
     model = build_model(case)
+    return solve_model(case, model, solver_factory)
+
+
+def solve_model(case: DispatchCase, model: pyo.ConcreteModel, solver_factory=Highs) -> DispatchResult:
+    """Solve the supplied built model; the validation adapter snapshots this same instance."""
     solver = solver_factory()
     solver.config.load_solution = False
     result = solver.solve(model)

@@ -19,15 +19,22 @@ jobs:
           python-version: "3.12"
       - name: Install Python environment
         run: uv sync --locked
+      - name: Test the reusable checker
+        run: |
+          uv run python -m compileall examples/python examples/validation
+          uv run python -m unittest discover -s examples/tests -v
       - name: Run and validate the Python dispatch suite
         run: |
-          uv run python -m compileall examples/python
-          uv run python examples/python/dispatch_model.py --output ed-python.csv
-          uv run python examples/python/dispatch_reference.py ed-python.csv
+          uv run python examples/python/dispatch_model.py --output ed-python/dispatch.csv
+          uv run python examples/python/dispatch_reference.py ed-python/dispatch.csv
+          uv run python examples/validation/ed_reference.py ed-reference
+          uv run python examples/python/dispatch_comparison.py ed-python/bundle
+          uv run python examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-python/bundle
       - uses: actions/upload-artifact@v4
         with:
           name: ed-python
-          path: ed-python.csv
+          path: ed-python/
+          if-no-files-found: error
 
   julia:
     runs-on: ubuntu-latest
@@ -42,12 +49,16 @@ jobs:
         run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
       - name: Run and validate the Julia dispatch suite
         run: |
-          julia --project=. examples/julia/dispatch_model.jl --output ed-julia.csv
-          python3 examples/python/dispatch_reference.py ed-julia.csv
+          julia --project=. examples/julia/dispatch_model.jl --output ed-julia/dispatch.csv
+          python3 examples/python/dispatch_reference.py ed-julia/dispatch.csv
+          python3 examples/validation/ed_reference.py ed-reference
+          julia --project=. examples/julia/dispatch_comparison.jl ed-julia/bundle
+          python3 examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-julia/bundle
       - uses: actions/upload-artifact@v4
         with:
           name: ed-julia
-          path: ed-julia.csv
+          path: ed-julia/
+          if-no-files-found: error
 
   compare-dispatch:
     needs: [python, julia]
@@ -57,8 +68,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ed-python
+          path: ed-python
       - uses: actions/download-artifact@v4
         with:
           name: ed-julia
+          path: ed-julia
       - name: Compare solver results case by case
-        run: python3 examples/python/dispatch_reference.py ed-python.csv ed-julia.csv
+        run: |
+          python3 examples/python/dispatch_reference.py ed-python/dispatch.csv ed-julia/dispatch.csv
+          python3 examples/validation/ed_reference.py ed-reference
+          python3 examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-python/bundle ed-julia/bundle

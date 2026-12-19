@@ -1,0 +1,7 @@
+data_manifest.json
+source_manifest.json
+schema.json
+variants.json
+variants/16G-ED/manifest.json
+variants/16G-ED/generators.csv
+variants/16G-ED/demand.csv

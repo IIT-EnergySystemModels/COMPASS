@@ -1,0 +1,163 @@
+# COMPASS implementation comparison contract (v1.0)
+
+The comparison procedure is intended for the small linear and mixed integer
+linear teaching instances in COMPASS. It checks the formulation as well as
+the results. Two implementations can agree and both be wrong; independent
+chapter evidence is required.
+
+## Execution
+
+From the repository root, after installing the project's Python and Julia
+environments:
+
+```sh
+python3 examples/validation/ed_reference.py ed-reference
+uv run python examples/python/dispatch_comparison.py ed-python/bundle
+julia --project=. examples/julia/dispatch_comparison.jl ed-julia/bundle
+python3 examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-python/bundle ed-julia/bundle
+python3 -m unittest discover -s examples/tests -v
+```
+
+The existing Step 7 CSV suites and commands are retained. GitHub Actions runs
+the original tests, each new adapter against the independent reference, the
+direct pair comparison and the checker unit tests. Download the two
+`ed-python` and `ed-julia` workflow artifacts to inspect actual exports.
+No additional external packages are required by the reference or checker.
+
+## Input and model export
+
+Each directory contains nine UTF-8 CSV tables with exact headers defined in
+[`compare.py`](compare.py). Empty optional numeric fields represent absent
+bounds or values, not zero. Include all variables, even when zero. Exclude
+exactly zero coefficients from the sparse term table. All keys use actual
+asset, bus, interval, scenario and other business identifiers, not row
+positions or solver names. The scalar index is `-`; an indexed record uses
+ordered axis labels, for example `n=n019|g=CCGT_5`. Reserve `|` and `=`
+for separators and reject them in IDs. Both adapters agree on the index
+order for each family, following the book's notation. Sort rows by
+identifiers and retain full numeric precision in exports. Display rounding
+is a separate step.
+
+| Table | Primary key | Purpose |
+|---|---|---|
+| provenance.csv | path | SHA-256 of selected case and lineage files |
+| inputs.csv | case_id, name, index | Parsed parameters and sets, units, type (number, text, missing) and value |
+| variables.csv | case_id, name, index | Unit, domain (continuous, integer, binary), lower and upper bounds |
+| rows.csv | case_id, name, index | Unit, constraint or min/max objective, bounds and constant |
+| terms.csv | case_id, row, row_index, variable, variable_index | Nonzero affine coefficients, linked to variable and row keys |
+| results.csv | case_id | Expected solver termination and objective value when optimal |
+| values.csv | case_id, name, index | Actual decision values and units, including zeros |
+| metrics.csv | case_id, kind, name, index | Cost components and declared invariant totals, with units |
+| residuals.csv | case_id, name, index | Nonnegative maximum bound violation of each constraint, in row unit |
+
+The affine representation is a single row with lower and upper bounds:
+`lower <= constant + sum(coefficient * variable) <= upper`. Move the
+constraint body constant into the bounds so equivalent Pyomo and JuMP
+expressions have the same representation. The objective retains its
+constant, uses `min` or `max` and has no bounds. Cost components must add
+to the objective; residuals are checked against reconstructed row activity.
+Binary variables must take values in {0,1}; integer variables are checked
+against their nearest integer. Fixed variables in future adapters should
+be represented by identical lower and upper bounds, and their contributions
+must not be counted twice (the ED adapters explicitly reject fixed variables).
+
+The ED adapters extract actual variable domains, rows, coefficients and
+objective from the built Pyomo or JuMP instance, then solve that exact
+instance. Both reject unexpected model components. The independent
+[`ed_reference.py`](ed_reference.py) constructs the intended equations
+explicitly and uses the existing Decimal merit-order calculation, not either
+solver. The stored case version and selection policy are checked by
+recomputing the complete Step 6 build manifest. In addition, the two
+adapters compute the hashes from their actual shared input files listed in
+`ed_provenance.txt`. The base and sensitivity cases use 16G-ED; tied-cost
+and legacy cases are labelled synthetic regression cases, not 16G data.
+
+## Comparison and termination policy
+
+The general defaults are absolute 1e-6 in the declared physical unit and a
+relative 1e-6 for objective cost (with a 1e-6 EUR absolute floor). A comparison
+passes when the difference is at most the maximum of its absolute and
+relative thresholds. The numerical model coefficient comparison uses
+absolute 1e-9 and relative 1e-12. ED retains the stricter Step 7 absolute
+EUR 1e-4 cost criterion (zero relative tolerance). Check integrality with
+absolute 1e-6. Set solver feasibility and MIP relative/absolute gap policies
+explicitly when adding discrete examples; do not substitute comparison
+tolerance for a solver's optimality guarantee. Record solver settings and
+versions in the chapter validation record. Do not compare solver logs,
+iterations or elapsed times as correctness criteria.
+
+The per-suite policy declares expected statuses and nonunique variable
+families for every case. The checker requires matching full coverage, keys,
+types, units, bounds, integrality and affine coefficients. It reconstructs
+objective and feasibility for each solution separately, including cost
+component totals and residuals. Then it compares both against the reference
+and one another. Where a family is declared nonunique for a particular case
+(for example tied-cost dispatch), its exact allocation is exempt, but its
+values must still satisfy all constraints, bounds, integrality, objective
+and invariant totals. Independent chapter-specific checks remain necessary
+for metrics that are not derivable from the generic model (e.g., reserve
+classification, expected-cost decomposition, or policy performance).
+
+Only `optimal` allows objective, decisions, cost components or residuals in
+v1.0. Expected `infeasible` and `unbounded` cases record no numerical
+solution; the chapter's independent evidence must substantiate the status.
+Time limits, feasible incumbents, ambiguous statuses, and unsupported model
+classes fail closed until an explicit, reviewed extension is made. This
+contract does not establish optimality from feasibility alone; the solver's
+optimal status and independent reference are both required.
+
+## How to add a chapter
+
+1. Confirm the case is materialized; audit shared inputs and data lineage.
+   Preserve missing values until a documented, field-specific default or
+   required-data rule is applied. Export interpreted values, not raw
+   duplicates that bypass the loaders.
+2. Specify common sets, units, variables, named equations and cost terms.
+   Write the model in Pyomo and JuMP from identical inputs; build, solve and
+   extract in separate functions.
+3. Add a chapter policy, including expected statuses, per-case exemptions,
+   acceptance tolerances and independent evidence. Test at least one
+   independently computable baseline or bound and one perturbation of the
+   new modelling concept. Use a small complete affine reference for direct
+   coefficient tests where practical; a future reduced reference needs a
+   reviewed comparison extension, not a silent bypass of key coverage.
+4. Add two adapters and one reference generator, sharing the nine-table
+   contract. Use the model instance that is actually solved. Add CI jobs or
+   extend the existing jobs using the same three gates; retain artifacts.
+5. Check costs and units, balances, limits, chronology, linking equations and
+   integrality as applicable. Confirm reported diagnostics with independent
+   chapter logic. Verify perturbation effects. Round consistently only for
+   the publication. Use identical plots and table order in both languages.
+6. Document nonunique decisions rather than comparing accidental solver
+   tie-breaking. When identical teaching schedules are necessary, define
+   a common, documented secondary objective and preserve the primary optimum.
+
+For a single-node LP, marginal energy price must have a consistent sign,
+EUR/MWh normalization and duration/scenario weighting. Compare only
+well-defined prices; ambiguous duals can differ without changing primal
+optimality. A fixed-commitment LP price is conditional on the fixed
+commitment, not a MILP dual. The ED benchmark uses the independent +1 MW
+cost sensitivity (EUR 84.90/MWh at one hour); no dual export is required here.
+A future price table must include the convention and validation policy.
+
+## Chapter acceptance requirements (planned, not implemented)
+
+| Chapter/case | Required additional evidence |
+|---|---|
+| 02, 16G-ED | Implemented: exact merit order, demand perturbation, duration scaling, boundaries, infeasibility and ties |
+| 03, 16G-UC | Enumerated small thermal commitment, initial state, start/stop, min up/down, ramps, duration, energy inventories and reserve eligibility; perturb a binding restriction |
+| 04, 16G-STO | Scenario coverage/probabilities, nonanticipativity, per-scenario and expected costs; check WS <= RP <= EEV for comparable feasible policies; expected-input case is not a positive-probability scenario |
+| 05, 16G-HYD | Energy/water balance with explicit units, initial and terminal policy, bounds and efficiency; perturb inflow or terminal target |
+| 06, 16G-GEP | Capacity addition and candidate limits, operating weights, investment/operation cost decomposition; perturb investment cost or demand |
+| 07, decomposition | Small monolithic optimum and valid bounds, convergence gap and cut validity; classical Benders only with continuous convex recourse |
+| 08, network constrained | Kirchhoff balance, topology/reference angle, line-flow limits, consistent orientation and congestion case; network size still to be selected |
+| 09, transmission expansion | Candidate build and linking constraints, nodal/line feasibility, investment/operation objective; perturb a circuit or investment cost |
+| 11, advanced topics | Each selected method compared to its appropriately defined full/reference model, with feasibility and bounds where applicable |
+| 10, aggregation / trade-off modelling | Deferred until after Chapter 11 and supplementary research; compare against corresponding unreduced model and evaluate decisions on the original system |
+
+The table is a test plan, not evidence that the models above already exist.
+The present implementation validates the ED LP and tests integer/binary
+domain checks on a synthetic fixture. Later MIP, multistage, decomposition
+and aggregation models need their own validated adapters, policies and
+independent references. The checker is for small linear teaching instances,
+not a substitute for full-scale model validation or performance benchmarking.
