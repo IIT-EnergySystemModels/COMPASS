@@ -1,0 +1,193 @@
+"""Clean Quarto render, check actual HTML outputs and test data invalidation.
+
+Run only in a disposable checkout. The shared demand file is temporarily
+changed by exactly 1 MW, restored byte-for-byte in finally, and the final
+publishable render is always generated from restored data.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import re
+import subprocess
+import time
+from decimal import Decimal as D
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "examples/data/compass_16g/variants/16G-ED"
+SITE = ROOT / "_site"
+ED = Path("chapters/02-economic-dispatch")
+PAGES = {"python": ED / "index-examples-in-python.html",
+         "julia": ED / "index-examples-in-julia.html"}
+COST_TOL = D("0.00001")
+
+
+class Page(HTMLParser):
+    """Capture actual visible cell stdout and local link/anchor targets."""
+    def __init__(self, path):
+        super().__init__(convert_charrefs=True)
+        self.ids = set()
+        self.links = []
+        self.outputs = []
+        self.output_depth = 0
+        self.feed(path.read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if tag == "a" and "href" in attrs:
+            self.links.append(attrs["href"])
+        if tag == "div":
+            if self.output_depth:
+                self.output_depth += 1
+            elif "cell-output-stdout" in attrs.get("class", "").split():
+                self.output_depth = 1
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self.output_depth:
+            self.output_depth -= 1
+            if not self.output_depth:
+                self.outputs.append("\n")
+
+    def handle_data(self, data):
+        if self.output_depth:
+            self.outputs.append(data)
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def read_metric(text, pattern, label):
+    values = re.findall(pattern, text)
+    require(len(values) == 1, f"{label}: expected precisely one rendered metric, got {values}")
+    return D(values[0].replace(",", ""))
+
+
+def read_outputs(site, demand, objective):
+    """Distinguish actual executed stdout from the printed source code."""
+    results = {}
+    for language, relative in PAGES.items():
+        page = Page(site / relative)
+        output = "".join(page.outputs)
+        require("Status: optimal" in output, f"{language}: no optimal rendered status")
+        require("Status with excess demand: infeasible" in output, f"{language}: no infeasible rendered status")
+        demand_actual = read_metric(output, r"Demand: ([\d,.]+) MW", language)
+        cost = read_metric(output, r"Total cost: EUR ([\d,.]+)", language)
+        require(abs(demand_actual - demand) <= COST_TOL, f"{language}: demand {demand_actual} != {demand}")
+        require(abs(cost - objective) <= COST_TOL, f"{language}: cost {cost} != {objective}")
+        results[language] = {"demand_MW": str(demand_actual), "cost_EUR": str(cost)}
+        print(f"Rendered {language}: demand={demand_actual} MW, cost={cost} EUR", flush=True)
+    return results
+
+
+def link_target(site, relative, href):
+    link = urlsplit(href)
+    if link.scheme or link.netloc:
+        return None
+    path = unquote(link.path)
+    if path.startswith("/COMPASS/"):
+        target = site / path.removeprefix("/COMPASS/")
+    elif path.startswith("/"):
+        return None
+    else:
+        target = site / relative.parent / path if path else site / relative
+    if target.is_dir():
+        target /= "index.html"
+    return target.resolve(), unquote(link.fragment)
+
+
+def check_links(site):
+    """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
+    landing = ED / "index.html"
+    source = Page(site / landing)
+    targets = {link_target(site, landing, href)[0] for href in source.links
+               if link_target(site, landing, href)}
+    for path in PAGES.values():
+        require((site / path).resolve() in targets, f"ED landing missing link to {path}")
+    count = 0
+    for relative in [landing, *PAGES.values()]:
+        page = Page(site / relative)
+        for href in page.links:
+            target = link_target(site, relative, href)
+            if target is None:
+                continue
+            path, fragment = target
+            if fragment.startswith(("ref-", "eq-")):
+                require(path.is_file(), f"{relative}: missing cross-reference file {href}")
+                require(fragment in Page(path).ids, f"{relative}: missing cross-reference anchor {href}")
+                count += 1
+    require(count > 0, "No ED bibliography/equation anchor references were checked")
+    for path in (ROOT / ED).glob("*.qmd"):
+        require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", path.read_text(), re.I),
+                f"Unfinished placeholder in completed ED chapter: {path}")
+    print(f"ED navigation and {count} bibliography/equation links verified", flush=True)
+    return count
+
+
+def render(label):
+    command = ["quarto", "render", "--to", "html", "--execute", "--no-cache",
+               "--execute-daemon-restart"]
+    start = time.perf_counter()
+    print(f"Clean render: {label}", flush=True)
+    proc = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, timeout=1200)
+    print(proc.stdout, flush=True)
+    require(proc.returncode == 0, f"Render failed: {label} ({proc.returncode})")
+    require(not re.search(r"citation .* not found|unable to resolve crossref", proc.stdout, re.I),
+            f"Unresolved citation or cross-reference during {label}")
+    elapsed = time.perf_counter() - start
+    print(f"Clean render {label}: {elapsed:.3f}s after environment setup", flush=True)
+    return elapsed
+
+
+def modified_demand(original, amount):
+    reader = csv.DictReader(io.StringIO(original.decode("utf-8")))
+    row, = list(reader)
+    row["pDemand"] = str(D(row["pDemand"]) + amount)
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=reader.fieldnames, lineterminator="\n")
+    writer.writeheader()
+    writer.writerow(row)
+    return out.getvalue().encode("utf-8")
+
+
+def main(report):
+    demand_path = DATA / "demand.csv"
+    original = demand_path.read_bytes()
+    manifest = json.loads((DATA / "manifest.json").read_text())
+    demand = D(manifest["demand_MW"])
+    objective = D(manifest["hand_merit_order_cost_EUR"])
+    marginal = D(manifest["hand_marginal_cost_EUR_per_MWh"])
+    duration = D(manifest["pDuration_h"])
+    evidence = {}
+    evidence["baseline_seconds"] = render("baseline")
+    evidence["baseline"] = read_outputs(SITE, demand, objective)
+    evidence["checked_links"] = check_links(SITE)
+    try:
+        demand_path.write_bytes(modified_demand(original, D(1)))
+        evidence["perturbed_seconds"] = render("+1 MW (test only)")
+        evidence["perturbed"] = read_outputs(SITE, demand + 1, objective + marginal * duration)
+    finally:
+        demand_path.write_bytes(original)
+    require(demand_path.read_bytes() == original, "Original input restoration failed")
+    evidence["restored_seconds"] = render("restored")
+    evidence["restored"] = read_outputs(SITE, demand, objective)
+    require(evidence["baseline"] == evidence["restored"], "Restored displayed results differ")
+    check_links(SITE)
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, default=ROOT / "render-evidence.json")
+    main(parser.parse_args().report)

@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+
+# repo2docker runs this as the notebook user from the repository directory.
+repo_root="$(pwd)"
+test -f "$repo_root/Project.toml" && test -f "$repo_root/uv.lock"
+uv sync --locked --python "$(command -v python)"
+uv run --locked python -m ipykernel install --user --name compass-python --display-name "Python (COMPASS uv)"
+
+# Pin Julia to the version recorded in Manifest.toml. The public Binder image
+# uses Linux x86_64; verify official SHA-256 before extracting the distribution.
+case "$(uname -m)" in
+  x86_64)
+    arch=x64
+    archive=julia-1.12.6-linux-x86_64.tar.gz
+    checksum=bbabf3bef19421a9dbd24a767d807606ab85e444323b5a1c73ffe293fa3d079a
+    ;;
+  aarch64)
+    arch=aarch64
+    archive=julia-1.12.6-linux-aarch64.tar.gz
+    checksum=029b93b857bd0ffd627f9a8580d3bbaa63daf008d7b7aed02fbceb8fd57c4899
+    ;;
+  *) echo "Unsupported Binder architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+curl --fail --location --retry 3 --max-time 600 \
+  "https://julialang-s3.julialang.org/bin/linux/$arch/1.12/$archive" -o "$tmp/$archive"
+echo "$checksum  $tmp/$archive" | sha256sum --check -
+mkdir -p "$HOME/.local/compass-julia" "$HOME/.local/bin"
+tar -xzf "$tmp/$archive" -C "$HOME/.local/compass-julia"
+ln -sf "$HOME/.local/compass-julia/julia-1.12.6/bin/julia" "$HOME/.local/bin/julia"
+export PATH="$HOME/.local/bin:$PATH"
+export JUPYTER="$(command -v jupyter)"
+export JULIA_NUM_PRECOMPILE_TASKS=2
+julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+julia --project=. -e 'using IJulia; IJulia.installkernel("julia", "--project=@.")'
+uv run --locked python scripts/notebook_smoke.py
+jupyter kernelspec list

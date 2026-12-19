@@ -3,3 +3,5 @@
 {{< include 01-description.qmd >}}
 
 {{< include 02-formulation.qmd >}}
+
+Run the [Python example](index-examples-in-python.qmd) or the [Julia example](index-examples-in-julia.qmd) independently using the same 16G-ED inputs.

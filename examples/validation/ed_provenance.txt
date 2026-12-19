@@ -5,3 +5,5 @@ variants.json
 variants/16G-ED/manifest.json
 variants/16G-ED/generators.csv
 variants/16G-ED/demand.csv
+acceptance/ed_cases.csv
+acceptance/ed_regression_generators.csv

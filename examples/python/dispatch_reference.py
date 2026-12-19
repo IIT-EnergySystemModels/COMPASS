@@ -64,21 +64,31 @@ def reference(case):
 
 
 def cases():
+    """Independently interpret the shared case selections using Decimal arithmetic."""
     base = read_case()
-    capacity = sum(a.cap for a in base.assets)
-    return {
-        "base": base,
-        "half_hour": replace(base, duration=D("0.5")),
-        "plus_1_MW": replace(base, demand=base.demand + 1),
-        "above_capacity": replace(base, demand=capacity + 1),
-        "zero_demand": replace(base, demand=D(0)),
-        "full_capacity": replace(base, demand=capacity),
-        "tied_cost": Case("test", "n001", D(12), D(1), (
-            Asset("A", "", D(10), D(5)), Asset("B", "", D(10), D(5)))),
-        "legacy_regression": Case("test", "n001", D(80), D(1), (
-            Asset("wind", "", D(35), D(0)), Asset("solar", "", D(25), D(3)),
-            Asset("gas", "", D(60), D(75)))),
-    }
+    acceptance = DATA.parents[1] / "acceptance"
+    with (acceptance / "ed_cases.csv").open(newline="") as stream:
+        selections = list(csv.DictReader(stream))
+    with (acceptance / "ed_regression_generators.csv").open(newline="") as stream:
+        fixtures = list(csv.DictReader(stream))
+    result = {}
+    for row in selections:
+        label = row["case_id"]
+        assert label not in result
+        value = D(row["demand_value_mw"])
+        duration = base.duration if row["duration_h"] == "base" else D(row["duration_h"])
+        if row["source"] == "synthetic":
+            assert row["demand_mode"] == "absolute"
+            assets = tuple(Asset(a["g"], "", D(a["pMaxOutput"]), D(a["pVariableCost"]))
+                           for a in fixtures if a["case_id"] == label)
+            assert assets
+            result[label] = Case("test", "n001", value, duration, assets)
+        else:
+            assert row["source"] == "16G-ED"
+            offset = {"base_plus": base.demand, "capacity_plus": sum(a.cap for a in base.assets),
+                      "absolute": D(0)}[row["demand_mode"]]
+            result[label] = replace(base, demand=offset + value, duration=duration)
+    return result
 
 
 def check_reference():

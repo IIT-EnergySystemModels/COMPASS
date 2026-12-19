@@ -1,0 +1,9 @@
+case_id,source,demand_mode,demand_value_mw,duration_h
+base,16G-ED,base_plus,0,base
+half_hour,16G-ED,base_plus,0,0.5
+plus_1_MW,16G-ED,base_plus,1,base
+above_capacity,16G-ED,capacity_plus,1,base
+zero_demand,16G-ED,absolute,0,base
+full_capacity,16G-ED,capacity_plus,0,base
+tied_cost,synthetic,absolute,12,1
+legacy_regression,synthetic,absolute,80,1

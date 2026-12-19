@@ -1,0 +1,12 @@
+# Binder bootstrap only. The teaching dependencies are installed from uv.lock
+# and Manifest.toml by postBuild, not independently resolved by conda.
+name: compass-book
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - quarto=1.11.9
+  - curl
+  - pip
+  - pip:
+      - uv==0.14.0

@@ -1,14 +1,20 @@
 name: Test examples
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JULIA_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
 
 jobs:
   python:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -16,9 +22,10 @@ jobs:
         uses: astral-sh/setup-uv@v8.2.0
         with:
           enable-cache: true
-          python-version: "3.12"
+          version: "0.14.0"
+          python-version: "3.12.16"
       - name: Install Python environment
-        run: uv sync --locked
+        run: time uv sync --locked
       - name: Test the reusable checker
         run: |
           uv run python -m compileall examples/python examples/validation
@@ -30,6 +37,8 @@ jobs:
           uv run python examples/validation/ed_reference.py ed-reference
           uv run python examples/python/dispatch_comparison.py ed-python/bundle
           uv run python examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-python/bundle
+      - name: Measure warmed Python cases
+        run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
         with:
           name: ed-python
@@ -38,15 +47,18 @@ jobs:
 
   julia:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Set up Julia
         uses: julia-actions/setup-julia@v2
         with:
-          version: "1.12"
+          version: "1.12.6"
       - name: Install Julia environment
-        run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+        run: |
+          time julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+          git diff --exit-code -- Project.toml Manifest.toml
       - name: Run and validate the Julia dispatch suite
         run: |
           julia --project=. examples/julia/dispatch_model.jl --output ed-julia/dispatch.csv
@@ -54,6 +66,8 @@ jobs:
           python3 examples/validation/ed_reference.py ed-reference
           julia --project=. examples/julia/dispatch_comparison.jl ed-julia/bundle
           python3 examples/validation/compare.py --policy examples/validation/ed_policy.json --reference ed-reference ed-julia/bundle
+      - name: Measure warmed Julia cases
+        run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
       - uses: actions/upload-artifact@v4
         with:
           name: ed-julia
@@ -63,6 +77,7 @@ jobs:
   compare-dispatch:
     needs: [python, julia]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -8,47 +8,68 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  examples:
+    uses: ./.github/workflows/test-examples.yml
+
   render:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 40
+    env:
+      JULIA_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.11.9"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.2.0
         with:
+          version: "0.14.0"
           enable-cache: true
-          python-version: "3.12"
+          python-version: "3.12.16"
 
-      - name: Install Python environment
+      - name: Install locked Python environment
         run: |
-          uv sync --locked
-          uv run python -m ipykernel install --user --name compass-python --display-name "Python (COMPASS uv)"
+          time uv sync --locked
+          uv run --locked python -m ipykernel install --user --name compass-python --display-name "Python (COMPASS uv)"
 
       - name: Set up Julia
         uses: julia-actions/setup-julia@v2
         with:
-          version: "1.12"
+          version: "1.12.6"
 
-      - name: Install Julia environment
+      - name: Install locked Julia environment
         run: |
-          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+          time julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
           julia --project=. -e 'using IJulia; IJulia.installkernel("julia", "--project=@.")'
+          git diff --exit-code -- Project.toml Manifest.toml
+          uv run --locked jupyter kernelspec list
 
-      - name: Render book
-        run: uv run quarto render --to html
+      - name: Test independent Jupyter kernels from the book examples
+        run: uv run --locked python scripts/notebook_smoke.py --execute
+
+      - name: Clean render and input-change regression
+        run: |
+          uv run --locked python scripts/render_smoke.py --report render-evidence.json
+          git diff --exit-code -- examples/data/compass_16g/variants/16G-ED/demand.csv
+
+      - name: Upload rendering evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-evidence
+          path: render-evidence.json
+          if-no-files-found: error
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -59,8 +80,12 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: render
+    needs: [examples, render]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

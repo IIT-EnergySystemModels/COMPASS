@@ -1,0 +1,6 @@
+#!/bin/bash
+# Export the user-installed Julia executable in every Binder session.
+set -e
+export PATH="$HOME/.local/bin:$PATH"
+export JULIA_NUM_THREADS=1
+exec "$@"

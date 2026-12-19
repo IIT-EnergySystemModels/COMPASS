@@ -1,0 +1,37 @@
+name: Binder-compatible environment smoke test
+
+on:
+  pull_request:
+    paths:
+      - binder/**
+      - examples/**
+      - chapters/**/*.qmd
+      - uv.lock
+      - pyproject.toml
+      - Project.toml
+      - Manifest.toml
+      - scripts/notebook_smoke.py
+      - scripts/render_smoke.py
+      - .github/workflows/binder-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  binder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Binder image builder
+        run: python -m pip install jupyter-repo2docker==2025.12.0
+      - name: Build the Binder-compatible image from this checkout
+        run: time repo2docker --no-run --user-name jovyan --user-id 1000 --image-name compass-binder:check .
+      - name: Execute Python notebook in fresh container
+        run: docker run --rm compass-binder:check uv run --locked python scripts/notebook_smoke.py --language python --execute
+      - name: Execute Julia notebook in a second fresh container
+        run: docker run --rm compass-binder:check uv run --locked python scripts/notebook_smoke.py --language julia --execute

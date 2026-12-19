@@ -66,7 +66,7 @@ objective from the built Pyomo or JuMP instance, then solve that exact
 instance. Both reject unexpected model components. The independent
 [`ed_reference.py`](ed_reference.py) constructs the intended equations
 explicitly and uses the existing Decimal merit-order calculation, not either
-solver. The stored case version and selection policy are checked by
+solver. The shared eight-case acceptance selections and synthetic regression fleets are recorded in `examples/data/compass_16g/acceptance/`; these files are read by both implementations and the independent reference, and are included in the provenance hashes. The stored case version and selection policy are checked by
 recomputing the complete Step 6 build manifest. In addition, the two
 adapters compute the hashes from their actual shared input files listed in
 `ed_provenance.txt`. The base and sensitivity cases use 16G-ED; tied-cost
