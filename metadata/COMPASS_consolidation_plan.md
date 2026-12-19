@@ -165,6 +165,8 @@ The canonical normalized data retain 22 assets and 168 original hourly keys. The
 4. Add a half-hour variant with the same available power and demand. With no intertemporal or event costs, MW outputs should remain feasible and optimal cost should be half of the one-hour cost. Link this test to the duration convention. Retain the previous three-generator case only as a separate labelled regression check if useful. Do not use its historical €1,575 result as the reference-case answer.
 5. Show results side by side and ask students to reproduce them in either language without prior session state. Introduce the original reference fleet's commitment constraints in Chapter 3. Record the 16G-ED inputs, outputs and hand-calculated acceptance values after the data audit.
 
+**Step 7 delivery.** The existing Chapter 2 description, formulation and standalone Python and Julia pages now use the materialised 16G-ED case. The shared notation and physical duration are reflected in both LP implementations; the previous toy example remains only as a labelled regression test. The independent decimal calculation and the generated data table are checked by `examples/python/dispatch_reference.py`. The existing example-test workflow executes both language suites, including the eight base, sensitivity and regression cases, and compares the resulting CSVs by asset ID, status, objective, balance and bounds. Step 7's [validation record](dispatch_pilot_validation.md) distinguishes executed local checks from the required GitHub Actions language and render checks. Step 8 will generalise this pilot comparison beyond ED.
+
 ## 8. Make one-to-one implementation comparisons routine
 
 | Item | Proposed implementation | Review test |

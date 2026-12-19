@@ -1,106 +1,179 @@
-"""Small Pyomo and HiGHS dispatch example for the COMPASS book."""
-
+"""Single-interval economic dispatch with Pyomo and HiGHS."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+import argparse
+import csv
+from dataclasses import dataclass, replace
+from math import isfinite
+from pathlib import Path
 from typing import Iterable
 
 import pyomo.environ as pyo
 from pyomo.contrib.appsi.base import TerminationCondition
 from pyomo.contrib.appsi.solvers import Highs
 
+DATA = Path(__file__).resolve().parents[1] / "data/compass_16g/variants/16G-ED"
+
 
 @dataclass(frozen=True)
 class Generator:
     name: str
-    marginal_cost: float
-    capacity: float
+    marginal_cost: float  # EUR/MWh
+    capacity: float  # MW
+    technology: str = ""
 
     def __post_init__(self) -> None:
-        if self.marginal_cost < 0:
-            raise ValueError("marginal_cost must be non-negative")
-        if self.capacity < 0:
-            raise ValueError("capacity must be non-negative")
+        if not self.name or not isfinite(self.marginal_cost):
+            raise ValueError("invalid generator name or marginal cost")
+        if not isfinite(self.capacity) or self.capacity < 0:
+            raise ValueError("capacity must be finite and non-negative")
 
 
-def merit_order_dispatch(
-    demand: float, generators: Iterable[Generator]
-) -> list[tuple[str, float]]:
-    if demand < 0:
-        raise ValueError("demand must be non-negative")
+@dataclass(frozen=True)
+class DispatchCase:
+    sc: str
+    n: str
+    demand: float
+    duration: float
+    generators: tuple[Generator, ...]
 
-    demand_value = float(demand)
-    items = list(generators)
+    def __post_init__(self) -> None:
+        if not self.sc or not self.n:
+            raise ValueError("scenario and interval IDs must be non-empty")
+        if not isfinite(self.demand) or self.demand < 0:
+            raise ValueError("demand must be finite and non-negative")
+        if not isfinite(self.duration) or self.duration <= 0:
+            raise ValueError("duration must be finite and positive")
+        names = [g.name for g in self.generators]
+        if not names or len(names) != len(set(names)):
+            raise ValueError("generator IDs must be non-empty and unique")
 
-    if not items:
-        if demand_value <= 1e-9:
-            return []
-        raise ValueError("demand exceeds available capacity")
 
-    names = [generator.name for generator in items]
-    if len(set(names)) != len(names):
-        raise ValueError("generator names must be unique")
+@dataclass(frozen=True)
+class DispatchResult:
+    status: str
+    objective_eur: float | None
+    output_mw: dict[str, float]
 
+
+def read_rows(path: Path, header: list[str]) -> list[dict[str, str]]:
+    """Read the agreed CSV schema, rejecting missing or surplus columns."""
+    with path.open(newline="", encoding="utf-8") as source:
+        reader = csv.DictReader(source)
+        if reader.fieldnames != header:
+            raise ValueError(f"unexpected header in {path}")
+        rows = list(reader)
+    if any(None in row or any(value is None or value == "" for value in row.values())
+           for row in rows):
+        raise ValueError(f"missing or surplus fields in {path}")
+    return rows
+
+
+def load_case(directory: Path = DATA) -> DispatchCase:
+    """Load the materialised 16G-ED inputs shared with Julia."""
+    assets = read_rows(directory / "generators.csv",
+                       ["g", "technology", "pMaxOutput", "pVariableCost"])
+    demand = read_rows(directory / "demand.csv", ["sc", "n", "pDemand", "pDuration"])
+    if len(demand) != 1:
+        raise ValueError("economic dispatch requires exactly one demand row")
+    row = demand[0]
+    return DispatchCase(row["sc"], row["n"], float(row["pDemand"]),
+                        float(row["pDuration"]), tuple(
+        Generator(a["g"], float(a["pVariableCost"]), float(a["pMaxOutput"]), a["technology"])
+        for a in assets))
+
+
+def build_model(case: DispatchCase) -> pyo.ConcreteModel:
+    """Construct the LP using the common COMPASS notation."""
     model = pyo.ConcreteModel()
-    model.generators = pyo.Set(initialize=range(len(items)))
-    model.output = pyo.Var(
-        model.generators,
-        within=pyo.NonNegativeReals,
-        bounds=lambda _, i: (0.0, items[i].capacity),
-    )
-    model.demand_balance = pyo.Constraint(
-        expr=sum(model.output[i] for i in model.generators) == demand_value
-    )
-    model.total_cost = pyo.Objective(
-        expr=sum(items[i].marginal_cost * model.output[i] for i in model.generators),
-        sense=pyo.minimize,
-    )
+    model.n = pyo.Set(initialize=[case.n], ordered=True)
+    model.g = pyo.Set(initialize=[g.name for g in case.generators], ordered=True)
+    model.pDemand = pyo.Param(model.n, initialize={case.n: case.demand})
+    model.pDuration = pyo.Param(model.n, initialize={case.n: case.duration})
+    model.pMaxOutput = pyo.Param(model.g, initialize={g.name: g.capacity for g in case.generators})
+    model.pVariableCost = pyo.Param(model.g, initialize={g.name: g.marginal_cost for g in case.generators})
+    model.vOutput = pyo.Var(model.n, model.g, domain=pyo.NonNegativeReals)
+    model.eMaxOutput = pyo.Constraint(model.n, model.g,
+                                      rule=lambda m, n, g: m.vOutput[n, g] <= m.pMaxOutput[g])
+    model.eBalance = pyo.Constraint(model.n,
+                                    rule=lambda m, n: sum(m.vOutput[n, g] for g in m.g) == m.pDemand[n])
+    model.eTotalCost = pyo.Objective(
+        expr=sum(model.pDuration[n] * model.pVariableCost[g] * model.vOutput[n, g]
+                 for n in model.n for g in model.g), sense=pyo.minimize)
+    return model
 
-    solver = Highs()
+
+def solve_dispatch(case: DispatchCase, solver_factory=Highs) -> DispatchResult:
+    """Solve a fresh model; never read variable values for an infeasible solve."""
+    model = build_model(case)
+    solver = solver_factory()
     solver.config.load_solution = False
-    results = solver.solve(model)
-
-    if results.termination_condition in {
-        TerminationCondition.infeasible,
-        TerminationCondition.infeasibleOrUnbounded,
-    }:
-        raise ValueError("demand exceeds available capacity")
-    if results.termination_condition != TerminationCondition.optimal:
-        raise RuntimeError(
-            "dispatch optimisation failed with status "
-            f"{results.termination_condition}"
-        )
-
+    result = solver.solve(model)
+    if result.termination_condition == TerminationCondition.infeasible:
+        return DispatchResult("infeasible", None, {})
+    if result.termination_condition != TerminationCondition.optimal:
+        raise RuntimeError(f"unexpected termination: {result.termination_condition}")
     solver.load_vars()
-
-    dispatch: list[tuple[str, float]] = []
-
-    for i, generator in enumerate(items):
-        output = pyo.value(model.output[i])
-        if output > 1e-7:
-            dispatch.append((generator.name, output))
-
-    return dispatch
+    return DispatchResult("optimal", pyo.value(model.eTotalCost),
+                          {g: pyo.value(model.vOutput[case.n, g]) for g in model.g})
 
 
-def total_cost(
-    dispatch: Iterable[tuple[str, float]], generators: Iterable[Generator]
-) -> float:
-    costs = {generator.name: generator.marginal_cost for generator in generators}
-    return sum(costs[name] * output for name, output in dispatch)
+def merit_order_dispatch(demand: float, generators: Iterable[Generator]) -> list[tuple[str, float]]:
+    """Compatibility wrapper for the former one-hour, three-generator example."""
+    items = tuple(generators)
+    if not items and demand == 0:
+        return []
+    result = solve_dispatch(DispatchCase("legacy", "n001", demand, 1.0, items))
+    if result.status == "infeasible":
+        raise ValueError("demand exceeds available capacity")
+    return [(g, output) for g, output in result.output_mw.items() if output > 1e-7]
 
 
-def demo() -> tuple[list[tuple[str, float]], float]:
-    generators = [
-        Generator("wind", 0.0, 35.0),
-        Generator("solar", 3.0, 25.0),
-        Generator("gas", 75.0, 60.0),
-    ]
-    dispatch = merit_order_dispatch(80.0, generators)
-    return dispatch, total_cost(dispatch, generators)
+def total_cost(dispatch: Iterable[tuple[str, float]], generators: Iterable[Generator]) -> float:
+    """Compatibility helper for a one-hour interval only (EUR)."""
+    costs = {g.name: g.marginal_cost for g in generators}
+    return sum(costs[g] * output for g, output in dispatch)
+
+
+def suite(case: DispatchCase) -> dict[str, DispatchCase]:
+    """Reference case, controlled sensitivities and labelled regression cases."""
+    capacity = sum(g.capacity for g in case.generators)
+    return {
+        "base": case, "half_hour": replace(case, duration=0.5),
+        "plus_1_MW": replace(case, demand=case.demand + 1),
+        "above_capacity": replace(case, demand=capacity + 1),
+        "zero_demand": replace(case, demand=0),
+        "full_capacity": replace(case, demand=capacity),
+        "tied_cost": DispatchCase("test", "n001", 12, 1,
+                                  (Generator("A", 5, 10), Generator("B", 5, 10))),
+        "legacy_regression": DispatchCase("test", "n001", 80, 1, (
+            Generator("wind", 0, 35), Generator("solar", 3, 25), Generator("gas", 75, 60))),
+    }
+
+
+def run_suite(output: Path) -> None:
+    """Export all statuses and feasible dispatch values for cross-language checks."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["case_id", "sc", "n", "status", "objective_eur", "g", "vOutput"])
+        for label, case in suite(load_case()).items():
+            result = solve_dispatch(case)
+            print(f"{label}: {result.status}, objective EUR = {result.objective_eur}")
+            if result.status == "infeasible":
+                writer.writerow([label, case.sc, case.n, result.status, "", "", ""])
+            else:
+                for g, output_mw in result.output_mw.items():
+                    writer.writerow([label, case.sc, case.n, result.status, result.objective_eur, g, output_mw])
 
 
 if __name__ == "__main__":
-    dispatch_result, dispatch_cost = demo()
-    print(f"Dispatch: {dispatch_result}")
-    print(f"Total cost: {dispatch_cost:.2f}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="write the acceptance suite to CSV")
+    args = parser.parse_args()
+    if args.output:
+        run_suite(args.output)
+    else:
+        case = load_case()
+        result = solve_dispatch(case)
+        print(result)

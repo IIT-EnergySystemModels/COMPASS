@@ -1,61 +1,119 @@
----
-jupyter: compass-python
----
+## Dispatch model
 
-## Dispatch Model
+This page implements the formulation of Chapter 2 with Pyomo and HiGHS [@bynum2021Pyomo; @huangfuHall2018HiGHS]. It is independent of the Julia page and of previous notebook sessions. Both examples use the same 16G-ED data and model structure, with units MW, MWh, h and €.
 
-This example solves the economic dispatch problem with Pyomo and HiGHS. The reusable implementation lives in `examples/python/dispatch_model.py`; this section imports that script, defines a small generator fleet, and reports the least-cost dispatch.
+### Load the data
+
+Find the repository root, import the reusable implementation and load the shared case. Neither notebook hardcodes the fleet or the demand.
 
 ```{python}
 from pathlib import Path
+from dataclasses import replace
 import sys
 
-for project_root in [Path.cwd(), *Path.cwd().parents]:
-    examples_dir = project_root / "examples" / "python"
+for root in [Path.cwd(), *Path.cwd().parents]:
+    examples_dir = root / "examples" / "python"
     if (examples_dir / "dispatch_model.py").exists():
         sys.path.insert(0, str(examples_dir))
         break
 else:
     raise FileNotFoundError("Could not find examples/python/dispatch_model.py")
 
-from dispatch_model import Generator, merit_order_dispatch, total_cost
+from dispatch_model import load_case, build_model, solve_dispatch
+
+case = load_case()
+capacity = sum(g.capacity for g in case.generators)
+print(f"Scenario: {case.sc}, interval: {case.n}")
+print(f"Demand: {case.demand:.6f} MW, duration: {case.duration} h")
+print(f"Available capacity: {capacity:.6f} MW")
 ```
 
-The generator data include a zero-marginal-cost wind unit, a low-cost solar unit, and a gas unit that covers the remaining demand.
+### Build the LP
+
+The source file `examples/python/dispatch_model.py` defines `build_model` separately from data loading and solving. It uses generator IDs and the interval ID as indices, rather than row positions. The central Pyomo declarations are:
+
+```python
+model.vOutput = pyo.Var(model.n, model.g, domain=pyo.NonNegativeReals)
+model.eMaxOutput = pyo.Constraint(
+    model.n, model.g,
+    rule=lambda m, n, g: m.vOutput[n, g] <= m.pMaxOutput[g],
+)
+model.eBalance = pyo.Constraint(
+    model.n,
+    rule=lambda m, n: sum(m.vOutput[n, g] for g in m.g) == m.pDemand[n],
+)
+model.eTotalCost = pyo.Objective(
+    expr=sum(model.pDuration[n] * model.pVariableCost[g] * model.vOutput[n, g]
+             for n in model.n for g in model.g),
+    sense=pyo.minimize,
+)
+```
+
+The parameter and constraint names match the mathematical formulation. We can inspect the model size before solving.
 
 ```{python}
-generators = [
-    Generator("wind", marginal_cost=0.0, capacity=35.0),
-    Generator("solar", marginal_cost=3.0, capacity=25.0),
-    Generator("gas", marginal_cost=75.0, capacity=60.0),
-]
-
-demand = 80.0
+model = build_model(case)
+print(f"Generation decisions: {len(model.vOutput)}")
+print(f"Balance equations: {len(model.eBalance)}")
+print(f"Available output bounds: {len(model.eMaxOutput)}")
 ```
 
-The solver chooses generation from the cheapest available units first, while enforcing the demand balance and each unit's capacity limit.
+### Solve and interpret the result
+
+The helper builds a fresh model, calls HiGHS and checks the termination condition before loading variables. The objective is in euros for the duration of the interval.
 
 ```{python}
-dispatch = merit_order_dispatch(demand, generators)
-cost = total_cost(dispatch, generators)
+result = solve_dispatch(case)
+assert result.status == "optimal"
 
-dispatch, cost
+print(f"Status: {result.status}")
+print(f"Total cost: EUR {result.objective_eur:,.6f}")
+print(f"Total output: {sum(result.output_mw.values()):,.6f} MW")
+for g in sorted(case.generators, key=lambda g: (g.marginal_cost, g.name)):
+    print(f"{g.name:<16} {result.output_mw[g.name]:>12.6f} MW")
 ```
 
-The solution uses all available wind and solar output, then dispatches gas for the remaining demand.
+A 1 MW demand increase reveals the marginal generator and cost. The cost difference is divided by the incremental energy, not just incremental power.
 
 ```{python}
-for generator_name, output in dispatch:
-    print(f"{generator_name}: {output:.1f} MW")
-
-print(f"Total cost: {cost:.2f}")
+extra = solve_dispatch(replace(case, demand=case.demand + 1))
+assert extra.status == "optimal"
+print(f"Incremental cost: EUR/MWh {(extra.objective_eur - result.objective_eur) / case.duration:.2f}")
+for g in case.generators:
+    difference = extra.output_mw[g.name] - result.output_mw[g.name]
+    if abs(difference) > 1e-6:
+        print(f"{g.name}: {difference:+.6f} MW")
 ```
 
-If demand exceeds total available capacity, the model is infeasible and the example raises a clear error.
+### Test the assumptions
+
+Hold demand and capacities fixed but halve the duration.
 
 ```{python}
-try:
-    merit_order_dispatch(200.0, generators)
-except ValueError as error:
-    print(error)
+half_hour = solve_dispatch(replace(case, duration=0.5))
+assert half_hour.status == "optimal"
+print(f"Half-hour objective: EUR {half_hour.objective_eur:,.6f}")
+print(f"Maximum power difference: {max(abs(half_hour.output_mw[g] - result.output_mw[g]) for g in result.output_mw):.6f} MW")
 ```
+
+Demand above the total available power violates the strict balance and cannot be supplied. The solve returns a status but no objective or output.
+
+```{python}
+shortage = solve_dispatch(replace(case, demand=capacity + 1))
+print(f"Status with excess demand: {shortage.status}")
+assert shortage.status == "infeasible"
+assert shortage.objective_eur is None and not shortage.output_mw
+```
+
+### Reproduce and compare
+
+Compare these results with the independent merit-order calculation in Chapter 2 and the Julia example. A script also checks the zero-demand, full-capacity, tied-cost and former three-generator regression cases; it verifies optimal cost and feasibility even where a tied-cost allocation is not unique.
+
+From the repository root:
+
+```bash
+uv run python examples/python/dispatch_model.py --output /tmp/ed-python.csv
+python examples/python/dispatch_reference.py /tmp/ed-python.csv
+```
+
+For a direct comparison, run both language examples and give the two output files to the reference checker. The data and output identifiers, model constraints and units are the same.

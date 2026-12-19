@@ -9,39 +9,56 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.2.0
         with:
           enable-cache: true
           python-version: "3.12"
-
       - name: Install Python environment
         run: uv sync --locked
-
-      - name: Run Python example
+      - name: Run and validate the Python dispatch suite
         run: |
           uv run python -m compileall examples/python
-          uv run python examples/python/dispatch_model.py
+          uv run python examples/python/dispatch_model.py --output ed-python.csv
+          uv run python examples/python/dispatch_reference.py ed-python.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ed-python
+          path: ed-python.csv
 
   julia:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Julia
         uses: julia-actions/setup-julia@v2
         with:
           version: "1.12"
-
       - name: Install Julia environment
         run: julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+      - name: Run and validate the Julia dispatch suite
+        run: |
+          julia --project=. examples/julia/dispatch_model.jl --output ed-julia.csv
+          python3 examples/python/dispatch_reference.py ed-julia.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ed-julia
+          path: ed-julia.csv
 
-      - name: Run Julia example
-        run: julia --project=. examples/julia/dispatch_model.jl
+  compare-dispatch:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ed-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: ed-julia
+      - name: Compare solver results case by case
+        run: python3 examples/python/dispatch_reference.py ed-python.csv ed-julia.csv

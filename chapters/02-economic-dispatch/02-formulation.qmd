@@ -1,3 +1,79 @@
 ## Formulation
 
-<!-- TODO: Add section content. -->
+### Sets, parameters and decision variable
+
+We keep the time and asset indices used throughout the book even though this first problem has a single time interval. A scenario is selected before the model is built; its probability does not weight the objective. We follow the naming and units introduced in the computer implementation section of Chapter 1, and adapt the generation and balance equations of the short-term planning lectures [@ramos2026SDUC, PDF pp. 82–93].
+
+| Symbol | Code name | Unit | Meaning |
+|:--|:--|:--|:--|
+| $n \in N$ | `n` | – | Operating interval (one element here) |
+| $g \in G$ | `g` | – | Eligible generator |
+| $D_n$ | `pDemand` | MW | Interval-average demand |
+| $DUR_n$ | `pDuration` | h | Duration of interval |
+| $GP^{max}_g$ | `pMaxOutput` | MW | Available maximum output |
+| $CV_g$ | `pVariableCost` | €/MWh | Constant variable cost |
+| $gp_{ng}$ | `vOutput` | MW | Electrical generation output |
+
+The available maximum is already adjusted for the chosen scenario and interval. It is not necessarily the generator's installed capacity. The parameter $CV_g$ can be signed in the general LP; in 16G-ED all values are nonnegative. The generation decision $gp_{ng}$ is nonnegative.
+
+### Objective and constraints
+
+Minimize total variable production cost (`eTotalCost`):
+
+$$
+\min_{gp}\ C = \sum_{n\in N}\sum_{g\in G} DUR_n\, CV_g\, gp_{ng}.
+$$ {#eq-ed-cost}
+
+The duration converts average MW into MWh, so the objective is in euros, not euros per hour. No fixed or event-based costs are included.
+
+Balance total electrical production and demand in every interval (`eBalance`):
+
+$$
+\sum_{g\in G} gp_{ng} = D_n
+\qquad \forall n\in N.
+$$ {#eq-ed-balance}
+
+Respect the available generation upper limit (`eMaxOutput`) and the nonnegative domain:
+
+$$
+0 \le gp_{ng} \le GP^{max}_g
+\qquad \forall n\in N,\ g\in G.
+$$ {#eq-ed-bounds}
+
+These three expressions define a continuous linear programming (LP) problem. With no intertemporal constraints, one can solve each interval independently. In the executable examples, the upper limit is expressed as a named constraint, and the lower limit as the variable domain.
+
+### Independent calculation and interpretation
+
+If a more expensive generator is producing while a cheaper generator has spare capacity, exchanging some production between them lowers cost without changing total output. Thus a least-cost solution fills available capacity in ascending order of $CV_g$ until demand is met, subject to the capacity limits. This is called the **merit order**. If generators have identical marginal costs, multiple allocations can have the same optimal cost. At exact capacity boundaries there need not be a unique marginal price.
+
+For 16G-ED, the available zero-cost generation and both nuclear generators are fully dispatched. OtherNonRES and CCGT_6 are also fully dispatched. CCGT_5 is partially loaded; all more expensive generators are idle. The independent calculation gives the following acceptance values for the two implementations:
+
+| Test | Expected result (both languages) |
+|:--|:--|
+| Base one-hour dispatch | 3,918.958365 MW total generation |
+| One-hour objective | €73,312.3682346496 |
+| Marginal generator | CCGT_5 |
+| Next MW (one-hour interval) | €84.90 additional cost |
+| Half-hour interval at unchanged MW | €36,656.1841173248, same optimal power dispatch |
+| Demand exceeding available capacity by 1 MW | Infeasible; no dispatch or objective value |
+| Zero demand | All output zero; cost €0 |
+| Demand equal to total available capacity | Every generator at available maximum |
+
+At the base operating point, CCGT_5 has spare capacity and remains marginal after a 1 MW demand increase. We can check the marginal production cost by resolving with that increase:
+
+$$
+\frac{C(D_n+1)-C(D_n)}{DUR_n\cdot 1\ \mathrm{MW}}
+= 84.90\ \mathrm{EUR/MWh}.
+$$
+
+The denominator is an increment of energy in MWh. The shadow value of the unscaled MW balance measures euros per additional MW for the interval; dividing by its duration gives €/MWh. This distinction matters when intervals are shorter than an hour. At a merit-order breakpoint, the cost of the next MW and the cost saved by reducing demand may differ. In this simplified competitive system, the marginal cost can be interpreted as an energy price, but it is not a forecast of an actual market clearing price.
+
+### Try it yourself
+
+1. Run either executable example independently. Compare the generation and objective with the table in the description.
+2. Increase demand by 1 MW and identify the extra generation. Check the change in cost and its units.
+3. Set the duration to half an hour without changing demand or available MW. Explain why the dispatch is unchanged but the total cost is halved.
+4. Increase demand above the available capacity. Confirm the solver reports infeasibility before querying any output. Why is this not an economically expensive solution but an impossible one?
+5. Consider two 10 MW generators with the same €5/MWh cost and 12 MW of demand for one hour. Find two distinct optimal allocations. Both cost €60, even if different solvers select different production levels.
+
+The economic dispatch model effectively assumes every eligible generator is immediately available across its entire output range. In Chapter 3, we revisit this assumption by modeling thermal unit commitment, start-up and shutdown decisions, minimum output and other chronological operating restrictions.
