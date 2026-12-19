@@ -92,6 +92,11 @@ end
 """Solve a fresh model; never read a solution when the solver reports infeasibility."""
 function solve_dispatch(case::DispatchCase; optimizer = HiGHS.Optimizer)
     model = build_model(case; optimizer)
+    return solve_model(case, model)
+end
+
+"""Solve a previously constructed model; validation snapshots this same instance."""
+function solve_model(case::DispatchCase, model::JuMP.Model)
     optimize!(model)
     status = termination_status(model)
     if status == JuMP.MOI.INFEASIBLE
