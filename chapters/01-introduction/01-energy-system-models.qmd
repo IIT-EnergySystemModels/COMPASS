@@ -1,3 +1,118 @@
 ## What is energy system modelling?
 
-<!-- TODO: Add section content. -->
+### From a physical system to a decision
+
+Consider a system operator preparing an electricity supply schedule for the
+next hour and a planner assessing whether to invest in a new generator. Both
+need information about the same electricity system, but they make different
+decisions. The operator chooses the output of available assets. The planner
+chooses capacity that will be available in future years and must anticipate
+how it will operate. A model that answers one question may be unsuitable for
+the other.
+
+Energy system modelling represents selected physical, economic and
+institutional characteristics of an energy system in a form that supports
+analysis or decisions. A model has a boundary: which assets, locations, time
+intervals, decisions and interactions to represent. This book concentrates on
+electricity generation, storage and transmission, using mathematical
+optimisation to make operational and investment decisions. It does not
+represent the entire energy economy or all aspects of power system dynamics.
+
+Electricity is produced from energy sources and consumed by loads. A power
+system must maintain a balance between injections and withdrawals. Storage
+can shift energy between intervals by charging and discharging, subject to
+conversion losses and power and energy limits. Transmission makes generation
+available to distant consumers, but the feasible flows in a physical network
+depend on its electrical properties and operating limits. The geographical
+location, availability and controllability of resources therefore matter.
+These physical concepts follow Ramos's power system lecture, which credits
+Javier García for the introductory material
+[@ramos2018PowerSystems, PDF pp. 6, 14–18].
+
+A model is an approximation, not the physical system itself. For example,
+hourly average power balances do not represent frequency deviations or
+transient stability. A solution is suitable for a particular decision only
+when its assumptions and omissions are acceptable for that purpose.
+
+### Which decision does the model support?
+
+The operation and planning hierarchy in Ramos's lectures distinguishes decisions
+made over different time horizons [@ramos2018PowerSystems, PDF pp. 38–42;
+@ramos2024GEP, PDF pp. 7–13]. The following examples are illustrative, not
+a prescription of any particular electricity market's rules.
+
+| Decision | Typical horizon | Decision maker or study perspective | Example question | COMPASS chapters |
+|:--|:--|:--|:--|:--|
+| Operating allocation | One interval or a few hours | Grid or generation scheduling team | Which available resources should produce electricity now? | 2, 8 |
+| Short-term scheduling | Hours to days | System operator or generation company | Which thermal units should be online tomorrow, including reserves? | 3, 4 |
+| Energy management | Weeks to seasons | Hydrothermal scheduler | How much water should be used now rather than retained for future generation? | 5 |
+| Capacity planning | Years to decades | Utility, system planner or investor | Which generation and transmission assets should be built and when? | 6, 9, 11 |
+
+Decisions at different horizons interact. An investment changes the future
+operating options; an operating-cost estimate influences the value of an
+investment. A hydro scheduler's decision to release water affects its future
+availability. Ramos, Cerisola and Latorre describe a decision support system
+for coordinating generation planning and operation [@ramos2010DSS].
+For expansion planning, the review by Koltsaklis and Dagoumas, cited in
+Ramos's planning lecture, discusses modelling approaches and their scope
+[@koltsaklis2018GEP].
+
+We distinguish **optimisation**, **simulation** and **forecasting**.
+A forecast estimates an input such as future demand or renewable
+availability. A simulation evaluates the behaviour or outcomes of a
+specified system or decision policy under given assumptions. Optimisation
+selects a decision that satisfies the model constraints and scores best
+under the chosen objective. They can be combined: for example,
+forecast electricity demand, optimise a schedule, then simulate its
+performance under alternative demand and availability conditions.
+Ventosa et al. distinguish optimisation, equilibrium and simulation approaches
+to electricity market modelling [@ventosa2005Market], also cited in Ramos's
+electricity markets lecture (PDF p. 77).
+
+### A reference system for the book
+
+We use the existing COMPASS `16g` dataset as the starting point for a
+sequence of models, called **COMPASS-16G**. The label does not specify a
+number of buses. The dataset comprises 22 generation and storage assets,
+168 original hourly load levels and alternative scenarios. The Chapter 2
+variant, **16G-ED**, selects scenario `WS003` and interval `n019` and
+excludes four storage assets. Its one-interval baseline, at the time of writing,
+has the following values.
+
+| Input or derived quantity | Baseline |
+|:--|--:|
+| Eligible generation assets | 18 |
+| Interval duration | 1 h |
+| Electricity demand | 3,918.958365 MW |
+| Sum of available generation limits | 5,827.878243096 MW |
+
+Both languages read these values from the same [variant data and manifest](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g/variants/16G-ED).
+The [data documentation](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g)
+explains the selection, conversion and lineage, including the input conventions
+consulted from openSDUC [@openSDUCDocs].
+
+Before solving the model, predict whether the available generators can supply
+the specified demand. Subtracting demand from available capacity gives
+1,908.919878096 MW of unused capacity in aggregate if demand is served.
+This is a capacity check under the assumptions of Chapter 2, not a measure
+of deliverable operating reserve, resource adequacy or network feasibility.
+It does not identify the least costly dispatch.
+
+### What changes as the problem grows?
+
+A single interval, with fixed availability and no transmission restrictions,
+is sufficient to introduce the dispatch decision. Subsequent chapters
+extend the reference system by adding time, discrete commitment,
+uncertainty, water and energy inventories, investment and network constraints.
+The variants retain common asset identifiers and inputs where possible.
+
+The difficulty of a larger model does not arise only from the number of assets.
+For example, minimum operating times link successive intervals; a reservoir
+links current water use to future generation; scenarios replicate uncertain
+operations; and transmission links decisions at different locations.
+Investment variables can couple many years of operating decisions. These
+interactions increase the required input information and may make solving the
+model more demanding [@ramos2024GEP, PDF pp. 9–14].
+
+The next section introduces the elements used to express these decisions as
+mathematical optimisation problems.

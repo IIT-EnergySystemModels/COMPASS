@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" role="img" aria-labelledby="title description">
+  <title id="title">Feasible set of the two-generator dispatch problem</title>
+  <desc id="description">The generation-limit rectangle extends from zero to 300 MW for CCGT_5 and zero to 200 MW for CCGT_1. The 350 MW balance cuts the rectangle from (150, 200) to (300, 50). The latter point is cost minimizing.</desc>
+  <rect width="760" height="470" fill="#ffffff"/>
+  <g font-family="system-ui, sans-serif" font-size="15" fill="#243447">
+    <rect x="91" y="62" width="450" height="300" fill="#e7edf1" stroke="#8298a8" stroke-width="1.5"/>
+    <g stroke="#c3cfd8" stroke-width="1" stroke-dasharray="3 4">
+      <path d="M241 62 V362 M391 62 V362 M91 287 H541 M91 212 H541 M91 137 H541"/>
+    </g>
+    <g stroke="#243447" stroke-width="1.6" fill="none">
+      <path d="M91 32 V362 H646"/>
+      <path d="M91 362 v6 M241 362 v6 M391 362 v6 M541 362 v6 M616 362 v6"/>
+      <path d="M85 362 h6 M85 287 h6 M85 212 h6 M85 137 h6 M85 62 h6"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="91" y="388">0</text><text x="241" y="388">100</text><text x="391" y="388">200</text>
+      <text x="541" y="388">300</text><text x="616" y="388">350</text>
+      <text x="365" y="417" font-size="16" font-weight="600">CCGT_5 output (MW)</text>
+    </g>
+    <g text-anchor="end">
+      <text x="78" y="367">0</text><text x="78" y="292">50</text><text x="78" y="217">100</text>
+      <text x="78" y="142">150</text><text x="78" y="67">200</text>
+    </g>
+    <text x="27" y="220" text-anchor="middle" transform="rotate(-90 27 220)" font-size="16" font-weight="600">CCGT_1 output (MW)</text>
+    <text x="105" y="342" fill="#526a7a">Generation limits</text>
+    <path d="M286 32 L616 362" stroke="#687984" stroke-width="2" stroke-dasharray="7 5" fill="none"/>
+    <path d="M316 62 L541 287" stroke="#007d79" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <circle cx="316" cy="62" r="5" fill="#007d79"/>
+    <circle cx="541" cy="287" r="7" fill="#007d79" stroke="#fff" stroke-width="2"/>
+    <text x="329" y="52" font-weight="600">(150, 200)</text>
+    <text x="551" y="276" font-weight="600" fill="#006662">(300, 50)</text>
+    <text x="551" y="298" font-size="14" fill="#006662">Minimum cost</text>
+    <g transform="translate(94 445)" font-size="14">
+      <path d="M0 0 H32" stroke="#687984" stroke-dasharray="7 5" stroke-width="2"/>
+      <text x="42" y="5">350 MW power balance</text>
+      <path d="M259 0 H291" stroke="#007d79" stroke-width="5"/>
+      <text x="302" y="5">Feasible dispatch</text>
+    </g>
+  </g>
+</svg>

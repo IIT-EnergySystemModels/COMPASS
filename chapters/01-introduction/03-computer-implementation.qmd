@@ -3,7 +3,7 @@
 A formulation is easier to learn, implement and verify when its mathematical
 notation, data and code use the same vocabulary. Throughout this book, we use a
 common naming convention adapted from the recommended modelling practices
-[@ramos2026PyomoPractices, p. 16].
+[@ramos2026PyomoPractices, PDF p. 16].
 
 ### Naming and indexing
 
@@ -75,3 +75,108 @@ Quarto equation labels (for example, `eq-intro-balance` and
 `eq-ed-balance`), while retaining the common identifier `eBalance` in
 mathematics and both implementations. Validate the input data, solver status,
 constraint residuals and reconstructed objective before interpreting results.
+
+### From a formulation to a program
+
+An algebraic modelling language represents the sets, data, decision
+variables, objective and constraints of the mathematical problem. A solver
+receives the resulting mathematical representation and applies algorithms
+to search for a solution. Separating the input data, mathematical formulation,
+solution procedure and result extraction makes the implementation easier to
+test and adapt. Ramos's modelling-practices lecture illustrates this separation
+in Pyomo and his short-term generation planning lecture includes a JuMP
+implementation [@ramos2026PyomoPractices, PDF pp. 16–22, 56–68;
+@ramos2026SDUC, PDF pp. 120–124].
+
+COMPASS uses two algebraic modelling languages, Pyomo in Python
+[@bynum2021Pyomo] and JuMP in Julia [@lubin2023JuMP]. Both use HiGHS,
+an open-source optimisation solver [@huangfuHall2018HiGHS]. The following
+table maps the ingredients of @eq-intro-lp to the actual dispatch
+implementations in this repository.
+
+| Model element | Python (Pyomo) | Julia (JuMP) |
+|:--|:--|:--|
+| Time and asset sets | `model.n`, `model.g` | `n`, `g` |
+| Demand and duration | `model.pDemand`, `model.pDuration` | `pDemand`, `pDuration` |
+| Limits and costs | `model.pMaxOutput`, `model.pVariableCost` | `pMaxOutput`, `pVariableCost` |
+| Nonnegative output | `model.vOutput` | `vOutput` |
+| Output upper bound | `model.eMaxOutput` | `eMaxOutput` |
+| Demand balance | `model.eBalance` | `eBalance` |
+| Objective | `model.eTotalCost` | `eTotalCost` (expression used by the objective) |
+
+For example, the balance in @eq-intro-balance is implemented as follows
+(excerpts from the actual model builders, not standalone programs).
+
+**Python (Pyomo)**
+
+```python
+model.eBalance = pyo.Constraint(
+    model.n,
+    rule=lambda m, n: sum(m.vOutput[n, g] for g in m.g) == m.pDemand[n],
+)
+```
+
+**Julia (JuMP)**
+
+```julia
+@constraint(
+    model,
+    eBalance[i in n],
+    sum(vOutput[i, j] for j in g) == pDemand[i],
+)
+```
+
+The declared index names distinguish a set from an individual element
+when the language requires it. The mathematical constraint is identical:
+for each interval, sum the output of all eligible generators and equate
+it to demand. Python and Julia use the same CSV fields and asset identifiers;
+neither implementation needs a separately entered copy of the fleet.
+
+### A repeatable modelling workflow
+
+1. Define the decision and system boundary, then identify the required
+   parameters, variables and constraints.
+2. Validate the input data. Check units, key uniqueness, missing fields,
+   chronology, nonnegative capacities and the meaning of any defaults.
+   A blank field does not necessarily mean zero.
+3. Build the model using the shared names and indices. Check that the
+   generated constraints implement the intended mathematical relationships.
+4. Solve and inspect the solver status before accessing results. If strict
+   demand balance is infeasible, investigate available capacity and the
+   other constraints; do not present a non-existent dispatch.
+5. Reconstruct the objective and check residuals and bounds using the input
+   data and the solution. Verify a small case independently by hand or
+   with a simpler reference calculation.
+6. Compare results from both implementations, allowing alternative optimal
+   decisions when the model has multiple optima. Record assumptions,
+   limitations, runtime and the solver's settings and termination status.
+
+Ramos's lecture discusses sparse index sets, model sizing and timing
+[@ramos2026PyomoPractices, PDF pp. 26–31]. For larger problems, avoid
+constructing variables and constraints for combinations that cannot exist,
+such as non-existent circuits or unavailable technologies. Measure model
+construction separately from model solution. Use the smallest formulation
+that retains the physical and decision relationships required for the study.
+Hoffmann et al. review modelling choices in energy system frameworks
+[@hoffmann2024Frameworks].
+
+### Run the first model
+
+The full, executable example is in [Chapter 2: Economic Dispatch](../02-economic-dispatch/index.qmd).
+Choose either implementation and follow it in a fresh session:
+
+- [Python: solve 16G-ED with Pyomo](../02-economic-dispatch/index-examples-in-python.qmd).
+- [Julia: solve 16G-ED with JuMP](../02-economic-dispatch/index-examples-in-julia.qmd).
+
+Before running the model, identify the decision, objective and constraints,
+and use the aggregate capacity check in @eq-intro-feasibility to predict
+feasibility under the stated assumptions. After solving, reconstruct the
+cost and check the output limits. Run the same demand perturbation in the
+other language and explain any differences in results. Both implementations
+read shared inputs; the existing acceptance suite checks both against an
+independent reference.
+
+For this introductory chapter, the two-generator result is calculated by
+hand. The full dispatch example introduces the solver workflow. The
+subsequent chapters progressively extend the formulation rather than
+introducing unrelated datasets.

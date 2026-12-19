@@ -98,6 +98,12 @@ repository rules or protections were changed.
 
 ## Binder and local execution
 
+**Step 10 decision (19 December 2026):** defer the Binder-compatible image
+check and independent hosted Binder sessions to the final book-wide review.
+The Binder workflow is manual-only until that review; the standard fresh
+Jupyter kernel, solver comparison and clean Quarto render checks continue
+for every chapter PR.
+
 The old environment installed the Python package named `julia`, which
 does not install a Julia runtime. `binder/environment.yml` specifies only the Binder bootstrap. Keeping all
 Binder configuration in `binder/` prevents repo2docker from selecting the
