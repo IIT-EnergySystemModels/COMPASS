@@ -1,0 +1,5 @@
+data/compass_16g/uc_assumptions.json
+data/compass_16g/variants/16G-UC/manifest.json
+data/compass_16g/variants/16G-UC/assets.csv
+data/compass_16g/variants/16G-UC/intervals.csv
+data/compass_16g/variants/16G-UC/availability.csv
