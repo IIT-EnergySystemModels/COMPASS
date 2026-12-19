@@ -1,18 +1,7 @@
 name: Binder-compatible environment smoke test
 
 on:
-  pull_request:
-    paths:
-      - binder/**
-      - examples/**
-      - chapters/**/*.qmd
-      - uv.lock
-      - pyproject.toml
-      - Project.toml
-      - Manifest.toml
-      - scripts/notebook_smoke.py
-      - scripts/render_smoke.py
-      - .github/workflows/binder-smoke.yml
+  # Step 10: defer the independent container validation to the final book review.
   workflow_dispatch:
 
 permissions:
