@@ -1,0 +1,114 @@
+{
+  "case_id": "COMPASS-16G",
+  "source_baseline_commit": "f9b6de3326160262c1024c6a2778bb0503d95a41",
+  "source_repository": "https://github.com/IIT-EnergySystemModels/COMPASS",
+  "source_directory": "chapters/03-unit-commitment/data",
+  "source_files": [
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_Demand_16g.csv",
+      "sha256": "75f353085d0ac69a6667596e0a369c277fdd0249c24e670afdaca01794cc3ebf",
+      "git_blob_sha": "d48e19b11672764f499e62f77544985d9231bce6",
+      "bytes": 29349,
+      "upstream_comparator_blob_sha": "42345285d477c4783da494a9d396088c1d6dc38b",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_Duration_16g.csv",
+      "sha256": "49d26fc232f7c3534f8a0df82fe918c9ee0e8e9ed9b028b0ffa20babb2b670b9",
+      "git_blob_sha": "ffacda454ac8ca2d53f633a05b036bc803f29a5b",
+      "bytes": 8258,
+      "upstream_comparator_blob_sha": "8c34c5c102c990b6d72c3a343606a3b3abf3f36c",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_EnergyInflows_16g.csv",
+      "sha256": "1e689223192e7c3635429434c1b681478bf0bb8884590ec2c2353cf36c0ee08d",
+      "git_blob_sha": "e02309292f1b0205d2688cb4bb979d13cab2319b",
+      "bytes": 42066,
+      "upstream_comparator_blob_sha": "edb55e9c49cfa26f4815088c6375eb88861451f9",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv",
+      "sha256": "268e0cffec5c00ed8661558234fdea1baa467d1a8b51a79da3edb00b9d94824b",
+      "git_blob_sha": "60fb128baace4b9b28bd429f133c37623d0dad98",
+      "bytes": 1441,
+      "upstream_comparator_blob_sha": "cd01cdf02d1d01e79f2fafcb901aead773ab6b13",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_MaximumGeneration_16g.csv",
+      "sha256": "5cf0fcdc9185411c2a5d3eaa40efcbcf95947b42ecdf89e11e901fd9f31d8f0b",
+      "git_blob_sha": "137fdcf2c52b8691021423b92f473564d8fea726",
+      "bytes": 55832,
+      "upstream_comparator_blob_sha": "572420633f0f33a8d350b6654ff871a502c74a19",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_MaximumStorage_16g.csv",
+      "sha256": "1c0c2b59271c1f55e7a546a2ca323606df3f5f36f54346433b3a900a9de1ed38",
+      "git_blob_sha": "b01a9f10bbffc34a5e22af0aa4d652e15563d67d",
+      "bytes": 21362,
+      "upstream_comparator_blob_sha": "be43fd09153cec31dfd784c1f813ccf53c38c384",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_MinimumGeneration_16g.csv",
+      "sha256": "1c0c2b59271c1f55e7a546a2ca323606df3f5f36f54346433b3a900a9de1ed38",
+      "git_blob_sha": "b01a9f10bbffc34a5e22af0aa4d652e15563d67d",
+      "bytes": 21362,
+      "upstream_comparator_blob_sha": "be43fd09153cec31dfd784c1f813ccf53c38c384",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_MinimumStorage_16g.csv",
+      "sha256": "1c0c2b59271c1f55e7a546a2ca323606df3f5f36f54346433b3a900a9de1ed38",
+      "git_blob_sha": "b01a9f10bbffc34a5e22af0aa4d652e15563d67d",
+      "bytes": 21362,
+      "upstream_comparator_blob_sha": "be43fd09153cec31dfd784c1f813ccf53c38c384",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_OperatingReserve_16g.csv",
+      "sha256": "f20b80ace24165a191a3af11757c80dee82a33896c9019c0e28f48fa4135b1e8",
+      "git_blob_sha": "48e625699ad0437e4bdaa93f6dd6686ca1c88209",
+      "bytes": 24730,
+      "upstream_comparator_blob_sha": "d1bada3b13b657192a6b0facd14d73793e799821",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_Parameter_16g.csv",
+      "sha256": "1ad94440f8d4380b0164e1b30faafcbb3b21ae2915d8cde5af96c17c2fbe5945",
+      "git_blob_sha": "35929f923625a00fab251dcef70b5e3ca81ea2f3",
+      "bytes": 36,
+      "upstream_comparator_blob_sha": "f7365b019d4f13c3c679fb71ed6ced170b46dbaf",
+      "upstream_identical": false
+    },
+    {
+      "path": "chapters/03-unit-commitment/data/oUC_Data_Scenario_16g.csv",
+      "sha256": "1b7abbd4daf8810c8d17c2120f93c114d06eddac3d57c3eadf523f5a644ef90d",
+      "git_blob_sha": "9f8df9c015b3ef89011d491b289b60e399e6b0a4",
+      "bytes": 61,
+      "upstream_comparator_blob_sha": "53e0002d1466db38d076ff8427abc0d1affdb66d",
+      "upstream_identical": false
+    }
+  ],
+  "upstream_comparator": {
+    "repository": "https://github.com/IIT-EnergySystemModels/openSDUC",
+    "commit": "c4cad6af2080956cd1e25a816ee4c5cfa03c8582",
+    "data_directory": "openSDUC/16g",
+    "input_doc": "https://github.com/IIT-EnergySystemModels/openSDUC/blob/c4cad6af2080956cd1e25a816ee4c5cfa03c8582/doc/md/InputData.md",
+    "preprocessing": "https://github.com/IIT-EnergySystemModels/openSDUC/blob/c4cad6af2080956cd1e25a816ee4c5cfa03c8582/openSDUC/openSDUC_main.py#L776-L919",
+    "inventory_convention": "https://github.com/IIT-EnergySystemModels/openSDUC/blob/c4cad6af2080956cd1e25a816ee4c5cfa03c8582/openSDUC/openSDUC_main.py#L1036-L1038",
+    "input_doc_published": "https://opensduc.readthedocs.io/en/latest/InputData.html",
+    "note": "Not a byte-identical case; used only for documented schema and conventions. No upstream code or data is copied into COMPASS."
+  },
+  "reuse_note": "COMPASS raw files are already in the repository under its root Apache-2.0 LICENSE; no distinct data-specific license or first publication is verified. The public comparator has an AGPL-3.0 root license; this project does not import its code or its case data. Confirm original dataset rights/credit with authors before external redistribution claims.",
+  "author_confirmed_policies": {
+    "date": "2026-12-19",
+    "reference": "retain existing COMPASS CSVs; use openSDUC only for unit/preprocessing conventions",
+    "blank_values": "preserve raw blanks; field-specific documented defaults",
+    "ed": "exclude storage; cap run-of-river by available inflow",
+    "mean": "preserve original mean; derive independent complete expected_inputs from three positive-probability scenarios"
+  }
+}

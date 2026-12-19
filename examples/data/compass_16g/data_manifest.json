@@ -1,0 +1,26 @@
+{
+  "case_id": "COMPASS-16G",
+  "schema_version": "1.0",
+  "source_commit": "f9b6de3326160262c1024c6a2778bb0503d95a41",
+  "policy_sha256": {
+    "source_manifest.json": "044114e0effa73276f67e8e3dbd1a6e1c55fde62fb037d4f1f5e9dde581fa004",
+    "schema.json": "3194823b6e885b9c61e886ef720f50cbc221f884ff27eb8e41b08bb6c8b7079a",
+    "variants.json": "617e2071474c2c1162663fccbb65c1af5cd9aca6ae6cd132b760af722d0c0e49",
+    "build_case.py": "49964f199fc3d43b8f398ac3b12f2b430c3718a10d063591bb02cfa90637a5cc"
+  },
+  "generated_sha256": {
+    "audit_summary.json": "00440f5e84f790085b29224bc2412370fb628882e8a5734c351c91575685c9f7",
+    "canonical/assets.csv": "113709948ddf591efbd9407a693f32c325ddc5b08fe9a16e397955db485ec8bb",
+    "canonical/demand.csv": "aaa9a4d1e7f0f4cb9987acb31b5d75f962cab9ca0af5a8b3faf722129df5490f",
+    "canonical/intervals.csv": "5fd9028d24fbe4383b105706f4f4f86b14686d880d8a9f5f60bd6fb9f993aded",
+    "canonical/maximum_output.csv": "b57b11d072bfcca56f8392bd6026732d6c74a4a86efa3b80a2679435900fab3c",
+    "canonical/reserves.csv": "754fc3c05bd2f9fe0a01e0f3796119d2d533820082835be7760b407f829930d5",
+    "canonical/run_of_river.csv": "b62ce590c5e0fd270b4569ff0e49c15b028a7d662e0947c253911ab28be5c94a",
+    "canonical/scenarios.csv": "b7ba4cafa0e9dfe79e1e920f68b98eef79fe538c75fa0521a80530cdcad7704d",
+    "canonical/storage_inflows.csv": "09cee0ebeb41a661652637ca2a389a3c2bb4ac617946f4b3b389e28e8547a64a",
+    "canonical/system.csv": "7432516549f5f80177bd482551d76990a1f013afb41509fe11d8710fa84aee85",
+    "variants/16G-ED/demand.csv": "5c98b1c0752ea0f5160f85bfde2728d62d2c554d989c7b6c263f0fd80bb92bb2",
+    "variants/16G-ED/generators.csv": "28eba592ec59ba2a35e98e31fb0b1f2b91b635fa63189001a8f09970ffc8e7d9",
+    "variants/16G-ED/manifest.json": "24ca677d614fed050ac83c83a8597e4741b3366321a47193522965f7eebdeec5"
+  }
+}

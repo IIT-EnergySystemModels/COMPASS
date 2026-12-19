@@ -1,0 +1,6 @@
+sc,pScenarioProbability,role
+WS003,0.5,stochastic_path
+WS021,0.3,stochastic_path
+WS029,0.2,stochastic_path
+mean,0,supplied_mean_incomplete
+expected_inputs,0,derived_expected_inputs

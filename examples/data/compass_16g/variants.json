@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "base": "COMPASS-16G",
+  "variants": [
+    {
+      "id": "16G-ED",
+      "chapter": "01;02",
+      "status": "materialized",
+      "purpose": "One-interval merit-order exercise using original inputs; no storage inventory or commitment.",
+      "predecessor": "COMPASS-16G",
+      "selection": {"scenario": "WS003", "source_load_level": "01-13 18:00:00+01:00", "asset_rule": "non_storage", "run_of_river_rule": "cap_by_inflow"},
+      "probability_treatment": "deterministic conditional scenario; original probability is provenance, not a cost multiplier",
+      "active_constraints": ["strict MW power balance", "nonnegative output", "available output bounds"],
+      "excluded_constraints": ["thermal minimum output and commitment", "ramp", "reserve", "storage", "unserved power", "network"],
+      "extensions": [],
+      "sensitivities": [{"id": "half_hour", "change": "pDuration=0.5; same demand, capacity and marginal cost"}, {"id": "infeasible_demand", "change": "pDemand=sum(pMaxOutput)+1 MW; same capacities"}],
+      "materialized_path": "variants/16G-ED"
+    },
+    {
+      "id": "16G-UC", "chapter": "03", "status": "planned_blocked", "predecessor": "16G-ED",
+      "purpose": "Contiguous thermal-only commitment with storage and reserve capability as applicable.",
+      "selection": {"scenario": "WS003", "start_source_load_level": "01-13 00:00:00+01:00", "interval_count": 24, "asset_rule": "all_reference_assets"},
+      "probability_treatment": "deterministic conditional scenario",
+      "active_constraints": ["power balance", "thermal commitment and operating restrictions", "storage and reserve as selected"],
+      "extensions": ["initial thermal commitment/output and elapsed on/off times", "explicit reserve eligibility", "storage terminal policy", "missing ramp-limit handling", "run-of-river handling"],
+      "blocker": "Review UC dimensional audit and demonstrate compatible initial and terminal states; no fictitious state is entered."
+    },
+    {
+      "id": "16G-STO", "chapter": "04", "status": "planned_blocked", "predecessor": "16G-UC",
+      "purpose": "Compare shared first-stage decisions and scenario recourse.",
+      "selection": {"scenarios": ["WS003", "WS021", "WS029"], "window": "same_as_16G-UC", "expected_input": "expected_inputs"},
+      "probability_treatment": "0.5, 0.3, 0.2; never include the supplied mean or derived expected inputs in the probability distribution",
+      "active_constraints": ["UC or selected recourse constraints", "information-consistent decisions"],
+      "extensions": ["verified UC boundary conditions", "information reveal and policy evaluation"],
+      "blocker": "UC and stochastic formulation must be developed; expected inputs are separate deterministic comparison data."
+    },
+    {
+      "id": "16G-HYD", "chapter": "05", "status": "planned_blocked", "predecessor": "16G-STO;16G-UC",
+      "purpose": "Storage/hydro operation and terminal-value decisions.",
+      "selection": {"window": "contiguous reference intervals to select", "asset_rule": "reference hydro, storage and supporting thermal/renewable assets", "scenarios": ["WS003", "WS021", "WS029"]},
+      "probability_treatment": "positive scenario paths when stochastic; otherwise explicit conditional path",
+      "active_constraints": ["power balance", "energy or water conservation", "terminal policy"],
+      "extensions": ["verify electrical-equivalent representation or sourced physical water-volume conversion", "terminal value/target", "scenario stage information"],
+      "blocker": "No reservoir-volume or water conversion data exist; choose the representation during Chapter 5."
+    },
+    {
+      "id": "16G-GEP", "chapter": "06", "status": "planned_blocked", "predecessor": "16G-ED",
+      "purpose": "Investment and weighted operation.",
+      "selection": {"operating_states": "documented original states or selected chronological inputs", "asset_rule": "existing assets plus sourced candidate extensions"},
+      "probability_treatment": "explicit conditional or scenario weights; not annual frequency",
+      "active_constraints": ["capacity investment", "operating balance and bounds"],
+      "extensions": ["candidate generation data", "annual weights and accounting convention"],
+      "blocker": "A seven-day source horizon is not verified annual data; assign explicit teaching weights and candidate assumptions in Chapter 6."
+    },
+    {
+      "id": "16G-BND", "chapter": "07", "status": "planned_blocked", "predecessor": "16G-GEP",
+      "purpose": "Benders with continuous LP operating recourse.",
+      "selection": {"base": "exact validated direct GEP inputs"},
+      "probability_treatment": "same_as_16G-GEP",
+      "active_constraints": ["direct GEP relations", "valid decomposition cuts"],
+      "extensions": ["algorithm bounds and stop conditions"],
+      "blocker": "Direct GEP benchmark and LP recourse must exist."
+    },
+    {
+      "id": "16G-LGR", "chapter": "07", "status": "planned_blocked", "predecessor": "16G-ED;16G-UC",
+      "purpose": "Relax a linking balance and compare bounds with a direct model.",
+      "selection": {"base": "validated ED or UC case"},
+      "probability_treatment": "same as chosen direct case",
+      "active_constraints": ["unit subproblems", "relaxed linking condition", "feasible recovery benchmark"],
+      "extensions": ["multiplier sign, update and stopping rule"],
+      "blocker": "Select the direct problem and define relaxation/recovery in Chapter 7."
+    },
+    {
+      "id": "16G-NET", "chapter": "08", "status": "planned_blocked", "predecessor": "16G-ED",
+      "purpose": "Compare copperplate, transport and DC network models under matching data.",
+      "selection": {"base": "same validated aggregate reference inputs", "topology": null},
+      "probability_treatment": "same matched scenario/time selection",
+      "active_constraints": ["nodal power balance", "line limits", "DC relation when selected"],
+      "extensions": ["bus and line topology", "asset and demand mapping", "reactances", "reference angles"],
+      "blocker": "Network size and topology intentionally chosen during Chapter 8; reconcile nodal totals."
+    },
+    {
+      "id": "16G-TEP", "chapter": "09", "status": "planned_blocked", "predecessor": "16G-NET;16G-GEP",
+      "purpose": "Candidate circuit investment using matched network and operation data.",
+      "selection": {"base": "validated NET", "candidates": null},
+      "probability_treatment": "consistent weighted operation",
+      "active_constraints": ["network constraints", "candidate investment", "conditional DC relation"],
+      "extensions": ["candidate circuits", "costs", "annual weight and disjunction bounds"],
+      "blocker": "Network and candidate data to be developed in Chapters 8 and 9."
+    },
+    {
+      "id": "16G-AGG-T", "chapter": "10", "status": "deferred", "predecessor": "COMPASS-16G",
+      "purpose": "Reserved Chapter 10 topic; no method or parameters selected.",
+      "selection": null, "probability_treatment": null, "active_constraints": [], "extensions": [],
+      "blocker": "After Chapter 11 and receipt of author supplementary research."
+    },
+    {
+      "id": "16G-AGG-N", "chapter": "10", "status": "deferred", "predecessor": "16G-NET",
+      "purpose": "Reserved Chapter 10 topic; no method or parameters selected.",
+      "selection": null, "probability_treatment": null, "active_constraints": [], "extensions": [],
+      "blocker": "After Chapter 11 and receipt of author supplementary research."
+    },
+    {
+      "id": "16G-AGG-U", "chapter": "10", "status": "deferred", "predecessor": "16G-UC",
+      "purpose": "Reserved Chapter 10 topic; no method or parameters selected.",
+      "selection": null, "probability_treatment": null, "active_constraints": [], "extensions": [],
+      "blocker": "After Chapter 11 and receipt of author supplementary research."
+    },
+    {
+      "id": "16G-ADV-I", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-GEP;16G-TEP",
+      "purpose": "Multi-year capacity accounting and investment timing.",
+      "selection": {"base": "validated GEP/TEP variants", "years": null},
+      "probability_treatment": "match operating states per planning year",
+      "active_constraints": ["investment", "capacity carry-over", "operation"],
+      "extensions": ["explicit planning years", "growth/future inputs", "cost timing and discount factors"],
+      "blocker": "Single source Period label does not establish multiple investment years."
+    },
+    {
+      "id": "16G-ADV-R", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-UC;16G-HYD",
+      "purpose": "Rolling-horizon schedule and state transfer.",
+      "selection": {"base": "validated chronological UC/HYD", "windows": null},
+      "probability_treatment": "matched forecast/information policy",
+      "active_constraints": ["inherited model", "state transfer and implemented-time accounting"],
+      "extensions": ["look-ahead and advance lengths", "initial and terminal states"],
+      "blocker": "Need valid chronological model and matching full-horizon comparison."
+    },
+    {
+      "id": "16G-ADV-Q", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-ED;16G-UC",
+      "purpose": "Controlled data and model diagnostics.",
+      "selection": {"base": "copies of validated reference variants"},
+      "probability_treatment": "same as chosen base",
+      "active_constraints": ["inherited model"],
+      "extensions": ["controlled fault manifest; no changes to canonical case"],
+      "blocker": "Select validated cases and fault checks when Chapter 11 is developed."
+    }
+  ]
+}
