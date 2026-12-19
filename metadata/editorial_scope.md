@@ -29,7 +29,7 @@ Step 1 of the consolidation plan · 19 December 2026 · Reference case confirmed
 | References | [`chapters/references.qmd`](https://github.com/IIT-EnergySystemModels/COMPASS/blob/4691703c6112feda99bb6e298cdf0f0ba1dc63d7/chapters/references.qmd) | 0 | 0 | 0 |
 | **Total** | **15 configured pages** | **28** | **24** | **4** |
 
-The eleven numbered chapters are fixed. The landing page, the two unnumbered dispatch example pages and References are also retained. Chapter 10 is **Aggregation Methods** and its existing directory is `10-trade-off-modelling`. The folder and the title stay as they are.
+The eleven numbered chapters are fixed. The landing page, the two unnumbered dispatch example pages and References are also retained. Chapter 10 is **Aggregation Methods** and its existing directory is `10-trade-off-modelling`. The folder and the title stay as they are. The development order is Chapters 1–9, 11, then 10 (author decision, 19 December 2026). Chapter 10 will receive supplementary research at that final chapter-development milestone. Its Step 2 sources and gaps remain recorded; do not verify Chapter 10-only references or choose aggregation methods in Step 3. The published chapter order and all topics remain unchanged.
 
 - Preserve each current section topic. Existing detailed content remains subject to technical review, correction and attribution.
 - Add motivations, use cases, challenges, exercises, symbols and supporting examples within these topics. Chapters 7, 10 and 11 introduce their purpose in the chapter introduction and within each existing topic.
@@ -100,11 +100,11 @@ The primary starting point is the [personal homepage](https://pascua.iit.comilla
 
 ## 4. Reference candidates
 
-IDs R1–R18 in the inventory are temporary tracking IDs. They are not final BibTeX keys. Records below were identified in the current UC text, the preceding plan's sampled lectures or the proposed supplemental reading. Validate publication metadata and the underlying result in Step 3. Additional references marked pending in the CSV require discovery in Steps 2–3.
+IDs R1–R18 in the inventory are temporary tracking IDs. They are not final BibTeX keys. Records below were identified in the current UC text, the preceding plan's sampled lectures or the proposed supplemental reading. Validate publication metadata and the underlying result in Step 3 for Chapters 1–9 and 11. R15, R16 and R18 are retained as provisional Chapter 10 candidates, deferred until the authors provide supplementary research. Additional references marked pending in the frozen Step 1 CSV require discovery in subsequent steps; use the Step 3 attribution and reference registers for actual verification status.
 
 | ID | Cited or candidate work | Where identified |
 |---|---|---|
-| R1 | [Tejada-Arango et al. (2020), Which Unit-Commitment Formulation is Best? A Systematic Comparison](https://doi.org/10.1109/TPWRS.2019.2962024) | Current UC draft and C |
+| R1 | [Tejada-Arango et al. (2020), Which Unit-Commitment Formulation is Best? A Comparison Framework](https://doi.org/10.1109/TPWRS.2019.2962024) | Current UC draft and C |
 | R2 | [Gentile et al. (2017), A tight MIP formulation of the unit commitment problem with start-up and shut-down constraints](https://doi.org/10.1007/s13675-016-0066-y) | Current UC draft |
 | R3 | [Morales-España et al. (2014), An MIP Formulation for Joint Market-Clearing of Energy and Reserves Based on Ramp Scheduling](https://doi.org/10.1109/TPWRS.2013.2259601) | Current UC draft |
 | R4 | [Morales-España et al. (2013), Tight and Compact MILP Formulation for the Thermal Unit Commitment Problem](https://doi.org/10.1109/TPWRS.2013.2251373) | Current UC draft |
@@ -120,7 +120,7 @@ IDs R1–R18 in the inventory are temporary tracking IDs. They are not final Bib
 | R14 | Hechme-Doukopoulos et al. (2010), The short-term electricity production management problem at EDF | [Stochastic Optimization course page](https://pascua.iit.comillas.edu/aramos/OE.htm); locate original Optima issue |
 | R15 | [Tejada-Arango et al. (2018), Enhanced Representative Days and System States Modeling for Energy Storage Investment Analysis](https://doi.org/10.1109/TPWRS.2018.2819578) | Proposed supplemental paper; lecture citation relationship unverified |
 | R16 | [Ploussard et al. (2018), An efficient network reduction method for transmission expansion planning using multicut problem and Kron reduction](https://doi.org/10.1109/TPWRS.2018.2842301) | G |
-| R17 | [Lumbreras et al. (2017), Optimal Transmission Expansion Planning in Real-Sized Power Systems with High Renewable Penetration](https://doi.org/10.1016/j.epsr.2017.04.020) | G |
+| R17 | [Lumbreras et al. (2017), Optimal Transmission Network Expansion Planning in Real-Sized Power Systems with High Renewable Penetration](https://doi.org/10.1016/j.epsr.2017.04.020) | G |
 | R18 | [Morales-España and Tejada (2019), Modeling the Hidden Flexibility of Clustered Unit Commitment](https://doi.org/10.1109/TPWRS.2019.2908051) | Proposed supplemental paper; lecture citation relationship unverified |
 
 ## 5. Existing draft review queue
