@@ -1,3 +1,121 @@
 ## Example in Julia
 
-<!-- TODO: Add section content. -->
+**JuMP** — [complete script](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/unit_commitment.jl)
+
+```bash
+julia --project=. examples/julia/unit_commitment.jl uc-julia
+```
+
+```julia
+@constraint(m, eTotalOutput[i in n,j in t],
+    vOutput[i,j] == a(j,"pMinOutput")*vCommitment[i,j] + vOutputAboveMin[i,j])
+```
+
+The first code fragment is an indexed Pyomo rule; the second is an indexed JuMP constraint. Both express @eq-uc-total-output with identical input and variable names. The same approach applies to the other constraint families above. The scripts export the unrounded inputs, actual model coefficients, variable domains, solver status, values, cost components and row violations. Running the full suite also solves a no-reserve sensitivity and a four-hour hand-verifiable synthetic case. The book runs both base cases below, in separate processes using the locked environments.
+
+```{python}
+#| echo: false
+import csv
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+while not (root / "examples" / "python" / "unit_commitment.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+
+with tempfile.TemporaryDirectory() as directory:
+    outputs = {}
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/unit_commitment.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/unit_commitment.jl"]),
+    ):
+        output = Path(directory) / language
+        subprocess.run(command + [str(output), "--base-only"], cwd=root, check=True,
+                       capture_output=True, text=True, timeout=180)
+        outputs[language] = {
+            table: list(csv.DictReader((output / f"{table}.csv").open()))
+            for table in ("results", "values", "metrics")
+        }
+
+for language, result in outputs.items():
+    row = result["results"][0]
+    print(f"{language} UC status: {row['status']}")
+    print(f"{language} UC cost: EUR {float(row['objective']):,.6f}")
+    for metric in result["metrics"]:
+        print(f"  {metric['name']}: EUR {float(metric['value']):,.2f}")
+
+assert abs(float(outputs["Python"]["results"][0]["objective"]) -
+           float(outputs["Julia"]["results"][0]["objective"])) < 0.001
+```
+
+```{python}
+#| echo: false
+#| label: fig-uc-schedule
+#| fig-cap: "One optimal Python dispatch and commitment solution. Reserve capacity is plotted separately from electrical generation; the storage inventory is energy in MWh."
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+import numpy as np
+
+data = root / "examples/data/compass_16g/variants/16G-UC"
+assets = [r for r in csv.DictReader((data / "assets.csv").open()) if r["case_id"] == "base"]
+intervals = [r for r in csv.DictReader((data / "intervals.csv").open()) if r["case_id"] == "base"]
+values = {(r["name"], r["index"]): float(r["value"]) for r in outputs["Python"]["values"]}
+hours = np.arange(len(intervals))
+
+def series(name, axis, asset=None):
+    return np.array([values[name, f"n={r['n']}" + (f"|{axis}={asset}" if asset else "")]
+                     for r in intervals])
+
+groups = [
+    ("Wind", ["Wind"]), ("Solar", ["Solar"]), ("Run-of-river", ["SmallHydro"]),
+    ("Other", ["OtherRES", "OtherNonRES"]), ("Thermal", ["Nuclear", "Gas"]),
+    ("Storage discharge", ["StorageHydro", "PumpedHydro", "Battery"]),
+]
+generation = [sum((series("vOutput", "g", a["g"]) for a in assets if a["technology"] in tech),
+                  np.zeros(len(hours))) for _, tech in groups]
+charge = sum(series("vCharge", "e", a["g"]) for a in assets if a["is_storage"] == "1")
+reserve = sum(series("vReserveUp", "gu", a["g"]) for a in assets if a["reserve_eligible"] == "1")
+fig, axes = plt.subplots(4, 1, figsize=(9, 10), sharex=True, layout="constrained",
+                       gridspec_kw={"height_ratios": [3, 2.5, 1.5, 2.5]})
+axes[0].stackplot(hours, generation, labels=[g[0] for g in groups], alpha=0.85)
+axes[0].plot(hours, [float(r["pDemand"]) for r in intervals], color="black", label="Demand")
+axes[0].plot(hours, np.array([float(r["pDemand"]) for r in intervals]) + charge, color="black",
+             linestyle=":", label="Demand + charging")
+axes[0].set_ylabel("Power (MW)")
+axes[0].legend(ncol=3, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.01))
+thermal = [a["g"] for a in assets if a["is_thermal"] == "1"]
+commitment = np.array([series("vCommitment", "t", t) for t in thermal])
+axes[1].imshow(commitment, aspect="auto", interpolation="nearest", vmin=0, vmax=1,
+               cmap=ListedColormap(["#eeeeee", "#286090"]))
+axes[1].set_yticks(range(len(thermal)), thermal, fontsize=8)
+axes[1].set_title("Thermal status (blue = online; grey = offline)", loc="left", fontsize=10)
+axes[2].step(hours, reserve, where="mid", label="Scheduled upward reserve")
+axes[2].plot(hours, [float(r["pOperReserveUp"]) for r in intervals], "--", label="Requirement")
+axes[2].set_ylabel("Reserve (MW)")
+axes[2].set_ylim(0, max(330, 1.1 * float(reserve.max())))
+axes[2].legend(fontsize=8)
+for a in assets:
+    if a["is_storage"] == "1":
+        axes[3].plot(hours, series("vStorage", "e", a["g"]), label=a["g"])
+axes[3].set_ylabel("Inventory (MWh)")
+axes[3].set_xlabel("Hour of day")
+axes[3].set_xticks(range(0,24,3))
+axes[3].legend(ncol=2, fontsize=8)
+plt.show()
+```
+
+### Interpretation and exercises
+
+The reference optimum costs **€40,000**: the OCGT starts once and can provide the entire 300 MW upward reserve while producing zero electricity. Both nuclear units can shut down because they start with their minimum up-time satisfied; they cannot restart within the 24-hour window. Renewable and other zero-marginal-cost generation, together with storage, can cover demand in this particular scenario. The objective is not negative, and every eligible gas unit is initially off with a startup cost of at least €40,000. Meeting a positive reserve therefore requires at least one startup costing €40,000. The feasible schedule establishes that this lower bound is attainable.
+
+There may be multiple equally good schedules for zero-cost production, charging, spillage and reserves. Python and Julia must agree on the problem, optimal objective and feasibility, not necessarily on every individual allocation. A single schedule in @fig-uc-schedule is illustrative. The gas-only reserve restriction, zero minimum output of the OCGT, one-hour activation and full-capacity startup capability are important assumptions behind this outcome. An actual unit may have more restrictive start trajectories, minimum output and reserve qualification requirements.
+
+1. **Reserve sensitivity.** The shared `no_reserve` case sets both reserve requirements to zero and leaves all other inputs unchanged. Its minimum operating cost is €0. Explain why relaxing a constraint cannot increase the optimal cost of a minimization problem.
+2. **Startup costs.** Increase the OCGT startup cost in a copy of the teaching data. Which alternative unit or combination could provide 300 MW of upward headroom? Check that the optimal objective cannot decrease when only a nonnegative startup coefficient increases.
+3. **Hand check.** The synthetic `hand` case uses one 100 MW thermal unit with 20 MW minimum output, 20 MW/h normal ramp rates, two-hour minimum up/down times, no-load cost €3/h, startup/shutdown costs €50/€10 and variable cost €2/MWh. It starts offline with one hour of its minimum downtime still outstanding. Demands are 0, 50, 70 and 0 MW; upward reserve is 10 MW in the middle two hours. Check the schedule off–on–on–off. The normal upward ramp in the third hour binds; the objective is $2(50+70)+3(2)+50+10=306$ euros. This is a synthetic regression, not original reference data.
+
+The next chapter retains the physical unit commitment structure but introduces uncertainty and decisions that must be made before the realization of a scenario is known.

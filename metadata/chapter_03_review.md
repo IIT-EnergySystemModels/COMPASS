@@ -3,7 +3,10 @@
 **19 December 2026.** Draft for author and student review; no reviewer assigned.
 PR #12 was merged; Chapter 2, its examples, materialized ED data and raw 16g
 files are unchanged. Chapter 3 retains its original position and topic
-(Description, Formulation, Indices, Parameters, Variables, Equations).
+(Description, Formulation, Indices, Parameters, Variables, Equations,
+Example in Python and Example in Julia). The two existing language-example
+placeholder files are now populated and included in the index; the book
+TOC and number of rendered pages are unchanged.
 
 ## Source-to-content mapping
 

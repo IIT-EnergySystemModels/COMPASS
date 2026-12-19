@@ -7,3 +7,7 @@ jupyter: compass-python
 {{< include 01-description.qmd >}}
 
 {{< include 02-formulation.qmd >}}
+
+{{< include 03-example-in-python.qmd >}}
+
+{{< include 04-example-in-julia.qmd >}}

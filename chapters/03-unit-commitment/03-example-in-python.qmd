@@ -1,3 +1,18 @@
 ## Example in Python
 
-<!-- TODO: Add section content. -->
+Both implementations use the same generated CSV files (`assets.csv`, `intervals.csv`, `availability.csv`) and the same named variable and constraint families. They build their own MILPs, not a translated solver matrix. Each uses HiGHS with one solver thread, a fixed random seed, zero relative MIP gap, €10⁻⁵ absolute gap and a 60-second solve limit. A time limit or nonoptimal status is a failed check, not an accepted solution. From a checkout of the repository with the Chapter 1 environments installed, run:
+
+**Pyomo** — [complete script](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/unit_commitment.py)
+
+```bash
+uv run --locked python examples/python/unit_commitment.py uc-python
+```
+
+```python
+# In the model builder, the thermal output and commitment are linked.
+m.eTotalOutput = pyo.Constraint(n, t, rule=lambda _, i, j:
+    m.vOutput[i, j] == a(j, "pMinOutput") * m.vCommitment[i, j]
+    + m.vOutputAboveMin[i, j])
+```
+
+The full Python script reads the three shared tables and builds, solves and exports the named model. Compare the equivalent JuMP formulation and the joint results in the next section.
