@@ -17,13 +17,41 @@
       "materialized_path": "variants/16G-ED"
     },
     {
-      "id": "16G-UC", "chapter": "03", "status": "planned_blocked", "predecessor": "16G-ED",
+      "id": "16G-UC",
+      "chapter": "03",
+      "status": "materialized",
+      "predecessor": "16G-ED",
       "purpose": "Contiguous thermal-only commitment with storage and reserve capability as applicable.",
-      "selection": {"scenario": "WS003", "start_source_load_level": "01-13 00:00:00+01:00", "interval_count": 24, "asset_rule": "all_reference_assets"},
+      "selection": {
+        "scenario": "WS003",
+        "start_source_load_level": "01-13 00:00:00+01:00",
+        "interval_count": 24,
+        "asset_rule": "all_reference_assets"
+      },
       "probability_treatment": "deterministic conditional scenario",
-      "active_constraints": ["power balance", "thermal commitment and operating restrictions", "storage and reserve as selected"],
-      "extensions": ["initial thermal commitment/output and elapsed on/off times", "explicit reserve eligibility", "storage terminal policy", "missing ramp-limit handling", "run-of-river handling"],
-      "blocker": "Review UC dimensional audit and demonstrate compatible initial and terminal states; no fictitious state is entered."
+      "active_constraints": [
+        "power balance",
+        "thermal commitment and operating restrictions",
+        "storage and reserve as selected"
+      ],
+      "extensions": [
+        "initial thermal commitment/output and elapsed on/off times",
+        "explicit reserve eligibility",
+        "storage terminal policy",
+        "missing ramp-limit handling",
+        "run-of-river handling"
+      ],
+      "materialized_path": "variants/16G-UC",
+      "sensitivities": [
+        {
+          "id": "no_reserve",
+          "change": "Set both reserve requirements to zero only"
+        },
+        {
+          "id": "hand",
+          "change": "Independent synthetic four-hour regression; not source data"
+        }
+      ]
     },
     {
       "id": "16G-STO", "chapter": "04", "status": "planned_blocked", "predecessor": "16G-UC",
