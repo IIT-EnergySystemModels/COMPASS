@@ -1,0 +1,110 @@
+context,path,legacy_name,canonical_identifiers,action,notes
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,n,n,review,Chronology is in ordered timestamps not numeric IDs
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,g,g,review,Includes discharge-capable storage; no duplicate generation IDs
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,t,t,review,Subset of g; only these receive binary UC states
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,e,e,review,Subset of g; separate energy state and charging domain
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,VRES,gr,review,Explicit technology classification; not inferred from marginal cost
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,reserve eligible units,gu,review,Explicit capability and deliverability; toy base may restrict to t
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,reserve eligible units,gd,review,Explicit capability and deliverability; toy base may restrict to t
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,D_n,pDemand,review,Positive withdrawal; nodal extension adds b
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,DUR_n,pDuration,review,Multiply MW by h to obtain MWh; never an index offset
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,upper GP,pMaxOutput,review,"May extend to n,g with availability; use installed capacity separately in expansion"
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,CV,pVariableCost,review,Multiply output and duration; signed values allowed if documented
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,lower GP,pMinOutput,review,Must not exceed available maximum when online
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,CENS,pUnservedEnergyCost,review,Positive cost; availability of slack is a model choice
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,UR,pOperReserveUp,review,At least requirement
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,DR,pOperReserveDw,review,At least requirement
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,CF,pFixedCost,review,Multiply by duration and on-status; not annual fixed O&M
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,CSU,pStartupCost,review,No duration factor
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,CSD,pShutdownCost,review,No duration factor
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,RU,pRampUp,review,Use elapsed hours between modeled points
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,RD,pRampDown,review,Use elapsed hours between modeled points
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,TU,pMinUpTime,review,Use chronological elapsed hours not interval IDs
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,TD,pMinDownTime,review,Use chronological elapsed hours not interval IDs
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,initial commitment prose,pInitialCommitment,review,Known input to solve/window; not inferred silently
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,boundary audit,pInitialOutput,review,Consistent with initial commitment and ramp boundary
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,boundary audit,pInitialUpTime,review,Zero for initially off units
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,boundary audit,pInitialDownTime,review,Zero for initially on units
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,upper GC,pMaxCharge,review,Positive withdrawal magnitude
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,I,pMaxStorage,review,May vary by interval; distinguish from MW capacity
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,EF split,pChargeEfficiency,review,Multiply electrical charging energy
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,EF split,pDischargeEfficiency,review,Divide delivered electrical energy by efficiency
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,EF,pRoundTripEfficiency,review,Source input only when supplied; do not apply again in inventory
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,EI,pEnergyInflow,review,Already integrated over interval; no extra duration factor
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,gp,vOutput,review,Positive injection; never above-minimum block only
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,ens (misnamed energy not served),vUnservedPower,review,Positive shortage; bound by demand; energy not served = duration times power
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,gc,vCharge,review,Positive withdrawal; subtract in balance
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,p_ng (restrict to t),vOutputAboveMin,review,vOutput = pMinOutput times commitment + this block
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,ur,vReserveUp,review,Positive available increase; capability required
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,dr,vReserveDown,review,Positive available decrease; capability required
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,uc,vCommitment,review,"1 on, 0 off"
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,su,vStartup,review,1 when starts at interval boundary
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,sd,vShutdown,review,1 when shuts at interval boundary
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,i,vStorage,review,State; not charge or generation power
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,s,vSpillage,review,Subtract already integrated energy
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eTotalTCost/eTotalVCost/eTotalECost,eTotalCost,review,State scope; annualized choices use one-year accounting horizon; not cost rate
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eBalance,eBalance,review,Injection minus withdrawals plus unmet demand = demand; nodal extension adds b
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eq-bound-qp,eMaxOutput,review,Include commitment or installed capacity only when appropriate; may be a variable bound
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eOperReserveUp,eOperReserveUp,review,Sum over gu
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eOperReserveDw,eOperReserveDw,review,Sum over gd
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eESSInventory,eESSInventory,review,Use previous state plus integrated inflows and net charging less spill
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eMaxOutput2ndBlock,eMaxOutput2ndBlock,review,Multiply capability by commitment; no division by zero capacity range
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eMinOutput2ndBlock,eMinOutput2ndBlock,review,No division by capacity range
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eTotalOutput,eTotalOutput,review,No division by minimum output
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eUCStrShut,eUCStrShut,review,Use predecessor and initial conditions
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,transition audit,eStartupShutdownExclusive,review,Explicit event logic where needed
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eRampUp,eRampUp,review,Convert rate to MW using elapsed hours; match formulation
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eRampDw,eRampDw,review,Consistent signed inequality; avoid dividing by zero ramp rate
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eMinUpTime,eMinUpTime,review,Hour-based window; residual obligations at start
+UC formulation,chapters/03-unit-commitment/02-formulation.qmd,eMinDownTime,eMinDownTime,review,Hour-based window; residual obligations at start
+Pyomo,examples/python/dispatch_model.py,model.generators,g,rename_or_add,Keep stable external generator IDs; internal integer position is not asset ID.
+JuMP,examples/julia/dispatch_model.jl,eachindex(items),g,rename_or_add,Keep stable external generator IDs; internal integer position is not asset ID.
+Pyomo,examples/python/dispatch_model.py,demand_value,pDemand,rename_or_add,Retain interval axis; load shared input.
+JuMP,examples/julia/dispatch_model.jl,demand_value,pDemand,rename_or_add,Retain interval axis; load shared input.
+Pyomo,examples/python/dispatch_model.py,Generator.capacity,pMaxOutput,rename_or_add,MW available limit; raw installed versus available capacity verified separately.
+JuMP,examples/julia/dispatch_model.jl,Generator.capacity,pMaxOutput,rename_or_add,MW available limit; raw installed versus available capacity verified separately.
+Pyomo,examples/python/dispatch_model.py,Generator.marginal_cost,pVariableCost,rename_or_add,EUR/MWh; existing example rejects negative costs; review admissible costs in ED.
+JuMP,examples/julia/dispatch_model.jl,Generator.marginal_cost,pVariableCost,rename_or_add,EUR/MWh; existing example rejects negative costs; review admissible costs in ED.
+Pyomo,examples/python/dispatch_model.py,implicit one hour,pDuration,rename_or_add,Add explicit duration; half-hour objective regression.
+JuMP,examples/julia/dispatch_model.jl,implicit one hour,pDuration,rename_or_add,Add explicit duration; half-hour objective regression.
+Pyomo,examples/python/dispatch_model.py,model.output,vOutput,rename_or_add,Use canonical variable identifier in both model APIs.
+JuMP,examples/julia/dispatch_model.jl,output,vOutput,rename_or_add,Use canonical variable identifier in both model APIs.
+Pyomo,examples/python/dispatch_model.py,model.demand_balance,eBalance,rename_or_add,Named constraint; same relation and MW residual.
+JuMP,examples/julia/dispatch_model.jl,unnamed @constraint,eBalance,rename_or_add,Named constraint; same relation and MW residual.
+Pyomo,examples/python/dispatch_model.py,model.total_cost,eTotalCost,rename_or_add,Name equivalent objective expression in Julia; duration required in objective.
+JuMP,examples/julia/dispatch_model.jl,unnamed @objective,eTotalCost,rename_or_add,Name equivalent objective expression in Julia; duration required in objective.
+Pyomo,examples/python/dispatch_model.py,model.output bounds,eMaxOutput,rename_or_add,Same meaning: available upper bound; no redundant row required.
+JuMP,examples/julia/dispatch_model.jl,output bounds,eMaxOutput,rename_or_add,Same meaning: available upper bound; no redundant row required.
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,Generator,g,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,Technology,t;gr;e,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Classify eligible subsets from explicit capabilities; not based on cost."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,MaximumPower,pMaxOutput;pExistingPowerCapacity,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,MinimumPower,pMinOutput,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,MaximumCharge,pMaxCharge,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,InitialStorage,pInitialStorage,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,MaximumStorage,pMaxStorage,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,MinimumStorage,pMinStorage,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,Efficiency,pRoundTripEfficiency;pChargeEfficiency;pDischargeEfficiency,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Verify round-trip versus one-way; no assumed split."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,RampUp,pRampUp,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,RampDown,pRampDown,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,UpTime,pMinUpTime,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,DownTime,pMinDownTime,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,FuelCost;LinearTerm;OMVariableCost;CO2EmissionRate,pVariableCost,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,ConstantTerm,pFixedCost,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,StartUpCost,pStartupCost,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Generation_16g.csv,ShutDownCost,pShutdownCost,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Parameter_16g.csv,ENSCost,pUnservedEnergyCost,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Parameter_16g.csv,CO2Cost,pVariableCost,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Parameter_16g.csv,TimeStep,pDuration,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Check against interval Duration; do not use for predecessor arithmetic."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Scenario_16g.csv,Scenario,sc,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Scenario_16g.csv,Probability,pScenarioProbability,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Duration_16g.csv,Period,y,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Verify accounting-year role; not every Period must be an investment stage."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Duration_16g.csv,LoadLevel,n,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Duration_16g.csv,Duration,pDuration,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_Demand_16g.csv,Demand,pDemand,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_EnergyInflows_16g.csv,StorageHydro;PumpedHydroOpen;RunOfRiver,pEnergyInflow;pWaterInflow,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Run-of-river may be available power or water, not a storage state; resolve separately."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_MaximumGeneration_16g.csv,asset columns,pMaxOutput;pAvailability,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_MinimumGeneration_16g.csv,asset columns,pMinOutput,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Present CSV has index columns only; absence of override is not a zero."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_MaximumStorage_16g.csv,asset columns,pMaxStorage,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Present CSV has index columns only; absence of override is not a zero."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_MinimumStorage_16g.csv,asset columns,pMinStorage,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied. Present CSV has index columns only; absence of override is not a zero."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_OperatingReserve_16g.csv,Up,pOperReserveUp,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
+16g raw CSV,chapters/03-unit-commitment/data/oUC_Data_OperatingReserve_16g.csv,Down,pOperReserveDw,verify_source,"Raw header only; verify source unit, meaning, missing-value policy and transformation during data audit. No conversion implied."
