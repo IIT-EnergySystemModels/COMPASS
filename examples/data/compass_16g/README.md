@@ -99,7 +99,7 @@ first-stage decisions and evaluate them against the original paths.
 
 The [variant registry](variants.json) records every distinct case ID referred
 to by the plan (15), its predecessor, selection, constraints, necessary
-extensions and readiness. **Only 16G-ED is materialized now.** It uses
+extensions and readiness. **16G-ED and 16G-UC are materialized.** It uses
 scenario WS003, original January 13 18:00+01:00 (n019) and all 18 non-storage
 assets, without thermal commitment/minimum-output constraints, ramping,
 reserves, unmet demand or network. RunOfRiver is capped by its inflow rate
@@ -125,13 +125,36 @@ These are declarative sensitivity changes, not duplicated case files. Step 7
 will validate both actual solver implementations, status handling and objective
 reconstruction. Do not mistake the exact-arithmetic benchmark for a solver run.
 
+## Materialized Chapter 3 variant: 16G-UC
+
+The independently generated [16G-UC variant](variants/16G-UC) selects the
+first 24 original hourly intervals of WS003, all 22 assets, the scenario's
+availability, demand, energy inflows and reserve requirements. The
+[author-approved assumptions](uc_assumptions.json) record initial thermal
+states, gas-only reserve eligibility, a one-hour activation time and
+per-asset terminal storage equal to initial storage. Missing nuclear ramp
+rates remain blank; the model omits those rows. Maximum-capacity event
+ramping and the spillage bound are explicitly simplified teaching rules.
+The materialized files also contain a no-reserve case (only requirements
+changed) and a clearly labeled synthetic four-hour hand calculation.
+
+Reproduce or check this derived case independently:
+
+```bash
+python examples/data/compass_16g/build_uc_case.py --write
+python examples/data/compass_16g/build_uc_case.py --check
+```
+
+The UC manifest hashes every canonical CSV, the assumptions, builder and
+derived tables. Both implementations use the same three tables and
+export model coefficients and solutions. See the [Chapter 3 review
+record](../../../metadata/chapter_03_review.md) for validation and
+limitations. The ED files and canonical input tables remain unchanged.
+
 ## Later cases
 
 Other variants are `planned_blocked` until their inputs and assumptions have
-been resolved. The proposed UC window is the first contiguous 24 original
-hours of WS003; initial thermal commitment, output, elapsed minimum on/off
-times, reserve eligibility, missing ramp limits and terminal storage policy
-must still be defined explicitly. Stochastic UC uses that same window across
+been resolved. Stochastic UC uses the same UC window across
 three original paths. Later cases reuse the same original asset/time identities.
 No candidate investment costs, annual weights, physical water-volume model,
 new network topology or additional years have been invented. Chapter 10 has
