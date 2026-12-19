@@ -1,3 +1,54 @@
 ## Description
 
-<!-- TODO: Add section content. -->
+### The operating decision
+
+Imagine that the available generators must supply a known electricity demand in the next hour. Each generator has a cost for producing one additional megawatt-hour and a limit on the power it can deliver. How much should each generator produce to meet demand at the lowest total cost? If demand increases by 1 MW, which generator supplies it?
+
+Economic dispatch (ED) determines generation output for a given set of available resources. It is a building block for short-term generation scheduling, production-cost studies and electricity market models. The aim of this first model is to understand the operating decision and its economic interpretation before adding the constraints that govern whether a plant can start, stop or change output.
+
+Ramos's electricity-markets lectures use aggregated supply and demand to introduce energy markets and the distinction between market schedules and technical adjustments [@ramos2018PowerSystems, PDF pp. 65–70]. His short-term planning lectures develop the more complete generation-cost and balance formulation, including thermal, hydro and reserve constraints [@ramos2026SDUC, PDF pp. 82–93]. We start with the continuous, single-interval special case of those models; the broader literature on electricity-market modelling discusses how market representation depends on the decision being studied [@ventosa2005Market].
+
+### Assumptions and practical applications
+
+- **One system (copperplate):** power can move freely across the system, with no transmission limits or losses.
+- **Known demand and fixed availability:** we select one scenario and one interval. Availability is an input, not a decision.
+- **Continuous generation:** each generator can produce any amount between zero and its available maximum. The marginal cost is constant across that range.
+- **Cost-based dispatch:** the model minimizes variable production cost; it assumes competitive, non-strategic behaviour when interpreting marginal cost economically. It does not model bids, strategic pricing or company profit maximization.
+- **Strict balance:** no unmet demand, imports, exports, reserves, charging or discharging decisions. If generation cannot meet demand, the problem is infeasible.
+
+In market studies, ED can approximate cost-based schedules and illustrate why the marginal generator matters for an energy price. In operational studies, it can estimate the variable costs of running a given fleet or assess how a change in renewable availability affects thermal generation. It does not reproduce the full rules of a particular electricity market. Ramos's lectures illustrate, for example, the separate market and technical-adjustment stages in the Spanish system as of the 2018 lecture [@ramos2018PowerSystems, PDF pp. 68–70].
+
+This model is especially small: for independently dispatched intervals, sorting available generation by cost is sufficient. Large, realistic production-cost and market models become harder when minimum operating levels, start-up costs, ramping, energy inventories, operating reserves, uncertainty and the electricity network couple decisions across units, hours or scenarios. Commitment introduces discrete decisions and the network adds spatial constraints; a single global merit order is no longer sufficient. Subsequent chapters add these features to the same reference case.
+
+### The COMPASS-16G reference system
+
+We use the **16G-ED** variant of the existing COMPASS `16g` data, rather than designing a different toy fleet. The case name is a label, not a count of buses. The inputs are the same CSV files for Python and Julia, located in `examples/data/compass_16g/variants/16G-ED/`. The data-audit documentation and variant manifest explain the transformations and provenance, including the conventions consulted from openSDUC [@openSDUCDocs].
+
+The selected interval is `n019` (source load level 01-13 18:00:00+01:00; source period 2027), in scenario `WS003`. Demand is 3,918.958365 MW and its duration is one hour. The 18 eligible generators have a combined available output of 5,827.878243096 MW. The four storage assets (StorageHydro, PumpedHydroOpen, PumpedHydroClosed and Battery) are excluded; their intertemporal operation will be introduced later. Run-of-river generation is capped at the available inflow expressed as electrical power under the audited conversion. Renewable profiles are upper bounds, not requirements to produce. Thermal minimum output, commitment, start-up, shutdown, no-load costs and ramps are deliberately omitted.
+
+The table below is generated from the shared generator and demand files by `examples/python/dispatch_reference.py`. It includes the independently calculated merit-order dispatch, not solver output; displayed values are rounded for readability, while the model reads the unrounded CSV values.
+
+<!-- BEGIN GENERATED ED INPUT TABLE -->
+| Asset ID | Technology | Available output (MW) | Variable cost (€/MWh) | Reference dispatch (MW) |
+|:--|:--|--:|--:|--:|
+| OtherRES | OtherRES | 93.424996 | 0.000 | 93.424996 |
+| RunOfRiver | SmallHydro | 99.116667 | 0.000 | 99.116667 |
+| SolarPV_1 | Solar | 2.099349 | 0.000 | 2.099349 |
+| SolarPV_2 | Solar | 3.498914 | 0.000 | 3.498914 |
+| WindFarm_1 | Wind | 1132.927907 | 0.000 | 1132.927907 |
+| WindFarm_2 | Wind | 1302.867093 | 0.000 | 1302.867093 |
+| Nuclear_1 | Nuclear | 250.000000 | 27.000 | 250.000000 |
+| Nuclear_2 | Nuclear | 250.000000 | 27.000 | 250.000000 |
+| OtherNonRES | OtherNonRES | 193.943318 | 50.000 | 193.943318 |
+| CCGT_6 | Gas | 300.000000 | 84.675 | 300.000000 |
+| CCGT_5 | Gas | 300.000000 | 84.900 | 291.080122 |
+| CCGT_1 | Gas | 200.000000 | 85.350 | 0.000000 |
+| CCGT_7 | Gas | 350.000000 | 85.575 | 0.000000 |
+| CCGT_3 | Gas | 250.000000 | 85.800 | 0.000000 |
+| CCGT_8 | Gas | 350.000000 | 86.025 | 0.000000 |
+| CCGT_2 | Gas | 200.000000 | 86.250 | 0.000000 |
+| CCGT_4 | Gas | 250.000000 | 86.925 | 0.000000 |
+| OCGT_1 | Gas | 300.000000 | 109.600 | 0.000000 |
+<!-- END GENERATED ED INPUT TABLE -->
+
+The total available capacity exceeds demand, but that alone does not determine production cost: the composition of the fleet and its marginal costs matter. The next section formalizes this decision as a linear program.

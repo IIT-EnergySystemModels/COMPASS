@@ -1,49 +1,117 @@
-## Dispatch Model
+## Dispatch model
 
-This example solves the economic dispatch problem with JuMP and HiGHS. The reusable implementation lives in `examples/julia/dispatch_model.jl`; this section includes that script, defines a small generator fleet, and reports the least-cost dispatch.
+This page implements the formulation of Chapter 2 with JuMP and HiGHS [@lubin2023JuMP; @huangfuHall2018HiGHS]. It is independent of the Python page and of previous notebook sessions. Both examples use the same 16G-ED data and model structure, with units MW, MWh, h and €.
+
+### Load the data
+
+Find the repository root, include the reusable implementation and load the shared case. Neither notebook hardcodes the fleet or the demand.
 
 ```{julia}
-include(joinpath(@__DIR__, "..", "..", "examples", "julia", "dispatch_model.jl"))
+function find_root(start = pwd())
+    root = start
+    while !isfile(joinpath(root, "examples", "julia", "dispatch_model.jl"))
+        parent = dirname(root)
+        parent == root && error("Could not find examples/julia/dispatch_model.jl")
+        root = parent
+    end
+    return root
+end
+include(joinpath(find_root(), "examples", "julia", "dispatch_model.jl"))
 using .DispatchModel
+
+case = load_case()
+capacity = sum(g.capacity for g in case.generators)
+println("Scenario: $(case.sc), interval: $(case.n)")
+println("Demand: $(round(case.demand; digits = 6)) MW, duration: $(case.duration) h")
+println("Available capacity: $(round(capacity; digits = 6)) MW")
 ```
 
-The generator data include a zero-marginal-cost wind unit, a low-cost solar unit, and a gas unit that covers the remaining demand.
+### Build the LP
 
-```{julia}
-generators = [
-    Generator("wind", 0.0, 35.0),
-    Generator("solar", 3.0, 25.0),
-    Generator("gas", 75.0, 60.0),
-]
+The source file `examples/julia/dispatch_model.jl` defines `build_model` separately from data loading and solving. It uses generator IDs and the interval ID as indices, rather than row positions. The central JuMP declarations are:
 
-demand = 80.0
+```julia
+@variable(model, vOutput[i in n, j in g] >= 0)
+@constraint(model, eMaxOutput[i in n, j in g],
+    vOutput[i, j] <= pMaxOutput[j])
+@constraint(model, eBalance[i in n],
+    sum(vOutput[i, j] for j in g) == pDemand[i])
+@expression(model, eTotalCost,
+    sum(pDuration[i] * pVariableCost[j] * vOutput[i, j] for i in n, j in g))
+@objective(model, Min, eTotalCost)
 ```
 
-The solver chooses generation from the cheapest available units first, while enforcing the demand balance and each unit's capacity limit.
+The local indices `i` and `j` range over the sets `n` and `g`. The parameter and constraint names match the mathematical formulation. We can inspect the model size before solving.
 
 ```{julia}
-dispatch = merit_order_dispatch(demand, generators)
-cost = total_cost(dispatch, generators)
-
-dispatch, cost
+model = build_model(case)
+println("Generation decisions: $(length(model[:vOutput]))")
+println("Balance equations: $(length(model[:eBalance]))")
+println("Available output bounds: $(length(model[:eMaxOutput]))")
 ```
 
-The solution uses all available wind and solar output, then dispatches gas for the remaining demand.
+### Solve and interpret the result
+
+The helper builds a fresh model, calls HiGHS and checks the termination and primal solution statuses before retrieving values. The objective is in euros for the duration of the interval.
 
 ```{julia}
-for (generator_name, output) in dispatch
-    println("$generator_name: $(round(output; digits = 1)) MW")
+result = solve_dispatch(case)
+@assert result.status == "optimal"
+
+println("Status: $(result.status)")
+println("Total cost: EUR $(round(result.objective_eur; digits = 6))")
+println("Total output: $(round(sum(values(result.output_mw)); digits = 6)) MW")
+for g in sort(case.generators; by = g -> (g.marginal_cost, g.name))
+    println(rpad(g.name, 16), " ", lpad(round(result.output_mw[g.name]; digits = 6), 12), " MW")
 end
-
-println("Total cost: $(round(cost; digits = 2))")
 ```
 
-If demand exceeds total available capacity, the model is infeasible and the example raises a clear error.
+A 1 MW demand increase reveals the marginal generator and cost. The cost difference is divided by the incremental energy, not just incremental power.
 
 ```{julia}
-try
-    merit_order_dispatch(200.0, generators)
-catch error
-    println(error)
+extra_case = DispatchCase(case.sc, case.n, case.demand + 1, case.duration, case.generators)
+extra = solve_dispatch(extra_case)
+@assert extra.status == "optimal"
+println("Incremental cost: EUR/MWh $(round((extra.objective_eur - result.objective_eur) / case.duration; digits = 2))")
+for g in case.generators
+    difference = extra.output_mw[g.name] - result.output_mw[g.name]
+    if abs(difference) > 1e-6
+        println("$(g.name): $(round(difference; digits = 6)) MW")
+    end
 end
 ```
+
+### Test the assumptions
+
+Hold demand and capacities fixed but halve the duration.
+
+```{julia}
+half_hour_case = DispatchCase(case.sc, case.n, case.demand, 0.5, case.generators)
+half_hour = solve_dispatch(half_hour_case)
+@assert half_hour.status == "optimal"
+println("Half-hour objective: EUR $(round(half_hour.objective_eur; digits = 6))")
+println("Maximum power difference: $(round(maximum(abs(half_hour.output_mw[g] - result.output_mw[g]) for g in keys(result.output_mw)); digits = 6)) MW")
+```
+
+Demand above the total available power violates the strict balance and cannot be supplied. The solve returns a status but no objective or output.
+
+```{julia}
+shortage_case = DispatchCase(case.sc, case.n, capacity + 1, case.duration, case.generators)
+shortage = solve_dispatch(shortage_case)
+println("Status with excess demand: $(shortage.status)")
+@assert shortage.status == "infeasible"
+@assert isnothing(shortage.objective_eur) && isempty(shortage.output_mw)
+```
+
+### Reproduce and compare
+
+Compare these results with the independent merit-order calculation in Chapter 2 and the Python example. A script also checks the zero-demand, full-capacity, tied-cost and former three-generator regression cases; it verifies optimal cost and feasibility even where a tied-cost allocation is not unique.
+
+From the repository root:
+
+```bash
+julia --project=. examples/julia/dispatch_model.jl --output /tmp/ed-julia.csv
+python examples/python/dispatch_reference.py /tmp/ed-julia.csv
+```
+
+For a direct comparison, run both language examples and give the two output files to the reference checker. The data and output identifiers, model constraints and units are the same.
