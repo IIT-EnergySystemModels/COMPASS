@@ -1,0 +1,204 @@
+{
+  "raw_rows": {
+    "Demand": 672,
+    "Duration": 672,
+    "EnergyInflows": 672,
+    "Generation": 22,
+    "MaximumGeneration": 672,
+    "MaximumStorage": 672,
+    "MinimumGeneration": 672,
+    "MinimumStorage": 672,
+    "OperatingReserve": 672,
+    "Parameter": 1,
+    "Scenario": 4
+  },
+  "raw_blank_counts": {
+    "Demand": {},
+    "Duration": {
+      "LoadLevel": 504,
+      "Duration": 504
+    },
+    "EnergyInflows": {
+      "RunOfRiver": 168
+    },
+    "Generation": {
+      "MinimumPower": 12,
+      "MaximumCharge": 19,
+      "InitialStorage": 18,
+      "MaximumStorage": 18,
+      "MinimumStorage": 22,
+      "Efficiency": 19,
+      "RampUp": 13,
+      "RampDown": 13,
+      "UpTime": 20,
+      "DownTime": 20,
+      "FuelCost": 11,
+      "LinearTerm": 11,
+      "ConstantTerm": 14,
+      "OMVariableCost": 11,
+      "StartUpCost": 13,
+      "ShutDownCost": 22,
+      "CO2EmissionRate": 12
+    },
+    "MaximumGeneration": {
+      "WindFarm_1": 168,
+      "WindFarm_2": 168,
+      "SolarPV_1": 168,
+      "SolarPV_2": 168,
+      "OtherNonRES": 168,
+      "OtherRES": 168
+    },
+    "MaximumStorage": {},
+    "MinimumGeneration": {},
+    "MinimumStorage": {},
+    "OperatingReserve": {
+      "Down": 672
+    },
+    "Parameter": {},
+    "Scenario": {}
+  },
+  "source_period": "2027",
+  "original_intervals": 168,
+  "represented_physical_hours_per_path": "168",
+  "first_load_level": "01-13 00:00:00+01:00",
+  "last_load_level": "01-19 23:00:00+01:00",
+  "duration_padding_rows_removed": 504,
+  "positive_scenarios": {
+    "WS003": "0.5",
+    "WS021": "0.3",
+    "WS029": "0.2"
+  },
+  "asset_count": 22,
+  "thermal_units": 11,
+  "storage_assets": 4,
+  "rated_capacity_MW": "14860",
+  "storage_capacity_MWh": "8550",
+  "initial_storage_MWh": "4320",
+  "positive_scenario_demand_MW": {
+    "WS003": {
+      "min": "2505.694724",
+      "max": "4412.374902"
+    },
+    "WS021": {
+      "min": "2505.694724",
+      "max": "4412.374902"
+    },
+    "WS029": {
+      "min": "2505.694724",
+      "max": "4412.374902"
+    }
+  },
+  "optional_profile_tables_without_asset_columns": [
+    "MaximumStorage",
+    "MinimumStorage",
+    "MinimumGeneration"
+  ],
+  "profile_sentinel_threshold_MW": "0.04412374902",
+  "positive_sentinel_cells_set_to_zero": 546,
+  "supplied_mean_comparison_against_expected_inputs": {
+    "demand": {
+      "pDemand": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 0,
+        "max_abs_difference": "0"
+      }
+    },
+    "reserves": {
+      "pOperReserveUp": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 0,
+        "max_abs_difference": "0"
+      },
+      "pOperReserveDw": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 0,
+        "max_abs_difference": "0"
+      }
+    },
+    "maximum_output": {
+      "WindFarm_1": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      },
+      "WindFarm_2": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      },
+      "SolarPV_1": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      },
+      "SolarPV_2": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      },
+      "OtherNonRES": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      },
+      "OtherRES": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      }
+    },
+    "storage_inflows": {
+      "StorageHydro": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 168,
+        "max_abs_difference": "109.24232145"
+      },
+      "PumpedHydroOpen": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 168,
+        "max_abs_difference": "6.8680357159"
+      },
+      "PumpedHydroClosed": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 0,
+        "max_abs_difference": "0"
+      },
+      "Battery": {
+        "supplied_blank": 0,
+        "compared": 168,
+        "nonmatching": 0,
+        "max_abs_difference": "0"
+      }
+    },
+    "run_of_river": {
+      "inflow_power_mw": {
+        "supplied_blank": 168,
+        "compared": 0,
+        "nonmatching": 0,
+        "max_abs_difference": null
+      }
+    }
+  },
+  "unresolved": [
+    "author-specific original dataset provenance and rights",
+    "initial thermal commitment/output and elapsed state",
+    "reserve eligibility",
+    "missing ramp values on nuclear units",
+    "storage terminal policy",
+    "physical water-volume conversion (if chosen)",
+    "network topology",
+    "investment costs and annual weights"
+  ]
+}

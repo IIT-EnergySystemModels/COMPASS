@@ -1,0 +1,21 @@
+{
+  "id": "16G-ED",
+  "base": "COMPASS-16G",
+  "scenario": "WS003",
+  "n": "n019",
+  "source_period": "2027",
+  "source_load_level": "01-13 18:00:00+01:00",
+  "pDuration_h": "1",
+  "asset_count": 18,
+  "excluded_storage": [
+    "StorageHydro",
+    "PumpedHydroOpen",
+    "PumpedHydroClosed",
+    "Battery"
+  ],
+  "demand_MW": "3918.958365",
+  "available_capacity_MW": "5827.878243096",
+  "hand_merit_order_cost_EUR": "73312.3682346496",
+  "hand_marginal_cost_EUR_per_MWh": "84.9",
+  "reference_note": "An independent merit-order calculation for this strict one-interval LP only; not solver verification. Step 7 tests both implementations."
+}

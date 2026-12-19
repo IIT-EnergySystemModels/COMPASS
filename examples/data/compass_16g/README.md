@@ -1,0 +1,156 @@
+# COMPASS-16G reference data (Step 6)
+
+This directory is the shared, versioned input contract for the book's Python
+and Julia examples. It is a reproducible normalization of the **existing
+COMPASS `16g` case**, not a 16-bus network and not a replacement by the
+current public openSDUC example. The 11 original files remain unchanged in
+[Chapter 3](../../../chapters/03-unit-commitment/data). No solver is required
+to reproduce the data.
+
+Current source scope: 22 assets, including 11 thermal units and four
+electrical-energy storage systems; 168 hourly intervals per scenario
+(January 13–19, original time labels with +01:00 offset); positive-probability
+scenarios WS003 (0.5), WS021 (0.3), WS029 (0.2). The source Period label is
+2027, not necessarily the Gregorian year of those load records. Rated
+generation power totals 14,860 MW and storage capacity 8,550 MWh under
+the documented source unit interpretation. No network topology, annual
+distribution, candidate investments or verified initial thermal states are
+present.
+
+See the [audit](../../../metadata/data_audit_16g.md) and
+[field mapping](../../../metadata/data_field_map_16g.csv) for source evidence,
+conversions and outstanding assumptions. This draft uses openSDUC's
+documented raw input conventions as a comparator, not as proof of the
+COMPASS case's original lineage.
+
+## Reproduce and verify
+
+From the repository root:
+
+```bash
+python examples/data/compass_16g/build_case.py --check
+python examples/data/compass_16g/test_build_case.py
+# Only when intentionally regenerating the checked-in derived tables:
+python examples/data/compass_16g/build_case.py --write
+```
+
+The scripts use Python's standard library only. The generator verifies
+all 11 source-file SHA-256 hashes and rejects changes pending a new audit.
+It never changes the original CSVs, never downloads an upstream case,
+and deterministically writes CSV/JSON using decimal arithmetic, UTF-8 and
+LF line endings. The [source manifest](source_manifest.json) pins original
+Git blobs, SHA-256 values and the public comparator commit. The generated
+[data manifest](data_manifest.json) records schema/build/variant hashes and
+each derived file hash. To modify source data intentionally, review the
+audit, change the case version and source manifest together, then regenerate
+and run tests. Do not edit a generated CSV by hand.
+
+## Tables and schemas
+
+The detailed machine-readable contract is [schema.json](schema.json).
+All keys are stable; use explicit joins, not row position. An empty CSV
+field signifies missing/not applicable, not 0. Field-specific defaults and
+derived quantities are documented in the audit; preserve raw inputs and do
+not blanket-fill missing values.
+
+| Canonical file | Primary key / dimensions | Contents |
+|---|---|---|
+| [assets.csv](canonical/assets.csv) | g | 22 original asset IDs, technology and flags; rated power, thermal and storage parameters, marginal cost including CO₂, event and raw cost components |
+| [intervals.csv](canonical/intervals.csv) | n | Stable n001–n168, original Period and LoadLevel string, physical duration (h) |
+| [scenarios.csv](canonical/scenarios.csv) | sc | Three stochastic paths, incomplete supplied mean and separately derived expected inputs |
+| [system.csv](canonical/system.csv) | singleton | Unserved-energy penalty, CO₂ price and original time step |
+| [demand.csv](canonical/demand.csv) | sc,n | pDemand (MW) |
+| [reserves.csv](canonical/reserves.csv) | sc,n | pOperReserveUp and pOperReserveDw (MW) |
+| [maximum_output.csv](canonical/maximum_output.csv) | sc,n; asset-specific columns | Six profiled assets' available pMaxOutput (MW); not all assets have a profile |
+| [storage_inflows.csv](canonical/storage_inflows.csv) | sc,n; storage asset columns | Interval pEnergyInflow (MWh), integrated once from source MW |
+| [run_of_river.csv](canonical/run_of_river.csv) | sc,n | Original RunOfRiver inflow rate (MW), separate from stored energy |
+
+Each scenario/time table contains 840 rows: 4 × 168 original key pairs,
+plus 168 derived deterministic expected-input rows. The source has 672
+original pairs. The supplied mean is incomplete and is retained as a
+diagnostic only. Do not substitute a rated-capacity fallback for its
+missing required profiles or impute missing runoff.
+
+For the wide maximum-output and storage-inflow tables, each asset column
+is a stable ID, all cells share the parameter and unit in the schema.
+Map cell values into `pMaxOutput[sc,n,g]` or `pEnergyInflow[sc,n,e]`
+in **both** model languages. Assets without an output-profile column
+may use their rated power when the formulation permits. Run-of-river
+availability must also use the separately documented inflow rate in ED.
+Storage energy/capability constraints must additionally bound discharge;
+rated power alone does not imply available energy. No thermal or reserve
+eligibility state is inferred from a zero cost.
+
+### Scenario comparison
+
+The original zero-probability `mean` has complete demand, but lacks all six
+available-generation profiles and RunOfRiver inflows. The StorageHydro and
+PumpedHydroOpen inflows are not the weighted means. A separate deterministic
+`expected_inputs` case is derived by weighting each complete canonical
+profile by 0.5/0.3/0.2. It has probability 0 in the scenario register to
+prevent accidental use in the stochastic distribution; when deliberately
+used as a deterministic model, do **not** multiply cost by zero. Same for
+a deterministic selection of an original positive-probability scenario:
+it is conditional, not probability-weighted. Do not interpret expected
+inputs as a feasible stochastic policy; Chapter 4 must fix the appropriate
+first-stage decisions and evaluate them against the original paths.
+
+## Materialized pilot variant: 16G-ED
+
+The [variant registry](variants.json) records every distinct case ID referred
+to by the plan (15), its predecessor, selection, constraints, necessary
+extensions and readiness. **Only 16G-ED is materialized now.** It uses
+scenario WS003, original January 13 18:00+01:00 (n019) and all 18 non-storage
+assets, without thermal commitment/minimum-output constraints, ramping,
+reserves, unmet demand or network. RunOfRiver is capped by its inflow rate
+and rated power; output of the six profiled assets respects the canonical
+available cap; other available limits use nameplate power. This interval
+has a mix of wind, solar, run-of-river, nuclear, other generation and gas,
+including a partially dispatched gas unit in the simple merit order.
+Excluding all four storage assets avoids implicitly assuming energy is
+available at no intertemporal cost. Chapter 3 adds storage and state.
+
+Both languages must read the same files:
+
+- [generators.csv](variants/16G-ED/generators.csv): g, technology, pMaxOutput
+  (MW), pVariableCost (EUR/MWh).
+- [demand.csv](variants/16G-ED/demand.csv): sc, n, pDemand (MW), pDuration (h).
+- [manifest.json](variants/16G-ED/manifest.json): original selection and
+  independent capacity/cost arithmetic as a reference for Step 7, not
+  solver results.
+
+The base interval is one hour. The half-hour exercise changes only pDuration;
+the infeasible-demand exercise sets demand to summed available capacity + 1 MW.
+These are declarative sensitivity changes, not duplicated case files. Step 7
+will validate both actual solver implementations, status handling and objective
+reconstruction. Do not mistake the exact-arithmetic benchmark for a solver run.
+
+## Later cases
+
+Other variants are `planned_blocked` until their inputs and assumptions have
+been resolved. The proposed UC window is the first contiguous 24 original
+hours of WS003; initial thermal commitment, output, elapsed minimum on/off
+times, reserve eligibility, missing ramp limits and terminal storage policy
+must still be defined explicitly. Stochastic UC uses that same window across
+three original paths. Later cases reuse the same original asset/time identities.
+No candidate investment costs, annual weights, physical water-volume model,
+new network topology or additional years have been invented. Chapter 10 has
+three reserved variants with no method selected; complete Chapter 11 first
+and obtain the authors' supplementary research.
+
+### Readiness and provenance
+
+The raw inputs already reside in COMPASS, which has a root Apache-2.0 license.
+Current openSDUC files are differently keyed and populated and none of the
+11 matching filenames is byte-identical. The upstream repository has an
+AGPL-3.0 root license. No upstream source code or upstream dataset is
+redistributed or imported by this builder. The original history and any
+data-specific attribution/reuse terms of the COMPASS inputs remain an
+author review item before claims about external reuse rights. Diego confirmed the authoritative case, documented field-specific defaults,
+ED storage exclusion/RunOfRiver cap, and separate derived expected-input
+case on 19 December 2026. Specific defaults and the original operating-hour
+selection remain documented implementation choices for review; see the audit.
+
+The schema and file equality checks do not establish UC feasibility,
+investment adequacy, exact upstream replication or Julia/Pyomo numerical
+parity. These are separate chapter and implementation gates.
