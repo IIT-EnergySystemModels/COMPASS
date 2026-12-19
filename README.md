@@ -9,8 +9,7 @@ You can read the book and follow the examples online at [COMPASS](https://iit-en
 The source code is available in this repository, and you can run the examples locally or in Binder.
 
 [![Static Badge](https://img.shields.io/badge/Book-stable-blue?style=flat&logo=quarto&logoSize=auto)](https://iit-energysystemmodels.github.io/COMPASS/)
-[![Render Quarto book](https://github.com/IIT-EnergySystemModels/COMPASS/actions/workflows/render-book.yml/badge.svg)](https://github.com/IIT-EnergySystemModels/COMPASS/actions/workflows/render-book.yml)
-[![Test examples](https://github.com/IIT-EnergySystemModels/COMPASS/actions/workflows/test-examples.yml/badge.svg)](https://github.com/IIT-EnergySystemModels/COMPASS/actions/workflows/test-examples.yml)
+[![Validate and render Quarto book](https://github.com/IIT-EnergySystemModels/COMPASS/actions/workflows/render-book.yml/badge.svg)](https://github.com/IIT-EnergySystemModels/COMPASS/actions/workflows/render-book.yml)
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/IIT-EnergySystemModels/COMPASS/HEAD)
 
 ## Repository layout
@@ -51,7 +50,7 @@ Chapters are organised as folders. Each chapter folder has an `index.qmd` file t
 Install Quarto and uv, then install the Python and Julia environments:
 
 ```bash
-uv sync
+uv sync --locked
 uv run python -m ipykernel install --user --name compass-python --display-name "Python (COMPASS uv)"
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. -e 'using IJulia; IJulia.installkernel("julia", "--project=@.")'
@@ -60,7 +59,7 @@ julia --project=. -e 'using IJulia; IJulia.installkernel("julia", "--project=@."
 Render the HTML book:
 
 ```bash
-uv run quarto render --to html
+uv run --locked quarto render --to html --execute --no-cache --execute-daemon-restart
 ```
 
 Run the example checks:
@@ -72,6 +71,11 @@ julia --project=. examples/julia/dispatch_model.jl
 
 ## Publishing and execution
 
-GitHub Actions renders the Quarto book on pull requests and deploys the HTML output to GitHub Pages on pushes to `main`. A second workflow runs the Python and Julia example scripts so rendered material is backed by executable examples.
+GitHub Actions runs the reusable Python–Julia validation workflow and the clean Quarto rendering workflow in the same run. GitHub Pages deploys only from a push to `main` after both succeed. The clean render tests a temporary change to the shared ED demand and restores the input before producing publishable HTML.
 
-Binder uses `environment.yml` and `Project.toml` to provide Python and Julia kernels side by side for readers. The Python project dependencies are managed with `uv` through `pyproject.toml` and `uv.lock`.
+Binder builds its bootstrap environment from `environment.yml`. The `postBuild` script installs the locked Python and Julia environments, registers both kernels and generates unexecuted notebooks from the Quarto examples. After build, open either notebook in JupyterLab and run it independently:
+
+- [Economic Dispatch in Python (Binder)](https://mybinder.org/v2/gh/IIT-EnergySystemModels/COMPASS/HEAD?urlpath=lab/tree/examples/notebooks/16G-ED-python.ipynb)
+- [Economic Dispatch in Julia (Binder)](https://mybinder.org/v2/gh/IIT-EnergySystemModels/COMPASS/HEAD?urlpath=lab/tree/examples/notebooks/16G-ED-julia.ipynb)
+
+A first public Binder launch may take several minutes or be unavailable due to shared service limits. The separate Binder-compatible image test uses repo2docker to check fresh Python and Julia containers. For the workflow, acceptance targets, timing method and reproducibility limitations, see [Step 9: online execution and publication](metadata/render_reproducibility.md).

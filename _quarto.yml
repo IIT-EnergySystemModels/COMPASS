@@ -1,6 +1,7 @@
 project:
   type: book
   output-dir: _site
+  execute-dir: project
 
 book:
   title: "The Energy Modeller’s Compass"
@@ -45,6 +46,5 @@ execute:
   echo: true
   warning: false
   message: false
-  freeze: auto
-  cache: true
-  execute-dir: project
+  freeze: false
+  cache: false

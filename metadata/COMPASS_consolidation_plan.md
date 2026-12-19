@@ -190,6 +190,8 @@ The canonical normalized data retain 22 assets and 168 original hourly keys. The
 5. Check that Python and Julia execute under their intended kernels, paths resolve from a clean checkout, bibliography and equation links resolve, and no unfinished placeholders remain in completed chapters. Confirm both example pages are navigable from the chapter. Test an independent Binder session for each language and a full HTML render in GitHub Actions.
 6. Require both the comparison and render checks to succeed before publication. Keep the current GitHub Pages destination. If the checks remain in separate workflows, ensure a successful render alone cannot publish failed examples.
 
+**Step 9 delivery.** See [online execution and publication](render_reproducibility.md) for the locked runtime policy, common acceptance-case CSVs, warmed-case timing reports, clean HTML input-change regression, independent notebook kernels, Binder build configuration and the same-commit publication gate. Only a successful comparison and restored clean render can deploy on main. Hosted Binder availability is separate from CI evidence.
+
 ## 10. Sequence the work as reviewable pull requests
 
 The order below is the implementation sequence. Readers retain the current chapter order. Keep each chapter’s prose, formulas, sources, data, both implementations and tests together for review.

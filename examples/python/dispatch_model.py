@@ -13,6 +13,9 @@ from pyomo.contrib.appsi.base import TerminationCondition
 from pyomo.contrib.appsi.solvers import Highs
 
 DATA = Path(__file__).resolve().parents[1] / "data/compass_16g/variants/16G-ED"
+ACCEPTANCE = DATA.parents[1] / "acceptance"
+HIGHS_OPTIONS = {"threads": 1, "random_seed": 0, "time_limit": 30.0,
+                 "simplex_iteration_limit": 100_000}
 
 
 @dataclass(frozen=True)
@@ -113,6 +116,8 @@ def solve_model(case: DispatchCase, model: pyo.ConcreteModel, solver_factory=Hig
     """Solve the supplied built model; the validation adapter snapshots this same instance."""
     solver = solver_factory()
     solver.config.load_solution = False
+    if isinstance(solver, Highs):
+        solver.highs_options.update(HIGHS_OPTIONS)
     result = solver.solve(model)
     if result.termination_condition == TerminationCondition.infeasible:
         return DispatchResult("infeasible", None, {})
@@ -141,19 +146,40 @@ def total_cost(dispatch: Iterable[tuple[str, float]], generators: Iterable[Gener
 
 
 def suite(case: DispatchCase) -> dict[str, DispatchCase]:
-    """Reference case, controlled sensitivities and labelled regression cases."""
-    capacity = sum(g.capacity for g in case.generators)
-    return {
-        "base": case, "half_hour": replace(case, duration=0.5),
-        "plus_1_MW": replace(case, demand=case.demand + 1),
-        "above_capacity": replace(case, demand=capacity + 1),
-        "zero_demand": replace(case, demand=0),
-        "full_capacity": replace(case, demand=capacity),
-        "tied_cost": DispatchCase("test", "n001", 12, 1,
-                                  (Generator("A", 5, 10), Generator("B", 5, 10))),
-        "legacy_regression": DispatchCase("test", "n001", 80, 1, (
-            Generator("wind", 0, 35), Generator("solar", 3, 25), Generator("gas", 75, 60))),
-    }
+    """Read the shared acceptance cases, including explicitly labelled synthetic fixtures."""
+    cases = read_rows(ACCEPTANCE / "ed_cases.csv",
+                      ["case_id", "source", "demand_mode", "demand_value_mw", "duration_h"])
+    fixtures = read_rows(ACCEPTANCE / "ed_regression_generators.csv",
+                         ["case_id", "g", "pMaxOutput", "pVariableCost"])
+    output = {}
+    synthetic = set()
+    for row in cases:
+        label = row["case_id"]
+        if label in output:
+            raise ValueError(f"duplicate case ID {label}")
+        value = float(row["demand_value_mw"])
+        duration = case.duration if row["duration_h"] == "base" else float(row["duration_h"])
+        if row["source"] == "16G-ED":
+            mode = row["demand_mode"]
+            if mode == "base_plus":
+                demand = case.demand + value
+            elif mode == "capacity_plus":
+                demand = sum(g.capacity for g in case.generators) + value
+            elif mode == "absolute":
+                demand = value
+            else:
+                raise ValueError(f"{label}: invalid demand mode {mode}")
+            output[label] = replace(case, demand=demand, duration=duration)
+        elif row["source"] == "synthetic" and row["demand_mode"] == "absolute":
+            synthetic.add(label)
+            assets = tuple(Generator(a["g"], float(a["pVariableCost"]), float(a["pMaxOutput"]))
+                           for a in fixtures if a["case_id"] == label)
+            output[label] = DispatchCase("test", "n001", value, duration, assets)
+        else:
+            raise ValueError(f"{label}: invalid source or demand mode")
+    if synthetic != {row["case_id"] for row in fixtures}:
+        raise ValueError("synthetic case coverage mismatch")
+    return output
 
 
 def run_suite(output: Path) -> None:

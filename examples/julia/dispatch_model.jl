@@ -8,6 +8,9 @@ export Generator, DispatchCase, DispatchResult, load_case, build_model, solve_di
     merit_order_dispatch, total_cost
 
 const DATA = joinpath(@__DIR__, "..", "data", "compass_16g", "variants", "16G-ED")
+const ACCEPTANCE = joinpath(dirname(dirname(DATA)), "acceptance")
+const DEFAULT_OPTIMIZER = optimizer_with_attributes(HiGHS.Optimizer,
+    "threads" => 1, "random_seed" => 0, "time_limit" => 30.0, "simplex_iteration_limit" => 100_000)
 
 """Generator with a constant marginal cost (EUR/MWh) and available capacity (MW)."""
 struct Generator
@@ -70,7 +73,7 @@ function load_case(directory::AbstractString = DATA)
 end
 
 """Construct the LP using the common COMPASS notation and an injectable optimizer."""
-function build_model(case::DispatchCase; optimizer = HiGHS.Optimizer)
+function build_model(case::DispatchCase; optimizer = DEFAULT_OPTIMIZER)
     n = [case.n]
     g = [asset.name for asset in case.generators]
     pDemand = Dict(case.n => case.demand)
@@ -90,7 +93,7 @@ function build_model(case::DispatchCase; optimizer = HiGHS.Optimizer)
 end
 
 """Solve a fresh model; never read a solution when the solver reports infeasibility."""
-function solve_dispatch(case::DispatchCase; optimizer = HiGHS.Optimizer)
+function solve_dispatch(case::DispatchCase; optimizer = DEFAULT_OPTIMIZER)
     model = build_model(case; optimizer)
     return solve_model(case, model)
 end
@@ -102,7 +105,7 @@ function solve_model(case::DispatchCase, model::JuMP.Model)
     if status == JuMP.MOI.INFEASIBLE
         return DispatchResult("infeasible", nothing, Dict{String,Float64}())
     end
-    if status != JuMP.MOI.OPTIMAL || primal_status(model) != JuMP.MOI.FEASIBLE_POINT
+    if status != JuMP.MOI.OPTIMAL || primal_status(model) != JuMP.MOI.FEASIBLE_POINT || !has_values(model)
         error("Unexpected termination: $status, primal status: $(primal_status(model))")
     end
     vOutput = model[:vOutput]
@@ -130,18 +133,41 @@ function variant(case; demand = case.demand, duration = case.duration)
 end
 
 function suite(case)
-    capacity = sum(g.capacity for g in case.generators)
-    return [
-        "base" => case,
-        "half_hour" => variant(case; duration = 0.5),
-        "plus_1_MW" => variant(case; demand = case.demand + 1),
-        "above_capacity" => variant(case; demand = capacity + 1),
-        "zero_demand" => variant(case; demand = 0),
-        "full_capacity" => variant(case; demand = capacity),
-        "tied_cost" => DispatchCase("test", "n001", 12, 1, [Generator("A", 5, 10), Generator("B", 5, 10)]),
-        "legacy_regression" => DispatchCase("test", "n001", 80, 1, [
-            Generator("wind", 0, 35), Generator("solar", 3, 25), Generator("gas", 75, 60)]),
-    ]
+    selections = read_rows(joinpath(ACCEPTANCE, "ed_cases.csv"),
+        ["case_id", "source", "demand_mode", "demand_value_mw", "duration_h"])
+    fixtures = read_rows(joinpath(ACCEPTANCE, "ed_regression_generators.csv"),
+        ["case_id", "g", "pMaxOutput", "pVariableCost"])
+    output = Pair{String,DispatchCase}[]
+    seen = Set{String}()
+    synthetic = Set{String}()
+    for row in selections
+        label, source, mode, value_text, duration_text = row
+        label in seen && error("Duplicate case ID $label")
+        push!(seen, label)
+        value = parse(Float64, value_text)
+        duration = duration_text == "base" ? case.duration : parse(Float64, duration_text)
+        if source == "16G-ED"
+            demand = if mode == "base_plus"
+                case.demand + value
+            elseif mode == "capacity_plus"
+                sum(g.capacity for g in case.generators) + value
+            elseif mode == "absolute"
+                value
+            else
+                error("$label: invalid demand mode $mode")
+            end
+            push!(output, String(label) => variant(case; demand, duration))
+        elseif source == "synthetic" && mode == "absolute"
+            push!(synthetic, label)
+            assets = [Generator(a[2], parse(Float64, a[4]), parse(Float64, a[3]))
+                      for a in fixtures if a[1] == label]
+            push!(output, String(label) => DispatchCase("test", "n001", value, duration, assets))
+        else
+            error("$label: invalid source or demand mode")
+        end
+    end
+    synthetic == Set(a[1] for a in fixtures) || error("Synthetic case coverage mismatch")
+    return output
 end
 
 function run_suite(output)

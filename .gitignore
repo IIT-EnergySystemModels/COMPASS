@@ -240,3 +240,10 @@ _freeze/
 
 /.quarto/
 **/*.quarto_ipynb
+
+# Generated teaching notebook and validation artifacts
+/examples/notebooks/
+/ed-python/
+/ed-julia/
+/ed-reference/
+/render-evidence.json

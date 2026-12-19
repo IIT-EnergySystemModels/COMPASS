@@ -1,0 +1,6 @@
+case_id,g,pMaxOutput,pVariableCost
+tied_cost,A,10,5
+tied_cost,B,10,5
+legacy_regression,wind,35,0
+legacy_regression,solar,25,3
+legacy_regression,gas,60,75
