@@ -3,9 +3,9 @@ name: Binder-compatible environment smoke test
 on:
   pull_request:
     paths:
-      - environment.yml
-      - postBuild
-      - start
+      - binder/**
+      - examples/**
+      - chapters/**/*.qmd
       - uv.lock
       - pyproject.toml
       - Project.toml

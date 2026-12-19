@@ -34,7 +34,10 @@ The source code is available in this repository, and you can run the examples lo
 │  ├─ data/
 │  ├─ python/
 │  └─ julia/
-├─ environment.yml
+├─ binder/
+│  ├─ environment.yml
+│  ├─ postBuild
+│  └─ start
 ├─ pyproject.toml
 ├─ uv.lock
 ├─ Project.toml
@@ -73,7 +76,7 @@ julia --project=. examples/julia/dispatch_model.jl
 
 GitHub Actions runs the reusable Python–Julia validation workflow and the clean Quarto rendering workflow in the same run. GitHub Pages deploys only from a push to `main` after both succeed. The clean render tests a temporary change to the shared ED demand and restores the input before producing publishable HTML.
 
-Binder builds its bootstrap environment from `environment.yml`. The `postBuild` script installs the locked Python and Julia environments, registers both kernels and generates unexecuted notebooks from the Quarto examples. After build, open either notebook in JupyterLab and run it independently:
+Binder builds its bootstrap environment from `binder/environment.yml`. The `binder/postBuild` script installs the locked Python and Julia environments, registers both kernels and generates unexecuted notebooks from the Quarto examples. After build, open either notebook in JupyterLab and run it independently:
 
 - [Economic Dispatch in Python (Binder)](https://mybinder.org/v2/gh/IIT-EnergySystemModels/COMPASS/HEAD?urlpath=lab/tree/examples/notebooks/16G-ED-python.ipynb)
 - [Economic Dispatch in Julia (Binder)](https://mybinder.org/v2/gh/IIT-EnergySystemModels/COMPASS/HEAD?urlpath=lab/tree/examples/notebooks/16G-ED-julia.ipynb)

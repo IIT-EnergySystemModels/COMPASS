@@ -99,11 +99,13 @@ repository rules or protections were changed.
 ## Binder and local execution
 
 The old environment installed the Python package named `julia`, which
-does not install a Julia runtime. `environment.yml` now specifies only
-the Binder bootstrap. `postBuild` installs the Python lock, registers
+does not install a Julia runtime. `binder/environment.yml` specifies only the Binder bootstrap. Keeping all
+Binder configuration in `binder/` prevents repo2docker from selecting the
+root Julia/Python project files as its own buildpack configuration.
+`binder/postBuild` installs the Python lock, registers
 `compass-python`, downloads the pinned Julia release and validates its
 official SHA-256 checksum, instantiates the Julia manifest, registers
-`julia-1.12` and generates two unexecuted notebooks. `start` ensures
+`julia-1.12` and generates two unexecuted notebooks. `binder/start` ensures
 the Julia binary is on the session PATH. The notebooks are generated
 from the actual QMD code cells; no duplicate teaching code is maintained.
 The CI render job executes them in fresh kernels from the notebook
