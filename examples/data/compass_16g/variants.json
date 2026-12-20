@@ -255,13 +255,14 @@
       "materialized_path": "variants/16G-GEP"
     },
     {
-      "id": "16G-NET", "chapter": "08", "status": "planned_blocked", "predecessor": "16G-ED",
-      "purpose": "Compare copperplate, transport and DC network models under matching data.",
-      "selection": {"base": "same validated aggregate reference inputs", "topology": null},
-      "probability_treatment": "same matched scenario/time selection",
+      "id": "16G-NET", "chapter": "08", "status": "materialized", "predecessor": "16G-ED",
+      "purpose": "Compare copperplate, transport, DC angle and PTDF network models under matching data.",
+      "selection": {"base": "unchanged ED WS003 n019", "topology": "synthetic three-bus connected triangle"},
+      "probability_treatment": "one deterministic operating hour",
       "active_constraints": ["nodal power balance", "line limits", "DC relation when selected"],
-      "extensions": ["bus and line topology", "asset and demand mapping", "reactances", "reference angles"],
-      "blocker": "Network size and topology intentionally chosen during Chapter 8; reconcile nodal totals."
+      "extensions": ["bus and line topology", "asset and demand mapping", "reactances", "reference angles", "PTDF and LODF", "AB rating sensitivity", "preventive line-outage constraints"],
+      "assumptions_path": "network_assumptions.json",
+      "materialized_path": "variants/16G-NET"
     },
     {
       "id": "16G-TEP", "chapter": "09", "status": "planned_blocked", "predecessor": "16G-NET;16G-GEP",

@@ -179,3 +179,22 @@ and all binary trial vectors. This supplements (rather than claims
 conformance to) the generic nine-table affine export for direct models.
 Compare certified objectives, not LP dual tie-breaking, iteration counts
 or a finite-budget LR incumbent.
+
+## 16G-NET
+
+`network_reference.py` enumerates the feasible net-injection polygon's
+vertices and merit-order breakpoints for the three-bus equal-reactance
+case. It independently checks all seven objectives, generator/line limits,
+balance, angle-flow equations, prices via one-sided finite differences,
+load-generation settlement surplus and flows using direct radial outage
+balances. Factor arrays are checked using hand-derived transfer relations.
+The fixture records the baseline scenario; the live checker recomputes
+the reference from the current inputs. The reference is deliberately
+specialized to the 16G-NET triangle, not a generic OPF solver.
+
+```bash
+python examples/data/compass_16g/build_net_case.py --check
+uv run --locked python examples/python/network_dispatch.py net-python
+julia --project=. examples/julia/network_dispatch.jl net-julia
+python examples/validation/network_reference.py net-python net-julia
+```

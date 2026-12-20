@@ -381,9 +381,9 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 08,n,set,n,-,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,g,set,g,-,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,gr,subset,gr,g,1,reused,core,Add b to nodal demand/balance; l for line flow
-08,b,set,b,-,1,new,proposed,Add b to nodal demand/balance; l for line flow
-08,l,set,l,-,1,new,proposed,Add b to nodal demand/balance; l for line flow
-08,br,subset,br,b,1,new,proposed,Add b to nodal demand/balance; l for line flow
+08,b,set,b,-,1,new,core,Add b to nodal demand/balance; l for line flow
+08,l,set,l,-,1,new,core,Add b to nodal demand/balance; l for line flow
+08,br,subset,br,b,1,new,core,Add b to nodal demand/balance; l for line flow
 08,pDemand,parameter,D,n,MW,reused,core,Add b to nodal demand/balance; l for line flow
 08,pDuration,parameter,DUR,n,h,reused,core,Add b to nodal demand/balance; l for line flow
 08,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add b to nodal demand/balance; l for line flow
@@ -391,32 +391,39 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 08,pUnservedEnergyCost,parameter,CENS,-,EUR/MWh,reused,core,Add b to nodal demand/balance; l for line flow
 08,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add b to nodal demand/balance; l for line flow
 08,pAvailability,parameter,AV,n;g,1,reused,core,Add b to nodal demand/balance; l for line flow
-08,pAssetBus,parameter,GB,g,1,new,proposed,Add b to nodal demand/balance; l for line flow
-08,pFromBus,parameter,FB,l,1,new,proposed,Add b to nodal demand/balance; l for line flow
-08,pToBus,parameter,TB,l,1,new,proposed,Add b to nodal demand/balance; l for line flow
-08,pLineCapacity,parameter,F^{max},l,MW,new,proposed,Add b to nodal demand/balance; l for line flow
-08,pReactance,parameter,X,l,p.u.,new,proposed,Add b to nodal demand/balance; l for line flow
-08,pBasePower,parameter,SBASE,-,MVA,new,proposed,Add b to nodal demand/balance; l for line flow
+08,pAssetBus,parameter,GB,g,1,new,core,Add b to nodal demand/balance; l for line flow
+08,pFromBus,parameter,FB,l,1,new,core,Add b to nodal demand/balance; l for line flow
+08,pToBus,parameter,TB,l,1,new,core,Add b to nodal demand/balance; l for line flow
+08,pLineCapacity,parameter,F^{max},l,MW,new,core,Add b to nodal demand/balance; l for line flow
+08,pReactance,parameter,X,l,p.u.,new,core,Add b to nodal demand/balance; l for line flow
+08,pBasePower,parameter,SBASE,-,MVA,new,core,Add b to nodal demand/balance; l for line flow
 08,vOutput,variable,gp,n;g,MW,reused,core,Add b to nodal demand/balance; l for line flow
 08,vUnservedPower,variable,ens,n,MW,reused,core,Add b to nodal demand/balance; l for line flow
-08,vLineFlow,variable,f,n;l,MW,new,proposed,Add b to nodal demand/balance; l for line flow
-08,vVoltageAngle,variable,theta,n;b,rad,new,proposed,Add b to nodal demand/balance; l for line flow
+08,vLineFlow,variable,f,n;l,MW,new,core,Add b to nodal demand/balance; l for line flow
+08,vVoltageAngle,variable,theta,n;b,rad,new,core,Add b to nodal demand/balance; l for line flow
 08,eTotalCost,objective,min C,-,EUR,reused,core,Add b to nodal demand/balance; l for line flow
 08,eBalance,constraint,balance,n,MW,reused,core,Add b to nodal demand/balance; l for line flow
 08,eMaxOutput,constraint,output max,n;g,MW,reused,core,Add b to nodal demand/balance; l for line flow
-08,eLineLimit,constraint,line limit,n;l,MW,new,proposed,Add b to nodal demand/balance; l for line flow
-08,eDCFlow,constraint,DC flow,n;l,MW,new,proposed,Add b to nodal demand/balance; l for line flow
-08,eReferenceAngle,constraint,reference angle,n;br,rad,new,proposed,Add b to nodal demand/balance; l for line flow
+08,eLineLimit,constraint,line limit,n;l,MW,new,core,Add b to nodal demand/balance; l for line flow
+08,eDCFlow,constraint,DC flow,n;l,MW,new,core,Add b to nodal demand/balance; l for line flow
+08,eReferenceAngle,constraint,reference angle,n;br,rad,new,core,Add b to nodal demand/balance; l for line flow
+08,lo,subset,lo,l,1,new,core,Add b to nodal demand/balance; l for line flow
+08,pDemandShare,parameter,share,b,1,new,core,Add b to nodal demand/balance; l for line flow
+08,pISF,parameter,H,l;b,1,new,core,Add b to nodal demand/balance; l for line flow
+08,pLODF,parameter,L,l;lo,1,new,core,Add b to nodal demand/balance; l for line flow
+08,eSystemBalance,constraint,system balance,n,MW,new,core,Add b to nodal demand/balance; l for line flow
+08,ePTDFFlow,constraint,PTDF flow,n;l,MW,new,core,Add b to nodal demand/balance; l for line flow
+08,ePostOutageLimit,constraint,post-outage limit,n;l;lo,MW,new,core,Add b to nodal demand/balance; l for line flow
 09,n,set,n,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,g,set,g,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,gr,subset,gr,g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,sc,set,sc,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,ge,subset,ge,g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,b,set,b,-,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,l,set,l,-,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,b,set,b,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,l,set,l,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,le,subset,le,l,1,new,proposed,Add candidate circuits ln; weighted states and optional sc
 09,ln,subset,ln,l,1,new,proposed,Add candidate circuits ln; weighted states and optional sc
-09,br,subset,br,b,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,br,subset,br,b,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pDemand,parameter,D,n,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pDuration,parameter,DUR,n,h,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
@@ -426,25 +433,25 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 09,pTimeWeight,parameter,WT,n,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pAvailability,parameter,AV,n;g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,pAssetBus,parameter,GB,g,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,pFromBus,parameter,FB,l,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,pToBus,parameter,TB,l,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,pLineCapacity,parameter,F^{max},l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,pReactance,parameter,X,l,p.u.,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,pBasePower,parameter,SBASE,-,MVA,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,pAssetBus,parameter,GB,g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,pFromBus,parameter,FB,l,1,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,pToBus,parameter,TB,l,1,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,pLineCapacity,parameter,F^{max},l,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,pReactance,parameter,X,l,p.u.,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,pBasePower,parameter,SBASE,-,MVA,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pLineInvestmentCost,parameter,LIC,ln,EUR/circuit/year,new,proposed,Add candidate circuits ln; weighted states and optional sc
 09,pBigMFlow,parameter,MF,ln,MW,new,proposed,Add candidate circuits ln; weighted states and optional sc
 09,vOutput,variable,gp,n;g,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,vUnservedPower,variable,ens,n,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,vLineFlow,variable,f,n;l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,vVoltageAngle,variable,theta,n;b,rad,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,vLineFlow,variable,f,n;l,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,vVoltageAngle,variable,theta,n;b,rad,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,vBuildLine,variable,z^{line},ln,1,new,proposed,Add candidate circuits ln; weighted states and optional sc
 09,eTotalCost,objective,min C,-,EUR,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,eBalance,constraint,balance,n,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,eMaxOutput,constraint,output max,n;g,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,eLineLimit,constraint,line limit,n;l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,eDCFlow,constraint,DC flow,n;l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,eReferenceAngle,constraint,reference angle,n;br,rad,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,eLineLimit,constraint,line limit,n;l,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,eDCFlow,constraint,DC flow,n;l,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
+09,eReferenceAngle,constraint,reference angle,n;br,rad,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,eCandidateDCFlow,constraint,candidate DC flow,n;ln,MW,new,proposed,Add candidate circuits ln; weighted states and optional sc
 09,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 11,n,set,n,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -458,11 +465,11 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,y,set,y,-,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,ge,subset,ge,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,gn,subset,gn,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,b,set,b,-,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,l,set,l,-,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,b,set,b,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,l,set,l,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,le,subset,le,l,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,ln,subset,ln,l,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,br,subset,br,b,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,br,subset,br,b,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,w,set,w,-,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pDemand,parameter,D,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pDuration,parameter,DUR,n,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -499,12 +506,12 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,pAvailability,parameter,AV,n;g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pAnnualFixedCost,parameter,AFC,g,EUR/MW/year,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pAssetBus,parameter,GB,g,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pFromBus,parameter,FB,l,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pToBus,parameter,TB,l,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pLineCapacity,parameter,F^{max},l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pReactance,parameter,X,l,p.u.,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pBasePower,parameter,SBASE,-,MVA,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pAssetBus,parameter,GB,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pFromBus,parameter,FB,l,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pToBus,parameter,TB,l,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pLineCapacity,parameter,F^{max},l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pReactance,parameter,X,l,p.u.,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pBasePower,parameter,SBASE,-,MVA,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pLineInvestmentCost,parameter,LIC,ln,EUR/circuit/year,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pBigMFlow,parameter,MF,ln,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pDiscountFactor,parameter,DF,y,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -525,8 +532,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,vNewCapacity,variable,cap^{new},gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vInstalledCapacity,variable,cap,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vRetiredCapacity,variable,cap^{ret},g,MW,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vLineFlow,variable,f,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vVoltageAngle,variable,theta,n;b,rad,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vLineFlow,variable,f,n;l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vVoltageAngle,variable,theta,n;b,rad,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vBuildLine,variable,z^{line},ln,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vLineInService,variable,z^{on},ln,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eTotalCost,objective,min C,-,EUR,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -546,9 +553,9 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,eMinDownTime,constraint,min down,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eLineLimit,constraint,line limit,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eDCFlow,constraint,DC flow,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eReferenceAngle,constraint,reference angle,n;br,rad,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eLineLimit,constraint,line limit,n;l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eDCFlow,constraint,DC flow,n;l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eReferenceAngle,constraint,reference angle,n;br,rad,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eCandidateDCFlow,constraint,candidate DC flow,n;ln,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eLineCarryOver,constraint,line stock,ln,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pReserveActivationTime,parameter,\tau,n,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm

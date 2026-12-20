@@ -1,7 +1,14 @@
-# Network-constrained Models
+---
+title: "Network-constrained Models"
+jupyter: compass-python
+---
 
 {{< include 01-description.qmd >}}
 
 {{< include 02-transport-formulation.qmd >}}
 
 {{< include 03-dc-power-flow.qmd >}}
+
+{{< include 04-example.qmd >}}
+
+{{< include 05-implementation.qmd >}}

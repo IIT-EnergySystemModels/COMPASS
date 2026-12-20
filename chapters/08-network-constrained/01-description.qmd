@@ -1,3 +1,39 @@
-## Description
+## Why the location of generation matters
 
-<!-- TODO: Add section content. -->
+A system can have enough generation capacity to meet demand and still be unable to deliver electricity to every location. In Chapter 2, the economic dispatch (ED) model treated the whole system as a single bus: a megawatt produced anywhere was interchangeable with a megawatt produced elsewhere. That assumption is commonly called the *copperplate* representation. Here we ask two additional questions: where must power be produced, and which network constraints prevent the cheapest available generation from serving demand?
+
+Andrés's transmission expansion planning lectures introduce the relationship between transmission capacity, dispatch costs, nodal balance and DC power flow [@ramos2026TEP, PDF pp. 2–6, 82, 89, 95–96 and 99]. In this chapter we keep the network fixed and study operating decisions. The next chapter will make the network itself an investment decision.
+
+We introduce network models in increasing order of physical detail:
+
+- **Copperplate:** one aggregate supply-demand balance; there is no representation of lines.
+- **Transport:** a balance at each bus and a capacity limit on each line; flows are decision variables that can be routed independently subject to these constraints.
+- **DC power flow:** the same transport constraints and a relationship between each line's flow and its terminal voltage angles. This imposes the distribution of flows dictated by the lossless linearized AC network.
+- **Preventive security-constrained DC dispatch:** the DC model plus limits on surviving lines following specified contingencies, without changing the dispatch after a contingency.
+
+Each additional restriction reduces or preserves the feasible set of generator dispatches. With identical costs and demand, the minimum feasible operating cost cannot decrease. This is a comparison of mathematical abstractions, not a claim that the last model is a complete representation of the real grid.
+
+### One dataset, one operating hour
+
+We reuse the deterministic **16G-ED** instance from Chapter 2 (WS003, n019, duration one hour): all 18 non-storage assets, their existing capacities, available generation and variable costs, and the total demand of approximately 3,919 MW. We split this aggregate system into three artificial buses, keeping total demand and each asset's data unchanged. The bus allocation, load shares, line ratings and reactances below are original teaching assumptions; they do not describe actual generator locations or the Spanish transmission system.
+
+| Bus | Load share | Assigned assets |
+|:--|--:|:--|
+| A | 15% | Two wind farms, run-of-river, OtherRES |
+| B | 40% | Two nuclear units, CCGT 1–4 |
+| C | 45% | CCGT 5–8, OCGT, two solar PV units, OtherNonRES |
+
+```{mermaid}
+%%| label: fig-net-topology
+%%| fig-cap: "Synthetic 16G-NET topology. Arrows define the positive accounting directions, not prescribed physical flows. All three lines have reactance 0.1 p.u."
+flowchart LR
+ A["A: Renewables / 15% load"] -->|"AB · 700 MW"| B["B: Nuclear and CCGT / 40% load"]
+ A -->|"AC · 1,200 MW"| C["C: Thermal and solar / 45% load"]
+ B -->|"BC · 800 MW"| C
+```
+
+The system base power is 1,000 MVA; all three reactances are 0.1 p.u. Bus A is the voltage-angle reference. The three-bus mesh is intentionally small enough to derive the power distribution factors by hand, while large enough to reveal the difference between transport and DC models. A radial network would not demonstrate that difference under our assumptions.
+
+The case retains Chapter 2's simple generation limits and variable costs. There are no unit commitment, reserve, storage, investment, reactive power or loss terms. There is also no unserved-energy variable: all demand must be supplied. If the network cannot support the required delivery, the LP is infeasible. In a reliability study one might introduce physically bounded unserved energy at each bus with an explicit penalty, but that is a different model and should be identified as such.
+
+The data overlay is stored in `examples/data/compass_16g/variants/16G-NET`, with a manifest tracing the input ED tables and a reproducible builder. The same mapping and parameters are used in every network variant, except when we deliberately change the AB rating from 700 to 600 MW.

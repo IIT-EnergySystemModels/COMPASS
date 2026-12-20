@@ -1,0 +1,217 @@
+## Comparing the network representations
+
+### Reproduce the experiments
+
+The complete [Python/Pyomo example](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/network_dispatch.py) and [Julia/JuMP example](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/network_dispatch.jl) solve seven LPs with HiGHS using the same input data. Run from the repository root:
+
+```bash
+uv run --locked python examples/python/network_dispatch.py net-python
+julia --project=. examples/julia/network_dispatch.jl net-julia
+python examples/validation/network_reference.py net-python net-julia
+```
+
+The two implementations follow the same structure: build the bounded flow
+variables, use local lists of generators and incoming/outgoing lines for
+the nodal balances, and add the angle equations only for the DC cases.
+In Pyomo the transport model's balance (for the selected hour) is:
+
+```python
+m.eBalance = pyo.Constraint(m.b, rule=lambda m, b:
+    sum(m.vOutput[g] for g in by_bus[b])
+    + sum(m.vLineFlow[l] for l in incoming[b])
+    - sum(m.vLineFlow[l] for l in outgoing[b])
+    == study.demand[b])
+```
+
+The equivalent JuMP expression is:
+
+```julia
+@constraint(model, eBalance[x in b],
+    sum(vOutput[j] for j in by_bus[x]) +
+    sum(vLineFlow[e] for e in incoming[x]) -
+    sum(vLineFlow[e] for e in outgoing[x]) == s.demand[x])
+```
+
+With the same signed flow variable, the additional DC equation in Pyomo is:
+
+```python
+m.vVoltageAngle[study.reference].fix(0.)
+m.eDCFlow = pyo.Constraint(m.l, rule=lambda m, l:
+    m.vLineFlow[l] == study.base_power / line[l].reactance *
+    (m.vVoltageAngle[line[l].origin] -
+     m.vVoltageAngle[line[l].destination]))
+```
+
+In JuMP it is:
+
+```julia
+fix(vVoltageAngle[s.reference], 0.; force=true)
+@constraint(model, eDCFlow[e in l],
+    vLineFlow[e] == s.base_power / line[e].reactance *
+    (vVoltageAngle[line[e].origin] -
+     vVoltageAngle[line[e].destination]))
+```
+
+These excerpts assume the named variables and sparse index lists are
+already defined (see the complete scripts). The PTDF case instead
+keeps the aggregate balance and the factor equations. The security case
+adds one two-sided constraint per surviving-line/outage pair. Neither
+implementation reads prices from a nonoptimal solve.
+
+The independent reference exploits the small, equal-reactance triangle. It parameterizes the two independent net injections, constructs the feasible polygon for each network representation, and divides it into linear-cost regions using generator merit-order breakpoints. Evaluating the intersections of the polygon boundaries and cost breakpoints gives the exact minimum of the piecewise-linear convex dispatch objective, up to numerical precision. It also checks nodal balance, generator and line limits, angles, settlement identities, prices against demand perturbations, ISFs, and predicted flows against explicit radial post-outage balances. This is an independent benchmark specialized to this teaching topology, not a replacement for a general network optimization algorithm.
+
+```{python}
+#| echo: false
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+root = Path.cwd()
+while not (root / "examples/python/network_dispatch.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+tables = {}
+cases = ["copperplate", "transport", "dc", "ptdf", "transport_tight", "dc_tight", "security"]
+with tempfile.TemporaryDirectory() as directory:
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/network_dispatch.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/network_dispatch.jl"]),
+    ):
+        target = Path(directory) / language
+        subprocess.run(command + [str(target)], cwd=root, check=True, timeout=300)
+        subprocess.run([sys.executable, "examples/validation/network_reference.py", str(target)],
+                       cwd=root, check=True, timeout=120)
+        tables[language] = {name: pd.read_csv(target / f"{name}.csv") for name in
+                            ("results", "buses", "flows", "generation", "angles", "contingencies", "isf", "lodf")}
+        for row in tables[language]["results"].itertuples():
+            print(f"{language} NET {row.case}: EUR {row.objective_eur:,.6f}")
+r = tables["Python"]["results"].set_index("case")
+jr = tables["Julia"]["results"].set_index("case")
+buses = tables["Python"]["buses"]
+flows = tables["Python"]["flows"]
+outages = tables["Python"]["contingencies"]
+labels = ["Copperplate", "Transport", "DC angles", "DC PTDF",
+          "Transport: AB 600", "DC: AB 600", "Preventive DC"]
+def markdown_table(df, caption, anchor):
+    def fmt(v):
+        if isinstance(v, (float, np.floating)):
+            return f"{0 if abs(v)<0.0005 else v:,.2f}"
+        return str(v)
+    print("| " + " | ".join(df.columns) + " |")
+    print("| " + " | ".join(["---"] * len(df.columns)) + " |")
+    for row in df.itertuples(index=False, name=None):
+        print("| " + " | ".join(fmt(v) for v in row) + " |")
+    print(f"\n: {caption} {{#{anchor}}}\n")
+```
+
+### Compare costs before comparing flows
+
+```{python}
+#| echo: false
+#| output: asis
+markdown_table(pd.DataFrame({
+    "Representation": labels,
+    "Python (EUR)": r.loc[cases, "objective_eur"].to_numpy(),
+    "Julia (EUR)": jr.loc[cases, "objective_eur"].to_numpy(),
+    "Change vs copperplate (EUR)": r.loc[cases, "objective_eur"].to_numpy()-r.loc["copperplate", "objective_eur"],
+}), "Live objective comparison for one hour. Each solver output is audited against the independent reference.", "tbl-net-costs")
+```
+
+```{python}
+#| echo: false
+#| label: fig-net-comparison
+#| fig-cap: "One-hour dispatch costs for the matched case. DC power flow imposes additional restrictions beyond transport; preventive security additionally prevents overloads after any one line is removed."
+fig, ax = plt.subplots(figsize=(8, 4.2), layout="constrained")
+select = ["copperplate", "transport", "dc", "ptdf", "security"]
+values = r.loc[select, "objective_eur"]/1000
+bars = ax.barh(["Copperplate", "Transport", "DC angles", "DC PTDF", "Preventive DC"], values,
+               color=["#81929d","#547d9a","#176d87","#176d87","#c16b36"])
+ax.invert_yaxis()
+ax.set_xlim(0, max(values)*1.22)
+ax.bar_label(bars, fmt="%.1f", padding=4)
+ax.set_xlabel("Operating cost (thousand EUR, one hour)")
+ax.spines[["top","right"]].set_visible(False)
+plt.show()
+```
+
+The copperplate optimum costs approximately EUR 73,312. Limiting transfers increases cost to EUR 85,299, but even this transport solution is optimistic for the meshed AC network. Enforcing DC power flow raises the cost to EUR 91,080. As expected, the PTDF and angle formulations give the same cost (and the same nodal injections and DC flows for this case). Two equivalent formulations can return different allocations among identically priced generators; agreement of the objective and all relevant feasibility conditions, rather than bitwise identity of each output, is the appropriate test.
+
+The costs above are for one hour, not the annual system cost. They do not include the capital cost of the lines.
+
+### Where the transport model goes wrong
+
+```{python}
+#| echo: false
+#| label: fig-net-flows
+#| fig-cap: "Transport flows compared with the DC flows implied by the same transport dispatch, and flows from a re-optimized DC dispatch. Black ticks indicate the positive and negative line ratings."
+fig, ax = plt.subplots(figsize=(8, 4.1), layout="constrained")
+lines = ["AB", "AC", "BC"]
+t = flows[flows.case=="transport"].set_index("l").loc[lines]
+d = flows[flows.case=="dc"].set_index("l").loc[lines]
+x = np.arange(len(lines))
+width = 0.24
+ax.bar(x-width,t.modeled_flow_mw,width,label="Transport flow",color="#81929d")
+ax.bar(x,t.physical_dc_flow_mw,width,label="DC flow at transport dispatch",color="#c16b36")
+ax.bar(x+width,d.modeled_flow_mw,width,label="Re-optimized DC",color="#176d87")
+for i, limit in enumerate(t.limit_mw):
+    ax.hlines([limit,-limit],i-0.41,i+0.41,color="#202020",linewidth=1.4)
+ax.set_xticks(x,lines)
+ax.axhline(0,color="black",linewidth=0.7)
+ax.set_ylabel("Signed line flow (MW)")
+ax.legend(loc="lower right",fontsize=8)
+ax.spines[["top","right"]].set_visible(False)
+plt.show()
+```
+
+The transport solution exports 1,900 MW from A, using AB at 700 MW and AC at 1,200 MW; it assigns approximately 236 MW in the reverse direction on BC. With the **same generation and demand**, the DC equations instead imply around 945 MW on AB, 955 MW on AC and 9 MW on BC. AB would exceed its 700 MW rating by approximately 245 MW. A feasible transport flow is therefore not necessarily physically feasible even in the DC approximation.
+
+The re-optimized DC model still exports 1,900 MW from A, but changes the generation distribution between B and C to obtain AB = 700 MW, AC = 1,200 MW and BC = 500 MW. These flows obey $700+500=1,200$. At A, B and C the voltage angles are respectively 0, −0.07 and −0.12 rad. The additional operating cost comes from redispatch imposed by the flow distribution, not from paying for transmission losses (there are none).
+
+### Locational prices and congestion rent
+
+```{python}
+#| echo: false
+#| output: asis
+prices = buses.pivot(index="case",columns="b",values="price_eur_mwh").loc[cases]
+markdown_table(pd.DataFrame({"Representation": labels,
+    "A (EUR/MWh)":prices.A.to_numpy(),
+    "B (EUR/MWh)":prices.B.to_numpy(),
+    "C (EUR/MWh)":prices.C.to_numpy(),
+    "Settlement surplus (EUR)":r.loc[cases,"congestion_rent_eur"].to_numpy(),
+}), "Live nodal marginal prices and load payments less generation revenues (one hour).", "tbl-net-prices")
+```
+
+The normal copperplate price is EUR 84.90/MWh. With congestion, A can serve a small increase in local demand using curtailed renewable generation of zero variable cost. B and C have the same marginal price in the transport case because BC has spare capacity in both directions. Under DC, even though BC is not at its limit, B and C have different prices: an extra MW at either bus affects all the line flows, and the redispatch necessary to maintain AB and AC limits is different.
+
+In the DC case, B's price is EUR 86.925/MWh and C's is EUR 50/MWh. For BC, the flow goes from B to C even though B has the higher price. Its congestion-rent contribution according to @eq-net-rent is $(50-86.925)\times500\times1=-18,462.50$ EUR. The other lines contribute EUR 60,847.50 (AB) and EUR 60,000 (AC); the system settlement surplus is positive, EUR 102,385. There is no contradiction: one cannot change the flow on BC in isolation. The DC optimum minimizes the cost of generation subject to the coupled network constraints, not the price spread of each individual branch.
+
+### Sensitivity: reduce one line rating
+
+Now change AB from 700 to 600 MW while holding every other input fixed. Both models become more expensive, as the feasible sets shrink. The transport cost increases by around EUR 8,542, and the DC cost increases by around EUR 18,014. The response is not necessarily proportional to the change in rating: it depends on which generation and network constraints become binding. In the tighter DC case B's marginal price rises to EUR 169.35/MWh, above the system's available marginal generation cost at many other locations. Increasing the demand at B requires coupled changes in generation and network flows, so its marginal price is not simply the cost of the most expensive operating generator.
+
+These results are a sensitivity to the rating, not an estimate of the cost-effectiveness of reinforcing AB. To evaluate an investment, consider a wider set of operating conditions and weight them consistently with investment cost, as in the next chapter.
+
+### What happens when a line fails?
+
+```{python}
+#| echo: false
+#| output: asis
+comparison = []
+for k in ["AB","AC","BC"]:
+    normal = outages[(outages.case=="dc") & (outages.outage==k) & (outages.l!=k)]
+    safe = outages[(outages.case=="security") & (outages.outage==k) & (outages.l!=k)]
+    worst = normal.loc[normal.overload_mw.idxmax()]
+    comparison.append([k,worst.l,worst.overload_mw,safe.overload_mw.max()])
+markdown_table(pd.DataFrame(comparison,columns=[
+    "Outaged line","Worst overloaded surviving line","Normal dispatch (MW overload)",
+    "Preventive dispatch (MW overload)"]), "Maximum surviving-line overload after each individual outage, at unchanged injections.", "tbl-net-security")
+```
+
+For example, in the normal DC solution AB carries 700 MW. Its outage forces A's whole 1,900 MW export onto AC, exceeding the latter's rating by 700 MW. The outage of AC is even more restrictive: the whole export would have to use AB (rating 700 MW). In the preventive solution the maximum export from A is consequently 700 MW; the remainder of system demand must be supplied more locally. The preventive dispatch costs about EUR 188,310 for this hour and leaves no surviving-line overload for any of the three modeled outages.
+
+This comparison is deliberately conservative in that no corrective redispatch is available and the same normal ratings are used after contingencies. The cost difference is the cost of these particular modeled security restrictions; real security assessment requires more detailed modeling and validation.

@@ -232,11 +232,30 @@ branching on the original common build. The illustrated SDDP splits the
 weights, availability and one investment decision. See
 [Chapter 7 review](../../../metadata/chapter_07_review.md).
 
+## 16G-NET
+
+The [network overlay](variants/16G-NET) retains the original 16G-ED generator
+and demand tables, which are read directly at run time. It adds three
+synthetic buses, load shares, asset-bus links, three lines, ratings,
+reactances and a base/reference configuration. No real world geographic
+mapping is implied. The assumptions and materialization command are:
+
+```bash
+python examples/data/compass_16g/build_net_case.py --write
+python examples/data/compass_16g/build_net_case.py --check
+```
+
+The manifest records the source ED and generated overlay hashes. The
+seven matched teaching LPs change only their network relations, AB rating
+sensitivity, or preventive line-outage limits. Read
+[Chapter 8 review](../../../metadata/chapter_08_review.md) for the checks
+and limitations.
+
 ## Later cases
 
 Other variants are `planned_blocked` until their inputs and assumptions have
 been resolved.  Later cases reuse the same original asset/time identities.
-Candidate costs and annual weights have been selected for 16G-GEP only. Network topology and additional years remain unselected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
+Candidate costs and annual weights have been selected for 16G-GEP only. The fixed synthetic network topology has been selected for 16G-NET only; candidate circuits and additional years remain unselected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
 three reserved variants with no method selected; complete Chapter 11 first
 and obtain the authors' supplementary research.
 

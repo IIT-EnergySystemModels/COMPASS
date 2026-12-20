@@ -1,3 +1,116 @@
 ## DC power flow
 
-<!-- TODO: Add section content. -->
+### From voltage angles to physical flows
+
+The transport model accounts for conservation of power (Kirchhoff's current law in the lossless active-power representation), but not for the passive distribution of power among AC transmission paths. For a simple line with negligible resistance, no phase shifter or off-nominal tap, the active power from $i$ to $j$ is approximately represented by the lossless AC expression
+
+$$
+P_{ij}=S_B\frac{V_i V_j}{X_l}\sin(\theta_i-\theta_j),
+$$
+
+where the voltage magnitudes $V_i,V_j$ and reactance $X_l$ are in per unit, $S_B$ is the common system base power (MVA), and $\theta_i,\theta_j$ are voltage phase angles in radians. With approximately unit voltage magnitudes and small angle differences, $\sin(\theta_i-\theta_j)\approx\theta_i-\theta_j$. The resulting linear active-power relation is
+
+$$
+f_{nl}=\frac{S_B}{X_l}(\theta_{ni}-\theta_{nj})
+\qquad\forall n, l=(i,j).
+$$ {#eq-net-dc}
+
+The approximation ignores active-power losses, reactive power and voltage magnitude constraints. It describes a linearized **AC** network, not direct-current transmission. Its accuracy depends on the assumptions and operating point [@stott2009DC; @ramos2026TEP, PDF pp. 82, 89, 95–96]. In this case $S_B/X_l=10,000$ MW/rad, so an AB angle difference of 0.07 rad gives a flow of 700 MW.
+
+Add @eq-net-dc to the transport LP, with one reference angle per connected electrical island:
+
+$$
+\theta_{n,b_{\mathrm{ref}}}=0\qquad\forall n.
+$$ {#eq-net-reference}
+
+A common shift of all angles changes no power flow. The reference removes that indeterminacy; it does not require that the reference bus cover all system imbalances. We retain every nodal balance. In an islanded system the generation-demand balance must hold in each individual island.
+
+Summing $X_l f_{nl}/S_B$ around any oriented cycle gives zero because the angle differences telescope. For the triangle (A to B to C to A),
+
+$$
+X_{AB} f_{n,AB}+X_{BC} f_{n,BC}-X_{AC} f_{n,AC}=0.
+$$ {#eq-net-cycle}
+
+This is the DC form of Kirchhoff's voltage law. In our equal-reactance triangle, $f_{AB}+f_{BC}=f_{AC}$. The circulating 100 MW example in the transport section gives 300 MW rather than zero on the left after dividing by reactance. In a radial connected network there are no cycles; given any balanced injection vector and feasible transport flows, one can assign angles by integrating @eq-net-dc along the tree from its reference. Thus, without additional angle limits, transport and DC have the same dispatch feasibility on a tree. On a mesh, the relationship is a further restriction, so the optimal DC cost cannot be lower than the transport cost under identical inputs.
+
+### Eliminating voltage-angle variables: ISF and PTDF
+
+For a fixed connected topology, it is possible to obtain the DC flows directly from the bus injections. Suppress the time index and denote the injection vector by $q_b=\sum_{g\in G_b}p_g-D_b$, with $\sum_b q_b=0$. Define the diagonal matrix $B_L=\operatorname{diag}(S_B/X_l)$ (MW/rad). The column convention for $A$ gives
+
+$$
+f=B_LA^\top\theta,\qquad
+q=Af=AB_LA^\top\theta.
+$$ {#eq-net-laplacian}
+
+The bus matrix $K=AB_LA^\top$ is singular because absolute angle is arbitrary. Delete the reference-bus row and column from $K$, and the corresponding row from $A$. If the reduced matrices are $K_r,A_r$, solve $K_r\theta_r=q_r$ and obtain $f=B_L A_r^\top\theta_r$. For a connected network $K_r$ is invertible. The injection shift factor (ISF) matrix $H$ has a zero column for the reference and remaining columns $B_L A_r^\top K_r^{-1}$. In software, solve linear systems using a factorization rather than explicitly calculating an inverse.
+
+$$
+f=Hq,\qquad \mathbf{1}^\top q=0.
+$$ {#eq-net-ptdf}
+
+An entry $H_{li}$ is the flow change on line $l$ for a 1 MW injection at bus $i$ balanced by a 1 MW withdrawal at the reference bus. For a bilateral transaction from $i$ to $j$, the power transfer distribution factor (PTDF) is
+
+$$
+T_{l,i\rightarrow j}=H_{li}-H_{lj}.
+$$ {#eq-net-transfer}
+
+Both the ISF matrix and the bilateral factors are commonly referred to as PTDFs; we distinguish them here. Individual ISF columns depend on the chosen balancing bus, but their differences, and the flows produced by any balanced injection vector, do not. These conventions agree with the DC formulation and distribution-factor treatment in @matpower81Manual (section 4.5).
+
+For the equal-reactance network with A as reference, rows AB, AC, BC and columns A, B, C:
+
+$$
+H=\begin{bmatrix}
+0&-2/3&-1/3\\
+0&-1/3&-2/3\\
+0& 1/3&-1/3
+\end{bmatrix}.
+$$
+
+For example, an injection of 1 MW at A and withdrawal of 1 MW at C increases AC flow by $2/3$ MW and the AB and BC flows by $1/3$ MW each. The direct and indirect path flows conserve power and respect the relative impedances. They cannot be assigned arbitrarily to the two paths.
+
+To formulate the LP using these factors, keep the generator bounds and objective, impose the aggregate balance @eq-net-copper, and replace the nodal and angle equations by @eq-net-ptdf and the flow limits. Written in terms of decision variables:
+
+$$
+f_{nl}-\sum_g H_{l,b(g)}p_{ng}
+=-\sum_b H_{lb}D_{nb}\qquad\forall n,l.
+$$ {#eq-net-ptdf-row}
+
+This is algebraically equivalent to the fixed-topology angle formulation. If $\lambda_n$ is the shadow price of the aggregate balance and $\gamma_{nl}$ the shadow price of @eq-net-ptdf-row (right-hand side as written), the nodal price is the chain rule derivative
+
+$$
+\pi_{nb}=\frac{\lambda_n-\sum_l H_{lb}\gamma_{nl}}{h_n}.
+$$ {#eq-net-ptdf-price}
+
+This expression is necessary because demand enters both the aggregate balance and the flow equations. Reading the aggregate shadow price alone would discard the location-dependent effects of line limits. The live example checks this price against the angle model and independent finite differences.
+
+### Line-outage distribution factors and contingencies
+
+A power flow that respects all normal ratings may overload surviving lines if one circuit trips. Suppose line $k$ joins $i_k$ to $j_k$; keep the bus injections unchanged. Let $T_{lk}=H_{l,i_k}-H_{l,j_k}$ be the bilateral PTDF for a transfer in the direction of $k$. In the intact network, a fictitious additional transfer $\delta$ from $i_k$ to $j_k$ adds $T_{lk}\delta$ to flow $l$. Representing removal of $k$ by this compensation transfer requires $\delta=f_k+T_{kk}\delta$, hence $\delta=f_k/(1-T_{kk})$. The resulting line outage distribution factor (LODF) is
+
+$$
+L_{lk}=\begin{cases}
+\dfrac{T_{lk}}{1-T_{kk}}, & l\ne k,\\
+-1, & l=k.
+\end{cases}
+\qquad
+f_l^{(k)}=f_l+L_{lk}f_k.
+$$ {#eq-net-lodf}
+
+The diagonal entry sets the disconnected line's flow to zero. This formula assumes the outaged network remains connected. If $k$ is a bridge, $1-T_{kk}=0$ and the formula is undefined: an independent analysis of the resulting islands and their power balances is necessary. With numerical tolerances, detect bridge outages explicitly or flag the zero denominator rather than dividing by it. This treatment follows @matpower81Manual (section 4.5). For our triangle every single-line removal leaves a connected tree. The LODF matrix (both dimensions AB, AC, BC) is
+
+$$
+L=\begin{bmatrix}
+-1&1&-1\\
+1&-1&1\\
+-1&1&-1
+\end{bmatrix}.
+$$
+
+Use this relation first for *screening*: solve the normal DC dispatch, calculate flows under each specified outage, and report violations. For *preventive* security-constrained dispatch, enforce the same condition inside the optimization, in addition to the intact-network constraints:
+
+$$
+-\bar F_l^{(k)}\le f_{nl}+L_{lk}f_{nk}\le\bar F_l^{(k)}
+\qquad\forall n,k,l\ne k.
+$$ {#eq-net-security}
+
+The specified post-contingency rating $\bar F_l^{(k)}$ need not equal the normal rating. In this teaching example we use the same values because no emergency ratings are available. The constraint requires the same generation schedule to work for every single-line outage. It is not corrective security-constrained dispatch, which would allow contingency-specific redispatch subject to reserves, ramping and other restrictions. Nor does it demonstrate compliance with a complete N-1 reliability criterion: voltage, stability, generator outages, protection, islanding and AC losses are not assessed.

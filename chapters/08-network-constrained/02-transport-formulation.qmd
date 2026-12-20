@@ -1,3 +1,62 @@
-## Transport formulation
+## From copperplate to transport
 
-<!-- TODO: Add section content. -->
+Let $n$ index operating intervals, $g$ generators, $b$ buses and $l$ oriented lines. Denote the interval duration by $h_n$ (h), variable generation cost by $c_g$ (EUR/MWh), available power by $\bar P_{ng}$ (MW), and demand at bus $b$ by $D_{nb}$ (MW). Let $p_{ng}$ be generation and $f_{nl}$ signed line flow, both in MW. The set $G_b$ contains the generators at bus $b$.
+
+The objective and generator constraints remain those of Chapter 2:
+
+$$
+\begin{aligned}
+\min_{p,f}\quad &\sum_n h_n\sum_g c_g p_{ng},\\
+&0\le p_{ng}\le \bar P_{ng} &&\forall n,g.
+\end{aligned}
+$$ {#eq-net-objective}
+
+For a line $l$ running from bus $i$ to bus $j$, define an incidence matrix $A$ with $A_{il}=+1$, $A_{jl}=-1$ and zeros elsewhere. A positive flow is an export from $i$ and an import at $j$. A negative flow means the opposite; we do not need two nonnegative variables to model the two directions.
+
+The copperplate constraint is simply
+
+$$
+\sum_g p_{ng}=\sum_b D_{nb}\qquad\forall n.
+$$ {#eq-net-copper}
+
+To model the network as a transport system, replace that one equality by a balance at every bus:
+
+$$
+\sum_{g\in G_b}p_{ng}-D_{nb}
+=\sum_l A_{bl}f_{nl}\qquad\forall n,b.
+$$ {#eq-net-balance}
+
+Thus local generation minus local demand equals net exports. Summing @eq-net-balance over all buses recovers @eq-net-copper, because every internal line contributes once with each sign. The network changes the location of feasible supply, not the aggregate energy balance.
+
+Finally, if $\bar F_l$ is the symmetric active-power transfer rating (MW), impose
+
+$$
+-\bar F_l\le f_{nl}\le\bar F_l\qquad\forall n,l.
+$$ {#eq-net-limits}
+
+The resulting problem is a linear transshipment model [@ramosEtAlMIPModeling, PDF pp. 9–13]. A very similar set of constraints is useful for interconnected energy-market areas, controllable links, or an approximation of a transmission system. Import and export ability may be expressed with asymmetric bounds when appropriate. But treating an AC line as independently controllable is not generally physically correct.
+
+For instance, at zero net injection at all three buses, flows of $f_{AB}=100$, $f_{BC}=100$ and $f_{AC}=-100$ MW satisfy every transport balance and all ratings in @fig-net-topology. They constitute a circulation around the triangle without any source. An ordinary passive lossless AC network with the DC approximation cannot sustain this circulation: the angle differences around the loop must sum to zero. We derive this additional constraint below.
+
+### Nodal marginal prices and congestion
+
+Write @eq-net-balance with net exports on the left as $\sum_{g\in G_b}p_{ng}-\sum_l A_{bl}f_{nl}=D_{nb}$. Let $\lambda_{nb}$ be its optimal LP shadow price, defined as the derivative of minimum cost with respect to the right-hand side. With the objective in EUR and demand in MW, the locational marginal price (LMP) is
+
+$$
+\pi_{nb}=\frac{\lambda_{nb}}{h_n}\quad[\text{EUR/MWh}].
+$$ {#eq-net-price}
+
+This is the marginal cost of serving another unit of demand at that bus while respecting all modeled constraints. For a weighted stochastic or representative-period objective, divide the corresponding dual by the full positive cost weight (probability, repeat count and duration), not just duration. At a nondifferentiable point the solver may return one of several valid optimal duals. For a MILP these LP prices do not directly give marginal prices for the discrete problem.
+
+For copperplate, all buses share the same price. In the transport model, an unconstrained line in either direction equates its terminal prices by LP stationarity. A congested line can separate prices. The load payment minus the generation revenue, at these marginal prices, is
+
+$$
+\begin{aligned}
+R_n
+&=h_n\left(\sum_b\pi_{nb}D_{nb}-
+\sum_g\pi_{n,b(g)}p_{ng}\right)\\
+&=h_n\sum_{l=(i,j)}(\pi_{nj}-\pi_{ni})f_{nl}.
+\end{aligned}
+$$ {#eq-net-rent}
+
+The second line follows by using nodal balance, so the same identity applies to the lossless DC model. This settlement surplus is often called congestion rent in a lossless dispatch model. It is not the change in production cost relative to copperplate, and it is not necessarily the revenue available to any particular transmission owner. In a meshed DC network individual line contributions can be negative because flows are coupled.
