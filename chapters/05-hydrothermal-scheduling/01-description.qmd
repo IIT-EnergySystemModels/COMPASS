@@ -53,12 +53,12 @@ The study has six variants:
 
 The first 24 hours of the tree use WS029's actual source inputs. At the beginning of hour 25, one of the three original trajectories is disclosed for the remaining 144 hours. The branches inherit the common end-of-day inventories. The original scenario probabilities are retained as assumed conditional weights for this teaching tree; no statistical claim is made about the probability of the hybrid paths given the common first day. Do not include the supplied mean or the derived expected-input case as a positive-probability branch. The remainder of each path is known after branching, not revealed hour by hour.
 
-~~~{mermaid}
+```{mermaid}
 flowchart LR
     I["Initial storage"] --> R["Hours 1–24: shared WS029 inputs<br/>One operating policy, probability 1"]
     R -->|"0.5"| A["Hours 25–168: WS003<br/>respective leaf target"]
     R -->|"0.3"| B["Hours 25–168: WS021<br/>respective leaf target"]
     R -->|"0.2"| C["Hours 25–168: WS029<br/>respective leaf target"]
-~~~
+```
 
 In the tree, the first-day state has only one copy: all first-day operational decisions are made without knowledge of which continuation occurs. This differs from Chapter 4, where the thermal commitment was chosen before complete path disclosure and operational decisions were then scenario specific. The perfect-information case removes only this first-day coupling, providing a matched lower bound on expected cost.

@@ -158,13 +158,13 @@ The two implementations read the same canonical inputs and compact stage tables 
 
 Run the Python model from the repository root:
 
-~~~bash
+```bash
 uv run --locked python examples/python/hydrothermal.py hyd-python
-~~~
+```
 
 The [Pyomo implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/hydrothermal.py) creates a node-indexed power balance and storage inventory. Each future branch references the one predecessor state at hour 24 of the root rather than making a second copy of that state.
 
-~~~python
+```python
 def inventory(m, sc, n, e):
     node = sc, n
     prev = s.previous[node]
@@ -176,28 +176,28 @@ def inventory(m, sc, n, e):
             + m.vSpillage[sc, n, e] == s.inflow[node, e])
 
 m.eESSInventory = pyo.Constraint(m.N, m.E, rule=inventory)
-~~~
+```
 
 Run the [JuMP implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/hydrothermal.jl) with the locked project:
 
-~~~bash
+```bash
 julia --project=. examples/julia/hydrothermal.jl hyd-julia
-~~~
+```
 
 Its corresponding inventory constraint uses exactly the same predecessor mapping and coefficients.
 
-~~~julia
+```julia
 prior(i,j) = isnothing(s.previous[i]) ? a(j,"pInitialStorage") : vStorage[s.previous[i],j]
 @constraint(m, eESSInventory[i in N, j in E],
     vStorage[i,j] - prior(i,j)
     - s.duration[i] * a(j,"pChargeEfficiency") * vCharge[i,j]
     + s.duration[i] / a(j,"pDischargeEfficiency") * vOutput[i,j]
     + vSpillage[i,j] == s.inflow[i,j])
-~~~
+```
 
 The following cell executes and compares both six-case suites directly. The independent validation in the repository checks the actual model coefficients, domains, complete primal feasibility, objective and LP duals. Alternative optimal dispatches and inventory schedules may differ between solvers without invalidating the comparison.
 
-~~~{python}
+```{python}
 #| echo: false
 import csv
 import math
@@ -241,9 +241,9 @@ for language in costs:
     assert math.isclose(c["physical_cyclic"],c["cyclic"],abs_tol=0.01,rel_tol=1e-9)
     assert math.isclose(c["cyclic"]-c["extra_initial"],-duals[language]["cyclic"],abs_tol=0.01)
     assert math.isclose(duals[language]["physical_cyclic"]/250,duals[language]["cyclic"],abs_tol=0.001)
-~~~
+```
 
-~~~{python}
+```{python}
 #| echo: false
 #| label: fig-hyd-inventory
 #| fig-cap: "One optimal electrical-equivalent trajectory per case. Top: effect of the terminal condition on StorageHydro. Middle and bottom: shared first-day inventories and three scenario continuations for the reservoir hydro and open pumped storage."
@@ -274,7 +274,7 @@ for ax in axes:
 axes[-1].set_xticks([1,24,48,72,96,120,144,168])
 axes[-1].set_xlabel("Hour of seven-day horizon")
 plt.show()
-~~~
+```
 
 ### Interpretation
 
