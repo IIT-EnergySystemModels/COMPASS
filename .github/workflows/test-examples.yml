@@ -122,6 +122,16 @@ jobs:
           name: adv-i-python
           path: adv-i-python/
           if-no-files-found: error
+      - name: Solve and validate Python rolling horizon suite
+        run: |
+          uv run --locked python examples/data/compass_16g/build_adv_r_case.py --check
+          uv run --locked python examples/python/rolling_horizon.py adv-r-python
+          uv run --locked python examples/validation/adv_r_reference.py adv-r-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adv-r-python
+          path: adv-r-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -230,6 +240,16 @@ jobs:
         with:
           name: adv-i-julia
           path: adv-i-julia/
+          if-no-files-found: error
+      - name: Solve and validate Julia rolling horizon suite
+        run: |
+          python3 examples/data/compass_16g/build_adv_r_case.py --check
+          julia --project=. examples/julia/rolling_horizon.jl adv-r-julia
+          python3 examples/validation/adv_r_reference.py adv-r-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adv-r-julia
+          path: adv-r-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -407,3 +427,20 @@ jobs:
           path: adv-i-julia
       - name: Audit both multi-year models and full-distribution policies
         run: python3 examples/validation/adv_i_reference.py adv-i-python adv-i-julia
+
+  compare-adv-r:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: adv-r-python
+          path: adv-r-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: adv-r-julia
+          path: adv-r-julia
+      - name: Audit both rolling schedules and full-horizon bounds
+        run: python3 examples/validation/adv_r_reference.py adv-r-python adv-r-julia

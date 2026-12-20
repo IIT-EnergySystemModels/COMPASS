@@ -16,7 +16,8 @@ sys.path.insert(0, str(VALIDATION))
 from compare import digest, empty_bundle, load_policy, write_bundle
 
 
-def build_model(c):
+def build_model(c, *, terminal_interval="last"):
+    """Build UC; None disables the inventory target, otherwise select its interval."""
     m = pyo.ConcreteModel()
     n, g, t, e, gu, pump = c.n, c.g, c.t, c.e, c.gu, c.pump
     a, h, q, start = c.a, c.h, c.q, c.hours
@@ -92,7 +93,13 @@ def build_model(c):
         + q(i, j, "pEnergyInflow") + h(i, "pDuration") *
         (a(j, "pChargeEfficiency") * m.vCharge[i, j] - m.vOutput[i, j] / a(j, "pDischargeEfficiency"))
         - m.vSpillage[i, j])
-    m.eStorageTerminal = pyo.Constraint(e, rule=lambda _, j: m.vStorage[n[-1], j] == a(j, "pTerminalStorage"))
+    if terminal_interval == "last":
+        terminal_interval = n[-1]
+    if terminal_interval is not None:
+        if terminal_interval not in n:
+            raise ValueError(f"Terminal interval {terminal_interval} is outside the model")
+        m.eStorageTerminal = pyo.Constraint(e, rule=lambda _, j:
+            m.vStorage[terminal_interval, j] == a(j, "pTerminalStorage"))
     m.eChargeMode = pyo.Constraint(n, pump, rule=lambda _, i, j:
         m.vCharge[i, j] <= a(j, "pMaxCharge") * m.vStorageMode[i, j])
     m.eDischargeMode = pyo.Constraint(n, pump, rule=lambda _, i, j:

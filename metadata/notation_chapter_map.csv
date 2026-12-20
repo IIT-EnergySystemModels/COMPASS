@@ -475,7 +475,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,le,subset,le,l,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
 11,ln,subset,ln,l,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
 11,br,subset,br,b,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
-11,w,set,w,-,1,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,w,set,w,-,1,new,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
 11,pDemand,parameter,D,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
 11,pDuration,parameter,DUR,n,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
 11,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
