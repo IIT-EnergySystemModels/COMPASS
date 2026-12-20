@@ -12,11 +12,11 @@ y,set,y,-,ordered planning-year IDs,1,Investment or accounting years,Order expli
 ge,subset,ge,g,existing asset IDs,1,Existing generation assets,Disjoint from candidate assets in a model instance,06,06;07;09;11,F: existing fleet,core
 gn,subset,gn,g,candidate asset IDs,1,Candidate generation assets,Disjoint from ge,06,06;07;11,F: candidate plants,core
 k,set,k,-,ordered iteration IDs,1,Decomposition algorithm iterations,"Algorithm index, not necessarily a model axis",07,07,D: iterations,proposed
-b,set,b,-,bus IDs,1,Electrical buses,One reference angle per connected electrical island,08,08;09;11,G: nodes,proposed
-l,set,l,-,line IDs,1,Oriented electrical circuits,Distinct circuits even if endpoints coincide,08,08;09;11,G: lines,proposed
+b,set,b,-,bus IDs,1,Electrical buses,One reference angle per connected electrical island,08,08;09;11,G: nodes,core
+l,set,l,-,line IDs,1,Oriented electrical circuits,Distinct circuits even if endpoints coincide,08,08;09;11,G: lines,core
 le,subset,le,l,existing line IDs,1,Existing circuits,Disjoint from candidate circuits,09,09;11,G: existing circuits,proposed
 ln,subset,ln,l,candidate line IDs,1,Candidate circuits,Disjoint from le,09,09;11,G: candidate circuits,proposed
-br,subset,br,b,reference bus IDs,1,Angle reference buses,One per connected island for a fixed topology,08,08;09;11,G: reference node,proposed
+br,subset,br,b,reference bus IDs,1,Angle reference buses,One per connected island for a fixed topology,08,08;09;11,G: reference node,core
 w,set,w,-,ordered window IDs,1,Rolling-horizon solve windows,Algorithm index; overlapping look-ahead is not executed twice,11,11,E: rolling horizon,proposed
 pDemand,parameter,D,n,nonnegative real,MW,Interval-average power demand,Positive withdrawal; nodal extension adds b,01,01;02;03;04;05;06;07;08;09;11,C: D_n; 16g: Demand; ED: demand,core
 pDuration,parameter,DUR,n,positive real,h,Physical length of operating interval,Multiply MW by h to obtain MWh; never an index offset,01,01;02;03;04;05;06;07;08;09;11,C: DUR_n; 16g: Duration,core
@@ -62,12 +62,12 @@ pAnnualFixedCost,parameter,AFC,g,nonnegative real,EUR/MW/year,Annual fixed O&M p
 pCutIntercept,parameter,CUT^0,k,real,EUR,Benders cut intercept,Sign derived from chosen recourse problem,07,07,D: Benders cuts,proposed
 pCutCoefficient,parameter,CUT,k;gn,real,EUR/MW,Benders cut slope in candidate capacity,For capacity-based master; rescale if variable unit changes,07,07,D: Benders cuts,proposed
 pBalanceMultiplier,parameter,LAM,n,real,EUR/MW,Lagrangian multiplier of unweighted MW balance,For residual D minus injection in total EUR objective; normalized price distinct,07,07,D: Lagrangian relaxation,proposed
-pAssetBus,parameter,GB,g,bus ID,1,Bus to which generation asset connects,Storage uses same bus for charge and discharge unless modeled otherwise,08,08;09;11,G: asset-node mapping,proposed
-pFromBus,parameter,FB,l,bus ID,1,Origin of oriented line,Positive flow leaves from-bus,08,08;09;11,G: network endpoints,proposed
-pToBus,parameter,TB,l,bus ID,1,Destination of oriented line,Positive flow enters to-bus,08,08;09;11,G: network endpoints,proposed
-pLineCapacity,parameter,F^{max},l,nonnegative real,MW,Symmetric thermal transfer limit,Absolute line flow bounded by value,08,08;09;11,G: line capacity,proposed
-pReactance,parameter,X,l,positive real,p.u.,Series reactance on common system base,Use with pBasePower; not MW directly,08,08;09;11,G: reactance,proposed
-pBasePower,parameter,SBASE,-,positive real,MVA,Common apparent-power base for p.u. network parameters,DC conversion uses active power under assumptions,08,08;09;11,G: DC power flow,proposed
+pAssetBus,parameter,GB,g,bus ID,1,Bus to which generation asset connects,Storage uses same bus for charge and discharge unless modeled otherwise,08,08;09;11,G: asset-node mapping,core
+pFromBus,parameter,FB,l,bus ID,1,Origin of oriented line,Positive flow leaves from-bus,08,08;09;11,G: network endpoints,core
+pToBus,parameter,TB,l,bus ID,1,Destination of oriented line,Positive flow enters to-bus,08,08;09;11,G: network endpoints,core
+pLineCapacity,parameter,F^{max},l,nonnegative real,MW,Symmetric thermal transfer limit,Absolute line flow bounded by value,08,08;09;11,G: line capacity,core
+pReactance,parameter,X,l,positive real,p.u.,Series reactance on common system base,Use with pBasePower; not MW directly,08,08;09;11,G: reactance,core
+pBasePower,parameter,SBASE,-,positive real,MVA,Common apparent-power base for p.u. network parameters,DC conversion uses active power under assumptions,08,08;09;11,G: DC power flow,core
 pLineInvestmentCost,parameter,LIC,ln,nonnegative real,EUR/circuit/year,Annualized candidate-circuit investment cost,Match weighted annual operation; not full upfront capex,09,09;11,G: candidate circuit cost,proposed
 pBigMFlow,parameter,MF,ln,nonnegative real,MW,Valid bound on inactive conditional DC flow residual,Derive from angle bounds and reactance; not simply thermal capacity,09,09;11,G: disjunctive formulation,proposed
 pDiscountFactor,parameter,DF,y,positive real,1,Present-value multiplier at accounting date,Specify base year and timing,11,11,book multi-year extension (source to verify),proposed
@@ -92,8 +92,8 @@ vNewCapacity,variable,cap^{new},gn,nonnegative real,MW,New generation capacity a
 vInstalledCapacity,variable,cap,g,nonnegative real,MW,Installed generation capacity available in accounting year,Existing plus additions minus retirements where modeled,06,06;07;11,F: installed capacity,core
 vRetiredCapacity,variable,cap^{ret},g,nonnegative real,MW,Capacity retired at decision stage,Cannot retire more than available capacity,11,11,book multi-year extension,proposed
 vTheta,variable,theta^{rec},-,real,EUR,Master approximation of recourse cost,Bound/cuts according to chosen recourse problem; not voltage angle,07,07,D: Benders auxiliary objective,proposed
-vLineFlow,variable,f,n;l,real,MW,Signed active-power flow in oriented line,Positive from pFromBus to pToBus,08,08;09;11,G: line flow,proposed
-vVoltageAngle,variable,theta,n;b,real,rad,DC bus voltage angle,Relative to reference angle,08,08;09;11,G: voltage angle,proposed
+vLineFlow,variable,f,n;l,real,MW,Signed active-power flow in oriented line,Positive from pFromBus to pToBus,08,08;09;11,G: line flow,core
+vVoltageAngle,variable,theta,n;b,real,rad,DC bus voltage angle,Relative to reference angle,08,08;09;11,G: voltage angle,core
 vBuildLine,variable,z^{line},ln,binary,1,Candidate circuit investment event,1 built at investment stage; in multi-year separate in-service state,09,09;11,G: candidate investment,proposed
 vLineInService,variable,z^{on},ln,binary,1,Candidate circuit available in accounting year,Accumulate commissioned builds; no retirement in simplest example,11,11,book multi-year extension,proposed
 eTotalCost,objective,min C,-,minimization,EUR,Minimize total modeled cost,State scope; annualized choices use one-year accounting horizon; not cost rate,01,01;02;03;04;05;06;07;08;09;11,C: eTotalTCost/eTotalVCost/eTotalECost; ED: total_cost,core
@@ -119,9 +119,9 @@ eReservoirTerminal,constraint,terminal water,r,equality or bound,hm3,Selected te
 eCapacityCarryOver,constraint,capacity stock,g,equality,MW,Installed capacity stock accounting,For multi-year add y; use prior stock plus builds minus retirements,06,06;07;11,F: stock accounting,core
 eBendersOptimalityCut,constraint,optimality cut,k,lower bound,EUR,Lower bound recourse estimate from valid cut,For minimization with LP recourse; verify bound directions,07,07,D: Benders,proposed
 eBendersFeasibilityCut,constraint,feasibility cut,k,inequality,cut-dependent,Exclude investment decisions with infeasible recourse,State scaling and units of cut; needed only if recourse may be infeasible,07,07,D: Benders,proposed
-eLineLimit,constraint,line limit,n;l,two-sided bound,MW,Symmetric active-power transfer constraint,Candidate flow must be zero when unbuilt,08,08;09;11,G: flow limits,proposed
-eDCFlow,constraint,DC flow,n;l,equality,MW,Active flow-angle relation on in-service circuits,Use l in Chapter 8 with fixed network; reference direction from to,08,08;09;11,G: DC flow,proposed
-eReferenceAngle,constraint,reference angle,n;br,equality,rad,Fix reference voltage angle,One per island; do not overconstrain topology,08,08;09;11,G: reference node,proposed
+eLineLimit,constraint,line limit,n;l,two-sided bound,MW,Symmetric active-power transfer constraint,Candidate flow must be zero when unbuilt,08,08;09;11,G: flow limits,core
+eDCFlow,constraint,DC flow,n;l,equality,MW,Active flow-angle relation on in-service circuits,Use l in Chapter 8 with fixed network; reference direction from to,08,08;09;11,G: DC flow,core
+eReferenceAngle,constraint,reference angle,n;br,equality,rad,Fix reference voltage angle,One per island; do not overconstrain topology,08,08;09;11,G: reference node,core
 eCandidateDCFlow,constraint,candidate DC flow,n;ln,two-sided bound,MW,Condition DC relation on candidate circuit in-service decision,Unbuilt line does not force endpoint angles equal,09,09;11,G: candidate disjunction,proposed
 eLineCarryOver,constraint,line stock,ln,equality,1,Track line in-service state from build events,Add y; at most one build in simplest no-retirement model,11,11,book multi-year extension,proposed
 pReserveActivationTime,parameter,\tau,n,positive real,h,Assumed time to activate operating reserves,Multiply ramp rates by activation hours; not an interval weight,03,03;04;07;11,Chapter 3 teaching assumption,core
@@ -137,3 +137,10 @@ eFixedPolicy,constraint,fixed policy,sc;n;t,equality,1,Fix first-stage decisions
 eStoragePowerShare,constraint,fractional storage power use,n;e_c,upper bound,1,Limit the sum of charging and discharging utilization fractions,Continuous hourly time-sharing approximation; not binary exclusivity,05,05;11,Chapter 5 teaching extension,core
 vBuildGeneration,variable,z^{gen},gn,"binary or relaxed [0,1]",1,Build decision for candidate generation block,"One binary per block; [0,1] only for divisible capacity or LP relaxation",06,06;07;11,openTEPES: generation investment,core
 eCandidateBuild,constraint,candidate build,gn,equality,MW,Link new power capacity to candidate build fraction,New MW equals maximum candidate block times build fraction,06,06;07;11,Chapter 6 teaching extension,core
+lo,subset,lo,l,outaged line IDs,1,Single-line contingency index,Use distinct index from monitored l; only connected post-outage networks in LODF example,08,08,MATPOWER section 4.5,core
+pDemandShare,parameter,share,b,"real in [0,1]",1,Bus share of aggregate ED demand,Shares sum to one; multiply aggregate demand before building nodal balance,08,08,16G-NET overlay,core
+pISF,parameter,H,l;b,real,1,Injection shift factor,Injection at b withdrawn at reference; signed per orientation,08,08,MATPOWER section 4.5,core
+pLODF,parameter,L,l;lo,real,1,Line outage distribution factor,Change on monitored line per pre-outage flow on lo; bridge outages undefined,08,08,MATPOWER section 4.5,core
+eSystemBalance,constraint,system balance,n,equality,MW,Aggregate electricity balance in PTDF formulation,Use aggregate balance with PTDF equations; nodal model instead uses eBalance adding b,08,08,16G-NET PTDF,core
+ePTDFFlow,constraint,PTDF flow,n;l,equality,MW,Flow from balanced net bus injections,Fixed topology; use aggregate balance and ISF rows,08,08,16G-NET PTDF,core
+ePostOutageLimit,constraint,post-outage limit,n;l;lo,two-sided bound,MW,Surviving-line flow with specified outage,No corrective redispatch; skip monitored line equal to outage,08,08,16G-NET security,core

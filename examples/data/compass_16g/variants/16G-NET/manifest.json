@@ -1,0 +1,18 @@
+{
+  "case_id": "16G-NET",
+  "predecessor": "16G-ED",
+  "scope": "Original one-hour ED inputs with a synthetic connected three-bus network; no claim of actual locations or engineering ratings.",
+  "source": "The ED generators and aggregate demand/duration are read directly at run time. Only shares, locations and line data are added.",
+  "security": "Preventive single-line (N-1) DC constraints with identical normal and post-outage transfer limits; all three single-line outages leave the graph connected. No corrective redispatch, generator contingencies, voltage or stability criteria.",
+  "assumptions_sha256": "bd892adf20c66a7e79bef46bbe30235055025ebca7f272148f97a61ab3d01a3d",
+  "ed_sha256": {
+    "generators.csv": "28eba592ec59ba2a35e98e31fb0b1f2b91b635fa63189001a8f09970ffc8e7d9",
+    "demand.csv": "5c98b1c0752ea0f5160f85bfde2728d62d2c554d989c7b6c263f0fd80bb92bb2"
+  },
+  "generated_sha256": {
+    "buses.csv": "a5b1caf927dfafeba0a00149b340f6417111cc93d93be7a49a36063e4549891e",
+    "asset_bus.csv": "a34a1591994e1b38196616f3a9d09dcb8cb3ec3eab48abefc298ac58a563ca68",
+    "lines.csv": "a7a4d8c95e52fea2c65c288b0ee0c0ac60e0e69fa9d7ff1131fb349fb1758fd8",
+    "system.csv": "cb7786346140961de3eb1af10fe8f50fd0f50da050ef3e79837e097e8dc872c0"
+  }
+}

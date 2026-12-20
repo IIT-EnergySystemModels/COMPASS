@@ -257,6 +257,27 @@ def check_dec(site):
     return count
 
 
+def check_net(site):
+    """Verify live network LP objectives and derivation anchors."""
+    relative = Path("chapters/08-network-constrained/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    fixture = json.loads((ROOT / "examples/validation/network_reference_objectives.json").read_text())
+    for language in ("Python", "Julia"):
+        for case, expected in fixture.items():
+            value = read_metric(output, rf"{language} NET {case}: EUR ([\d,.]+)", language)
+            require(abs(value-D(str(expected["objective_eur"]))) <= D("0.001"),
+                    f"{language}: incorrect network {case}: {value}")
+    for anchor in ("eq-net-balance", "eq-net-dc", "eq-net-ptdf", "eq-net-lodf",
+                   "eq-net-security", "fig-net-comparison", "fig-net-flows"):
+        require(anchor in page.ids, f"Network chapter missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No network bibliography/equation/figure references checked")
+    check_placeholders(relative.parent)
+    print(f"NET: both live solver objectives and {count} cross-references verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -317,6 +338,7 @@ def main(report):
     evidence["hyd_checked_links"] = check_hyd(SITE)
     evidence["gep_checked_links"] = check_gep(SITE)
     evidence["dec_checked_links"] = check_dec(SITE)
+    evidence["net_checked_links"] = check_net(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -334,6 +356,7 @@ def main(report):
     check_hyd(SITE)
     check_gep(SITE)
     check_dec(SITE)
+    check_net(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

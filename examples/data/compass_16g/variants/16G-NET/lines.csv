@@ -1,0 +1,4 @@
+l,pFromBus,pToBus,pLineCapacity,pReactance
+AB,A,B,700,0.1
+AC,A,C,1200,0.1
+BC,B,C,800,0.1

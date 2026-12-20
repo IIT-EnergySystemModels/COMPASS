@@ -1,0 +1,23 @@
+{
+  "copperplate": {
+    "objective_eur": 73312.36823464959
+  },
+  "transport": {
+    "objective_eur": 85299.42398047842
+  },
+  "dc": {
+    "objective_eur": 91080.08242725003
+  },
+  "ptdf": {
+    "objective_eur": 91080.08242725003
+  },
+  "transport_tight": {
+    "objective_eur": 93841.52791218882
+  },
+  "dc_tight": {
+    "objective_eur": 109094.48200789723
+  },
+  "security": {
+    "objective_eur": 188310.33970732003
+  }
+}
