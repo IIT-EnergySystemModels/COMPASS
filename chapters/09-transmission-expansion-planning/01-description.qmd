@@ -1,3 +1,133 @@
-## Description
+## From operating the network to planning it
 
-<!-- TODO: Add section content. -->
+In the previous chapter, the network was given: the operator could change
+generation and flows, but not the circuits carrying them. A transmission
+planner asks a different question: **which new circuits should be in service
+when these operating decisions are made?** A new connection can allow cheap
+generation to displace expensive generation elsewhere, reduce energy not
+served, or provide alternative paths after equipment outages. These benefits
+must justify investment, and the choice of one circuit affects the benefits of
+the others.
+
+Transmission expansion planning (TEP) combines discrete, long-lived investment
+decisions with many shorter-term operating decisions. In a static planning
+study (as here), the model chooses the network for a target operating year;
+in a dynamic planning study, it also decides when to build. Transmission can
+be planned jointly with generation and storage, or sequentially for a given
+generation portfolio. In the latter case, the optimal network is conditional
+on that portfolio; it is not necessarily the optimum of the joint problem.
+Other objectives, such as reliability, emissions, environmental impacts and
+regional distribution of benefits, may require constraints or multicriteria
+analysis [@ramos2026TEP, pp. 50, 55–56, 63–71; @lumbreras2016Survey;
+@conejo2016Investment].
+
+The planning problem is not merely choosing routes on a map. In a meshed AC
+network, connecting an additional circuit modifies the relationship between
+nodal injections and flows on all connected circuits. A feasible dispatch
+under a transport representation may be infeasible under DC power flow with
+the very same installed capacities. For this reason, we use the transport
+representation as a useful benchmark, not as a substitute for physical
+network analysis.
+
+### What an actual planning tool adds
+
+The real-sized studies discussed by @ramos2019TEPCases illustrate the need
+to handle many candidate investments, operating conditions and security
+requirements. For example, @lumbreras2017TEP study expansion with high
+renewable penetration in a European network using a Benders-based approach
+and progressive inclusion of contingencies. The open-source tool openTEPES
+supports both generation and transmission planning across multiple periods
+and operating conditions [@ramos2022OpenTEPES]. Its
+[mathematical formulation](https://opentepes.readthedocs.io/en/latest/MathematicalFormulation.html)
+and [input data specification](https://opentepes.readthedocs.io/en/latest/InputData.html)
+provide particularly useful examples of the distinction between line
+parameters, candidate-investment costs and the network equations.
+
+Two of its published cases demonstrate how candidate data are represented
+(the links refer to a pinned repository revision):
+
+- [sSEP network data](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/sSEP/oT_Data_Network_sSEP.csv):
+  six positive-investment-cost AC circuits carry 600 MW total transfer
+  capacity each; their overnight costs range from 10 to 50 million EUR,
+  with a fixed charge rate of 7.5% per year. The Bilbao–Valladolid
+  candidate `cac1`, for instance, has a 30 million EUR overnight cost,
+  or 2.25 million EUR/year at this charge rate.
+- [NG2030 network data](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/NG2030/oT_Data_Network_NG2030.csv):
+  positive-cost AC candidates have substantially different capacities,
+  reactances and investment costs. The examples illustrate why a circuit
+  is indexed by its terminal nodes **and circuit ID** (parallel circuits
+  must remain distinguishable).
+
+The openTEPES input fields `FixedInvestmentCost` (million EUR) and
+`FixedChargeRate` (per year) give an annual investment charge when
+multiplied. Its `TTC` and `SecurityFactor` specify transfer capability and
+a derating for security, respectively; multiplying them gives net transfer
+capacity in the documented convention. Derating is a proxy, not an explicit
+test of each contingency. Also check the global investment options in addition
+to circuit-level flags: both pinned [sSEP options](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/sSEP/oT_Data_Option_sSEP.csv)
+and [NG2030 options](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/NG2030/oT_Data_Option_NG2030.csv)
+specify continuous network investment, rather than the binary planning
+decisions used in this chapter [@openTEPESInputData]. We use these cases
+to inform our data conventions, not to reproduce their model results.
+
+### The teaching case: 16G-TEP
+
+To isolate the transmission decision, we combine two familiar examples. The
+three existing buses and three circuits are unchanged from 16G-NET (Chapter
+8); the fleet, costs, demand and availability are taken from 16G-GEP
+(Chapter 6), with its base-case investments fixed: 1,200 MW of new wind at
+A, no new solar at C and 1,000 MW of new open-cycle gas turbines at C.
+Generation and transmission investment are therefore not optimized jointly.
+Demand is allocated to A, B and C in shares 15%, 40% and 45%, respectively.
+
+There are three representative weeks, 168 one-hour intervals each, with
+probabilities 0.5, 0.3 and 0.2 and 52 repetitions. This gives 504 distinct
+operating states and 8,736 weighted hours; it is the same convention as
+Chapter 6, not a full 8,760-hour historical year. Dispatch is continuous
+and independent between states. We exclude chronological commitment,
+storage operation, losses and explicit N-1 constraints. Local unserved power
+is allowed at the Chapter 6 penalty of 3,000 EUR/MWh and cannot exceed
+local demand.
+
+One candidate parallel circuit is added to each existing corridor. In
+@fig-tep-network the dashed circuits are separate investment alternatives;
+the existing circuits are always in service.
+
+```{mermaid}
+%%| label: fig-tep-network
+%%| fig-cap: "16G-TEP topology: solid existing circuits and dashed candidate parallel circuits. Each label gives the individual circuit rating; arrows show only the positive flow orientation."
+flowchart LR
+    A((A)) ---|AB 700 MW| B((B))
+    A -->|"AC 1200 MW"| C((C))
+    B -->|"BC 800 MW"| C
+    A -.->|"AB2 700 MW"| B
+    A -.->|"AC2 1200 MW"| C
+    B -.->|"BC2 800 MW"| C
+```
+
+All six circuits have reactance 0.1 p.u. on the 1,000 MVA base; the
+candidate capacities and reactances are synthetic, not engineering estimates.
+For investment cost only, three NG2030 AC candidate records (all circuit
+`n1`, nodes prefixed `Nigeria States|`) are used as proxies. The choice of
+these illustrative cost levels is intentional: it makes the difference
+between transport and DC planning visible. Their original capacities,
+locations, security factors and reactances are not transferred to COMPASS.
+No price-year adjustment or scaling by circuit rating or distance is
+performed. Do not interpret the values as estimates of the cost of the
+synthetic circuits.
+
+| Candidate | NG2030 cost proxy (from–to) | Overnight (M EUR) | Charge rate | Annual charge (M EUR/year) |
+|:--|:--|--:|--:|--:|
+| AB2 | Sokoto–Zamfara | 233.75 | 0.107 | 25.01125 |
+| AC2 | Kebbi–Zamfara | 335.00 | 0.107 | 35.84500 |
+| BC2 | Sokoto–Kebbi | 175.00 | 0.107 | 18.72500 |
+
+: Cost-only teaching proxies, calculated as overnight cost times fixed charge rate. {#tbl-tep-candidates}
+
+The [data builder](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/build_tep_case.py)
+derives the candidate annual charges from
+[transmission_assumptions.json](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/transmission_assumptions.json).
+The candidate overlay also records the unchanged predecessor data, fixed
+generation portfolio and high-cost sensitivity. Before solving, predict
+which corridor is most valuable based on the location of generation, demands
+and costs. Is the cheapest circuit necessarily the best investment?

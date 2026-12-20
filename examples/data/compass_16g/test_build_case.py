@@ -118,7 +118,7 @@ class CaseTests(unittest.TestCase):
     def test_variant_scope(self):
         variants = case.load_json("variants.json")["variants"]
         self.assertEqual(len(variants), 17)
-        self.assertEqual([v["id"] for v in variants if v["status"] == "materialized"], ["16G-ED", "16G-UC", "16G-STO", "16G-HYD", "16G-GEP", "16G-BND", "16G-LGR", "16G-CG", "16G-SDDP", "16G-NET"])
+        self.assertEqual([v["id"] for v in variants if v["status"] == "materialized"], ["16G-ED", "16G-UC", "16G-STO", "16G-HYD", "16G-GEP", "16G-BND", "16G-LGR", "16G-CG", "16G-SDDP", "16G-NET", "16G-TEP"])
         self.assertEqual(len([v for v in variants if v["status"] == "deferred"]), 3)
         self.assertTrue(all(v["chapter"] == "10" for v in variants if v["status"] == "deferred"))
 

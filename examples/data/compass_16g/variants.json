@@ -265,13 +265,13 @@
       "materialized_path": "variants/16G-NET"
     },
     {
-      "id": "16G-TEP", "chapter": "09", "status": "planned_blocked", "predecessor": "16G-NET;16G-GEP",
-      "purpose": "Candidate circuit investment using matched network and operation data.",
-      "selection": {"base": "validated NET", "candidates": null},
-      "probability_treatment": "consistent weighted operation",
+      "id": "16G-TEP", "chapter": "09", "status": "materialized", "predecessor": "16G-NET;16G-GEP",
+      "purpose": "Compare binary transmission investment under transport and DC network representations.",
+      "selection": {"base": "unchanged NET triangle and GEP fixed base generation portfolio", "candidates": ["AB2", "AC2", "BC2"], "high_cost_multiplier": 6},
+      "probability_treatment": "504 GEP operating states and 8736 weighted hours; one common build per candidate",
       "active_constraints": ["network constraints", "candidate investment", "conditional DC relation"],
-      "extensions": ["candidate circuits", "costs", "annual weight and disjunction bounds"],
-      "blocker": "Network and candidate data to be developed in Chapters 8 and 9."
+      "extensions": ["candidate circuits", "annual cost-only proxies from pinned NG2030 data", "existing-path disjunction bounds"],
+      "materialized_path": "variants/16G-TEP"
     },
     {
       "id": "16G-AGG-T", "chapter": "10", "status": "deferred", "predecessor": "COMPASS-16G",

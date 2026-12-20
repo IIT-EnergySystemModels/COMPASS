@@ -198,3 +198,24 @@ uv run --locked python examples/python/network_dispatch.py net-python
 julia --project=. examples/julia/network_dispatch.jl net-julia
 python examples/validation/network_reference.py net-python net-julia
 ```
+
+## 16G-TEP
+
+The fixed-generation transmission example has six matched cases. The
+stdlib reference enumerates all eight binary designs for both transport
+and DC, minimizing the piecewise-linear operating cost on the three-bus
+injection polygon across the GEP operating states. The relaxed DC objective
+is separately benchmarked with a sparse SciPy/HiGHS LP; SciPy is optional
+and not needed by the locked book environment. The checker audits each
+exported primal solution, annual accounting, design, objective and bounds.
+
+```bash
+uv run --locked python examples/python/transmission_expansion.py tep-python
+julia --project=. examples/julia/transmission_expansion.jl tep-julia
+python examples/validation/tep_reference.py tep-python tep-julia
+python examples/validation/tep_reference.py --enumerate
+```
+
+See the [Chapter 9 review](../../metadata/chapter_09_review.md) for source
+and validation details. No per-generator equality across languages is
+required in case of alternate optima.

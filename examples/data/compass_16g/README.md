@@ -255,7 +255,7 @@ and limitations.
 
 Other variants are `planned_blocked` until their inputs and assumptions have
 been resolved.  Later cases reuse the same original asset/time identities.
-Candidate costs and annual weights have been selected for 16G-GEP only. The fixed synthetic network topology has been selected for 16G-NET only; candidate circuits and additional years remain unselected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
+Candidate costs and annual weights have been selected for 16G-GEP only. The 16G-NET synthetic topology is reused by 16G-TEP with three candidate circuits; additional years remain unselected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
 three reserved variants with no method selected; complete Chapter 11 first
 and obtain the authors' supplementary research.
 
@@ -275,3 +275,21 @@ selection remain documented implementation choices for review; see the audit.
 The schema and file equality checks do not establish UC feasibility,
 investment adequacy, exact upstream replication or Julia/Pyomo numerical
 parity. These are separate chapter and implementation gates.
+
+
+## 16G-TEP
+
+The [TEP overlay](variants/16G-TEP) preserves the 16G-NET and 16G-GEP
+inputs and fixes the GEP generation portfolio. Three synthetic parallel
+AC circuits use annual cost-only proxies from the pinned openTEPES NG2030
+case, derived in `build_tep_case.py` from the recorded overnight costs and
+fixed charge rate. Source circuit identities and nontransferred fields
+are recorded in `transmission_assumptions.json`. The data manifest hashes
+all consumed predecessor inputs and generated overlay tables.
+
+```bash
+python examples/data/compass_16g/build_tep_case.py --check
+```
+
+See [Chapter 9 review](../../../metadata/chapter_09_review.md) for the
+source audit and limitations.
