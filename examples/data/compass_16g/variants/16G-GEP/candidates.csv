@@ -1,0 +1,4 @@
+g,technology,max_new_mw,profile_proxy,source_mw,source_cost_meur,fixed_charge_rate,thermal_availability,source_case,source_generator,source_blob,pAnnualInvestmentCost
+NewWind,Wind,1200,WindFarm_1,148.3,148.3,0.075,1.0,RTS-GMLC_6y,309_WIND_1_NEW,ab2b2e0337fad9024b31ed2dd61e8124edc064fe,75000.0
+NewSolar,Solar,600,SolarPV_1,2000,3000,0.08,1.0,9n7y,SolarPV_2,15b0cb1f30f4b6bcdebfbea448af78868fdc636e,120000.0
+NewOCGT,Gas,1000,OCGT_1,55,30,0.075,0.966,RTS-GMLC_6y,101_CT_1_NEW,ab2b2e0337fad9024b31ed2dd61e8124edc064fe,40909.09090909091

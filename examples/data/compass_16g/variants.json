@@ -137,13 +137,40 @@
       ]
     },
     {
-      "id": "16G-GEP", "chapter": "06", "status": "planned_blocked", "predecessor": "16G-ED",
+      "id": "16G-GEP",
+      "chapter": "06",
+      "status": "materialized",
+      "predecessor": "16G-ED;COMPASS-16G",
       "purpose": "Investment and weighted operation.",
-      "selection": {"operating_states": "documented original states or selected chronological inputs", "asset_rule": "existing assets plus sourced candidate extensions"},
-      "probability_treatment": "explicit conditional or scenario weights; not annual frequency",
-      "active_constraints": ["capacity investment", "operating balance and bounds"],
-      "extensions": ["candidate generation data", "annual weights and accounting convention"],
-      "blocker": "A seven-day source horizon is not verified annual data; assign explicit teaching weights and candidate assumptions in Chapter 6."
+      "selection": {
+        "operating_states": "all 168 hours in WS003, WS021, WS029",
+        "asset_rule": "18 non-storage existing assets plus three synthetic candidate blocks"
+      },
+      "probability_treatment": "0.5, 0.3, 0.2 across paths; 8736 conditional accounting hours per path, probabilities multiply operating costs only",
+      "active_constraints": [
+        "investment block limits and installed capacity stock",
+        "available generation bounds and power balance",
+        "bounded shortage"
+      ],
+      "extensions": [
+        "candidate annual cost rates from openTEPES 9n7y and RTS-GMLC_6y source rows",
+        "synthetic block sizes, proxy profiles and 52-week accounting"
+      ],
+      "materialized_path": "variants/16G-GEP",
+      "sensitivities": [
+        {
+          "id": "no_build",
+          "change": "Fix all build decisions to zero"
+        },
+        {
+          "id": "relaxed",
+          "change": "Relax binary builds to [0,1]"
+        },
+        {
+          "id": "peak",
+          "change": "Tenfold weight of path maximum demand hour with same annual hours"
+        }
+      ]
     },
     {
       "id": "16G-BND", "chapter": "07", "status": "planned_blocked", "predecessor": "16G-GEP",

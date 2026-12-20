@@ -1,0 +1,41 @@
+{
+  "case_id": "16G-GEP",
+  "schema_version": "1.0",
+  "predecessor": "16G-ED;COMPASS-16G",
+  "accounting_hours": 8736,
+  "scenarios": {
+    "WS003": 0.5,
+    "WS021": 0.3,
+    "WS029": 0.2
+  },
+  "states_per_scenario": 168,
+  "selection": "All three positive-probability paths; all 18 non-storage assets; no storage operation or investment; existing capacities unchanged.",
+  "weights": "52 repeats of each one-hour state per conditional path. Peak case: peak demand hour per path gets 520 repeats, remaining 167 states share 8216 repeats. Both sum to 8736 h per path. Probabilities multiply operating costs only.",
+  "candidates": "Source overnight cost for entire nameplate project (M EUR) times fixed-charge rate divided by source MW; transferred per MW to synthetic blocks. Proxy renewable profiles and variable costs from canonical 16G; constant gas availability from source CT. No cost year harmonization or representation of a real project.",
+  "source_repository": "https://github.com/IIT-EnergySystemModels/openTEPES",
+  "source_commit": "7bc695ef0db117594638d0d9b4c0916c0f18a0d3",
+  "source_paths": {
+    "9n7y": "openTEPES/cases/9n7y/oT_Data_Generation_9n7y.csv",
+    "RTS-GMLC_6y": "openTEPES/cases/RTS-GMLC_6y/oT_Data_Generation_RTS-GMLC_6y.csv"
+  },
+  "source_documentation": "https://opentepes.readthedocs.io/en/latest/InputData.html",
+  "openSDUC_comparator": "https://github.com/IIT-EnergySystemModels/openSDUC/blob/c4cad6af2080956cd1e25a816ee4c5cfa03c8582/openSDUC/16g/oUC_Data_Generation_16g.csv (blob cd01cdf02d1d01e79f2fafcb901aead773ab6b13); upstream differs; do not replace canonical COMPASS dataset.",
+  "canonical_sha256": {
+    "assets.csv": "113709948ddf591efbd9407a693f32c325ddc5b08fe9a16e397955db485ec8bb",
+    "demand.csv": "aaa9a4d1e7f0f4cb9987acb31b5d75f962cab9ca0af5a8b3faf722129df5490f",
+    "intervals.csv": "5fd9028d24fbe4383b105706f4f4f86b14686d880d8a9f5f60bd6fb9f993aded",
+    "maximum_output.csv": "b57b11d072bfcca56f8392bd6026732d6c74a4a86efa3b80a2679435900fab3c",
+    "reserves.csv": "754fc3c05bd2f9fe0a01e0f3796119d2d533820082835be7760b407f829930d5",
+    "run_of_river.csv": "b62ce590c5e0fd270b4569ff0e49c15b028a7d662e0947c253911ab28be5c94a",
+    "scenarios.csv": "b7ba4cafa0e9dfe79e1e920f68b98eef79fe538c75fa0521a80530cdcad7704d",
+    "storage_inflows.csv": "09cee0ebeb41a661652637ca2a389a3c2bb4ac617946f4b3b389e28e8547a64a",
+    "system.csv": "7432516549f5f80177bd482551d76990a1f013afb41509fe11d8710fa84aee85"
+  },
+  "generated_sha256": {
+    "assets.csv": "48a58e700397f0cd6908c93c1c005abc0eb2d10460727b78f3129c3e8026f12a",
+    "states.csv": "b1850783f754109e2fda8be05c857d8b60b02ac648962e6d6a6b1366e2a9ad9d",
+    "availability.csv": "38c81ba9c7ed46024f51c6dbee247ed199e1cce3a04324adc15118ff108d7f35",
+    "candidates.csv": "10ec89d607bfd82446b740117ade6006c1c866e3061dc3508915f2c6d74cc794",
+    "system.csv": "7e916d8957d8620a23721ef3fc072ccb29473f43a42dc7390bf93ba1b8842548"
+  }
+}

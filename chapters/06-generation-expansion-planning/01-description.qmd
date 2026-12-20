@@ -1,3 +1,71 @@
 ## Description
 
-<!-- TODO: Add section content. -->
+A system planner must decide whether to add capacity now or pay the cost of operating the existing fleet and possibly leaving demand unserved in the future. An investment may be justified even if the plant operates rarely. A peaking plant can avoid shortages during a small number of expensive hours, whereas a renewable plant can reduce fuel expenditure over many hours. Neither benefit can be estimated from installed power alone. The planner needs an operating model that evaluates the consequences of each investment portfolio.
+
+Generation expansion planning (GEP) determines the type, capacity and, in a dynamic model, timing of new generating facilities. A central planner may minimize system cost subject to operating and policy requirements. A generation company instead evaluates its expected revenues, expenditures and risks, which depend on market prices and competitors' decisions. The two objectives need not produce the same investments [@ramos2024GEP, PDF pp. 7–18; @koltsaklis2018GEP; @conejo2016Investment]. We derive a central cost minimization model from the economic dispatch of Chapter 2. The planning problem is static: it represents one accounting year and one investment decision before operating uncertainty is realized.
+
+### Comparing investments
+
+When existing assets cannot supply demand economically in every relevant operating condition, the investment alternatives compete through two types of cost.
+
+| Component | Unit | Treatment |
+|:----------|:-----|:----------|
+| Annualized cost of the new capacity | EUR/MW/year | Paid for installed candidate capacity, even if it does not operate |
+| Variable generation costs | EUR/MWh | Paid on the electrical energy actually dispatched |
+| Cost of unserved energy | EUR/MWh | Penalizes unmet demand in each operating state |
+
+A fixed charge rate converts an overnight project cost to an annual payment. For example, if a 100 MW project has an investment cost of EUR 80 million and a fixed charge rate of 0.08, the annual cost is EUR 6.4 million, or EUR 64,000/MW/year. Do not add the full overnight cost to the annual payment in the same accounting year. If the fixed charge includes fixed operating costs, do not count those costs again. A dynamic model instead accounts for the timing of cash flows, commissioning, asset lifetime and retirements; Chapter 11 develops the multi-year extension.
+
+Investment analyses may also impose emissions limits, renewable generation targets or a reliability criterion. For example, the static GEP model in the lecture includes a total emissions limit. A cost of unserved energy offers economic recourse, but is not equivalent to a reliability constraint. A model with a finite penalty can optimally choose positive shortage. A resource adequacy assessment requires appropriate weather, outage and demand data, reliability criteria and temporal representation.
+
+### Connecting planning and operation
+
+The structure follows the investment and operation hierarchy in Ramos's GEP lecture [@ramos2024GEP, PDF pp. 46–58] and the broader analysis in [@ramos1989GEP]. A project can be modeled as divisible capacity or a discrete build. Discrete projects require a mixed-integer linear programme (MILP) when operation is linear; divisible capacity yields a linear programme (LP). An investment decision is common to every future operating scenario, while output changes with demand and available renewable production.
+
+```{mermaid}
+flowchart LR
+    I["Choose generation<br/>capacity once"] --> O1["Operating states:<br/>WS003"]
+    I --> O2["Operating states:<br/>WS021"]
+    I --> O3["Operating states:<br/>WS029"]
+    O1 --> C["Expected annual<br/>operating cost"]
+    O2 --> C
+    O3 --> C
+    I --> A["Annual investment cost"]
+    A --> T["Total annual cost"]
+    C --> T
+```
+
+The [openTEPES model](https://github.com/IIT-EnergySystemModels/openTEPES) provides a practical example of this hierarchy extended to generation, storage and transmission planning [@ramos2022OpenTEPES]. It can represent multiple investment years, unit commitment, network constraints and storage operation. [openSDUC](https://github.com/IIT-EnergySystemModels/openSDUC) focuses on short-term stochastic operation. The models answer complementary questions: openSDUC addresses how to operate a given fleet; openTEPES can change the fleet itself. In a detailed GEP, commitment is limited by installed capacity and storage power and energy capacities must be accounted for. Here we deliberately keep operation continuous and independent by state. The model provides a direct benchmark for Chapter 7, where the investment and dispatch decisions are separated computationally.
+
+### The 16G-GEP teaching case
+
+The model retains the eighteen non-storage assets of the COMPASS-16G case (the selection rule of Chapter 2), all 168 original hourly states in each of the three positive-probability paths, and the original marginal costs, demand, and available production. The four storage assets are omitted: independently weighted hours cannot conserve energy across time without additional chronological structure. Run-of-river output remains limited by contemporaneous inflow and nameplate capacity. Thermal units are continuously dispatchable. No commitment, reserves, ramps, additional emissions constraints, outages or network restrictions are imposed. The audited canonical variable cost already includes the canonical emissions price where applicable.
+
+The openSDUC 16g upstream example was checked as a comparator. Its fleet and profiles are not the same as COMPASS's canonical dataset. For instance, the upstream generation CSV contains 18 assets, including 350 MW nuclear units, whereas COMPASS contains 22 assets and 250 MW nuclear units. Replacing the canonical data would invalidate comparisons across chapters. No upstream fleet or profiles are substituted.
+
+Three candidate blocks are added. Their capacity limits are teaching assumptions, not the sizes of the source projects. They may be interpreted as groups of units developed together. The annual costs per MW are calculated from selected rows of openTEPES's [9n7y](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/9n7y/oT_Data_Generation_9n7y.csv) and [RTS-GMLC_6y](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/RTS-GMLC_6y/oT_Data_Generation_RTS-GMLC_6y.csv) case inputs. The source documentation defines `FixedInvestmentCost` in million EUR for the project and `FixedChargeRate` as the annualizing factor. Divide their product by the source project nameplate power, converting million EUR to EUR.
+
+| Candidate | Assumed block (MW) | Source power (MW) | Source cost (M EUR) | Charge rate | Annual cost (EUR/MW/year) |
+|:----------|-------------------:|-----------------:|--------------------:|------------:|-------------------------:|
+| NewWind | 1,200 | 148.3 | 148.3 | 0.075 | 75,000 |
+| NewSolar | 600 | 2,000 | 3,000 | 0.08 | 120,000 |
+| NewOCGT | 1,000 | 55 | 30 | 0.075 | 40,909.09 |
+
+The source row identifiers are `309_WIND_1_NEW`, `SolarPV_2` and `101_CT_1_NEW`, respectively. This transfer is an illustrative linear scaling; the costs have not been harmonized to a common price year, location or plant design and are not current market estimates. No additional annual fixed O&M is assumed. The [candidate data and manifest](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g/variants/16G-GEP) record the conversions, source blob identifiers and assumptions. The renewable candidates use the per-unit profiles of the canonical WindFarm_1 and SolarPV_1, and their zero variable costs. NewOCGT uses the canonical OCGT_1 variable cost of EUR 109.6/MWh and a constant availability of 0.966 from the openTEPES CT candidate. This availability is an assumed deterministic derating, not a stochastic outage model.
+
+### Representing a year
+
+There are three conditional weekly paths, not three observed annual weather series. We use the openTEPES accounting convention of 52 weeks (8,736 h). Each original one-hour state represents 52 hours of the year within its path. The weights of WS003, WS021 and WS029 are 0.5, 0.3 and 0.2. Their probabilities multiply operating costs and energy totals, not investment cost. Thus the expected represented duration is 8,736 h, not three times that amount. The supplied mean and derived expected inputs are excluded.
+
+The sensitivity increases the number of repeats of the maximum-demand hour in each path from 52 to 520. The remaining 167 states share the other 8,216 hours; annual duration is unchanged. This is a hypothetical stress weighting, not a forecast. The highest gross demand hour is not necessarily the hour with the least available capacity or the highest shortage. This distinction matters when selecting representative states for planning.
+
+The four calculations are:
+
+| Case | Investment | Time weights |
+|:-----|:-----------|:-------------|
+| no_build | All three candidate blocks forbidden | Equal within each path |
+| base | Binary decisions for the three blocks | Equal within each path |
+| relaxed | Divisible capacity, up to the same limits | Equal within each path |
+| peak | Binary decisions | Greater weight on peak-demand states |
+
+Before solving, predict which project will be built. Wind competes with fuel costs in hours when its output displaces costly generation. Gas competes mainly with expensive shortage; its available output is nearly independent of weather in this representation. Compare the annual savings attributable to a project against its annualized cost, not only its marginal cost. Then examine whether the answer changes when capacity is divisible or peak demand is more frequent.

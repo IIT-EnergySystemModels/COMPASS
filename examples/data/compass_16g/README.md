@@ -202,11 +202,30 @@ python examples/data/compass_16g/build_hyd_case.py --check
 See [Chapter 5 review](../../../metadata/chapter_05_review.md) for case
 definition, source locators, independent objectives, water value and checks.
 
+## 16G-GEP
+
+The [16G-GEP variant](variants/16G-GEP) materializes the 18 non-storage assets
+and 504 conditional operating states from the canonical data, and adds
+three explicitly synthetic project blocks. Candidate annualized cost rates
+are derived from three specific openTEPES example rows, recorded in
+`candidates.csv` and the manifest with source blob identifiers. The
+openSDUC upstream case was checked but never substitutes the book's
+canonical operating inputs. Use 52 weeks (8736 hours) within each scenario
+and multiply operating costs by scenario probabilities. Storage and
+commitment are excluded to isolate the investment/dispatch coupling.
+
+```bash
+python examples/data/compass_16g/build_gep_case.py --check
+```
+
+See [Chapter 6 review](../../../metadata/chapter_06_review.md) for assumptions,
+independent enumeration and relaxed LP results.
+
 ## Later cases
 
 Other variants are `planned_blocked` until their inputs and assumptions have
 been resolved.  Later cases reuse the same original asset/time identities.
-No candidate investment costs, annual weights, new network topology or additional years have been selected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
+Candidate costs and annual weights have been selected for 16G-GEP only. Network topology and additional years remain unselected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
 three reserved variants with no method selected; complete Chapter 11 first
 and obtain the authors' supplementary research.
 

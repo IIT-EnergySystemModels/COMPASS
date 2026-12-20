@@ -9,8 +9,8 @@ gd,subset,gd,g,eligible IDs,1,Assets eligible to provide downward reserve,Explic
 sc,set,sc,-,scenario IDs,1,Scenario paths,Include positive-probability paths in stochastic example,04,04;05;06;07;09;11,D: scenarios; 16g: Scenario,core
 r,set,r,-,reservoir IDs,1,Water reservoirs,Separate physical water-volume state from electrical-energy storage,05,05,E: reservoir,core
 y,set,y,-,ordered planning-year IDs,1,Investment or accounting years,Order explicitly; no arithmetic on IDs,11,11,16g: Period (verify semantic correspondence),proposed
-ge,subset,ge,g,existing asset IDs,1,Existing generation assets,Disjoint from candidate assets in a model instance,06,06;07;09;11,F: existing fleet,proposed
-gn,subset,gn,g,candidate asset IDs,1,Candidate generation assets,Disjoint from ge,06,06;07;11,F: candidate plants,proposed
+ge,subset,ge,g,existing asset IDs,1,Existing generation assets,Disjoint from candidate assets in a model instance,06,06;07;09;11,F: existing fleet,core
+gn,subset,gn,g,candidate asset IDs,1,Candidate generation assets,Disjoint from ge,06,06;07;11,F: candidate plants,core
 k,set,k,-,ordered iteration IDs,1,Decomposition algorithm iterations,"Algorithm index, not necessarily a model axis",07,07,D: iterations,proposed
 b,set,b,-,bus IDs,1,Electrical buses,One reference angle per connected electrical island,08,08;09;11,G: nodes,proposed
 l,set,l,-,line IDs,1,Oriented electrical circuits,Distinct circuits even if endpoints coincide,08,08;09;11,G: lines,proposed
@@ -54,10 +54,10 @@ pMaxReservoirVolume,parameter,WV^{max},r,nonnegative real,hm3,Maximum stored wat
 pHydroConversion,parameter,HC,g,positive real,MWh/hm3,Electric energy produced per hm3 turbined,Linear constant-head teaching approximation; assign water balance links explicitly,05,05,E: hydro production,core
 pTerminalReservoirVolume,parameter,WV^{end},r,nonnegative real,hm3,Terminal target for physical water volume,Only use where selected,05,05,E: terminal condition,core
 pTimeWeight,parameter,WT,n,nonnegative real,1,Number of times an operating state is represented,Apply to represented costs/energy totals; not physical step length or transition count by default,06,06;07;09;11,F: load-level weights,core
-pExistingPowerCapacity,parameter,CAP^0,g,nonnegative real,MW,Installed existing generation capacity at baseline,Not time-varying available generation limit,03,03;04;05;06;07;08;09;11,F: existing capacity,proposed
-pMaxNewCapacity,parameter,"CAP^{new,max}",gn,nonnegative real,MW,Maximum permitted candidate capacity addition,Candidate-specific,06,06;07;11,F: candidate limits,proposed
+pExistingPowerCapacity,parameter,CAP^0,g,nonnegative real,MW,Installed existing generation capacity at baseline,Not time-varying available generation limit,03,03;04;05;06;07;08;09;11,F: existing capacity,core
+pMaxNewCapacity,parameter,"CAP^{new,max}",gn,nonnegative real,MW,Maximum permitted candidate capacity addition,Candidate-specific,06,06;07;11,F: candidate limits,core
 pAvailability,parameter,AV,n;g,"real [0,1]",1,Available fraction of installed generating capacity,Available power = fraction times installed capacity where modeled,02,02;03;04;05;06;07;08;09;11,16g: derive only if documented; F: capacity availability,core
-pAnnualInvestmentCost,parameter,AIC,gn,nonnegative real,EUR/MW/year,Annualized generation investment cost per MW,"Use annual accounting, not alongside full upfront capex for same investment",06,06;07;11,F: investment cost; book annual convention,proposed
+pAnnualInvestmentCost,parameter,AIC,gn,nonnegative real,EUR/MW/year,Annualized generation investment cost per MW,"Use annual accounting, not alongside full upfront capex for same investment",06,06;07;11,F: investment cost; book annual convention,core
 pAnnualFixedCost,parameter,AFC,g,nonnegative real,EUR/MW/year,Annual fixed O&M per installed MW,Separate from thermal no-load cost,06,06;07;11,F: fixed costs,proposed
 pCutIntercept,parameter,CUT^0,k,real,EUR,Benders cut intercept,Sign derived from chosen recourse problem,07,07,D: Benders cuts,proposed
 pCutCoefficient,parameter,CUT,k;gn,real,EUR/MW,Benders cut slope in candidate capacity,For capacity-based master; rescale if variable unit changes,07,07,D: Benders cuts,proposed
@@ -88,8 +88,8 @@ vSpillage,variable,s,n;e,nonnegative real,MWh,Energy spilled from storage during
 vReservoirVolume,variable,wv,n;r,nonnegative real,hm3,Stored physical water at interval end,"Use volume conservation, not simultaneous equivalent electrical balance for same reservoir",05,05,E: reservoir storage,core
 vWaterRelease,variable,wr,n;r,nonnegative real,hm3,Water released through turbines during interval,Positive withdrawal; convert using production relation,05,05,E: turbinated water,core
 vWaterSpillage,variable,ws,n;r,nonnegative real,hm3,Water spilled from reservoir during interval,Positive withdrawal; routed downstream if applicable,05,05,E: spillage,core
-vNewCapacity,variable,cap^{new},gn,nonnegative real,MW,New generation capacity added at decision stage,First-stage or stage-dependent by information structure,06,06;07;11,F: generation investment,proposed
-vInstalledCapacity,variable,cap,g,nonnegative real,MW,Installed generation capacity available in accounting year,Existing plus additions minus retirements where modeled,06,06;07;11,F: installed capacity,proposed
+vNewCapacity,variable,cap^{new},gn,nonnegative real,MW,New generation capacity added at decision stage,First-stage or stage-dependent by information structure,06,06;07;11,F: generation investment,core
+vInstalledCapacity,variable,cap,g,nonnegative real,MW,Installed generation capacity available in accounting year,Existing plus additions minus retirements where modeled,06,06;07;11,F: installed capacity,core
 vRetiredCapacity,variable,cap^{ret},g,nonnegative real,MW,Capacity retired at decision stage,Cannot retire more than available capacity,11,11,book multi-year extension,proposed
 vTheta,variable,theta^{rec},-,real,EUR,Master approximation of recourse cost,Bound/cuts according to chosen recourse problem; not voltage angle,07,07,D: Benders auxiliary objective,proposed
 vLineFlow,variable,f,n;l,real,MW,Signed active-power flow in oriented line,Positive from pFromBus to pToBus,08,08;09;11,G: line flow,proposed
@@ -116,7 +116,7 @@ eNonanticipativity,constraint,nonanticipativity,sc;n;t,equality,variable-depende
 eWaterBalance,constraint,water balance,n;r,equality,hm3,Physical water-volume conservation,Use interval volumes and network of water flows,05,05,E: reservoir balance,core
 eHydroProduction,constraint,hydro production,n;g,equality,MWh,Link produced energy to allocated water release,Duration times vOutput = allocated release times conversion,05,05,E: hydro production relation,core
 eReservoirTerminal,constraint,terminal water,r,equality or bound,hm3,Selected terminal reservoir-volume condition,Explicit terminal policy,05,05,E: terminal condition,core
-eCapacityCarryOver,constraint,capacity stock,g,equality,MW,Installed capacity stock accounting,For multi-year add y; use prior stock plus builds minus retirements,06,06;07;11,F: stock accounting,proposed
+eCapacityCarryOver,constraint,capacity stock,g,equality,MW,Installed capacity stock accounting,For multi-year add y; use prior stock plus builds minus retirements,06,06;07;11,F: stock accounting,core
 eBendersOptimalityCut,constraint,optimality cut,k,lower bound,EUR,Lower bound recourse estimate from valid cut,For minimization with LP recourse; verify bound directions,07,07,D: Benders,proposed
 eBendersFeasibilityCut,constraint,feasibility cut,k,inequality,cut-dependent,Exclude investment decisions with infeasible recourse,State scaling and units of cut; needed only if recourse may be infeasible,07,07,D: Benders,proposed
 eLineLimit,constraint,line limit,n;l,two-sided bound,MW,Symmetric active-power transfer constraint,Candidate flow must be zero when unbuilt,08,08;09;11,G: flow limits,proposed
@@ -135,3 +135,5 @@ e_c,subset,E_c,e,charge-capable storage IDs,1,Storage assets with positive charg
 pObjectiveWeight,parameter,w^{obj},sc,positive real,1,Weight of a path objective in a study,1 for a conditional deterministic solve; original probability in RP and EEV; not an altered source probability,04,04;05;06;07;09;11,Chapter 4 evaluation adapter,core
 eFixedPolicy,constraint,fixed policy,sc;n;t,equality,1,Fix first-stage decisions to a previously solved policy,"Implemented on anchor path with nonanticipativity in EEV; do not fix recourse; comparison-table decision family tag is metadata, not a mathematical axis; later models may extend the signature.",04,04,Chapter 4 policy evaluation,core
 eStoragePowerShare,constraint,fractional storage power use,n;e_c,upper bound,1,Limit the sum of charging and discharging utilization fractions,Continuous hourly time-sharing approximation; not binary exclusivity,05,05;11,Chapter 5 teaching extension,core
+vBuildGeneration,variable,z^{gen},gn,"binary or relaxed [0,1]",1,Build decision for candidate generation block,"One binary per block; [0,1] only for divisible capacity or LP relaxation",06,06;07;11,openTEPES: generation investment,core
+eCandidateBuild,constraint,candidate build,gn,equality,MW,Link new power capacity to candidate build fraction,New MW equals maximum candidate block times build fraction,06,06;07;11,Chapter 6 teaching extension,core
