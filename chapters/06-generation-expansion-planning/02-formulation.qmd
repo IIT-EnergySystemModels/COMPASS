@@ -1,3 +1,103 @@
 ## Formulation
 
-<!-- TODO: Add section content. -->
+Let the first-stage decision be installed generation capacity. Once the operating conditions are known, each state is solved with the same installed capacity. The formulation has complete recourse because unserved demand can cover any shortfall and generation can be curtailed. The independent states intentionally omit intertemporal constraints.
+
+### Sets and parameters
+
+Use the notation of Chapters 1–4, adding the existing and candidate subsets. Scenario indices precede time and asset indices. The weights describe repetitions within one scenario; they do not alter physical interval duration.
+
+| Symbol | Identifier | Unit | Definition |
+|:-------|:-----------|:-----|:-----------|
+| $g$ | `g` | 1 | Generating assets, partitioned into $ge$ (existing) and $gn$ (candidate) |
+| $sc,n$ | `sc,n` | 1 | Scenario and operating state |
+| $D_{sc,n}$ | `pDemand` | MW | Power demand |
+| $DUR_n$ | `pDuration` | h | Physical duration |
+| $WT_{sc,n}$ | `pTimeWeight` | 1 | Number of repeats within the conditional path |
+| $PROB_{sc}$ | `pScenarioProbability` | 1 | Scenario probability |
+| $CAP^0_g$ | `pExistingPowerCapacity` | MW | Existing capacity (zero for candidates) |
+| $CAP^{new,max}_{gn}$ | `pMaxNewCapacity` | MW | Maximum candidate addition |
+| $AV_{sc,n,g}$ | `pAvailability` | 1 | Available fraction of installed generating capacity |
+| $AIC_{gn}$ | `pAnnualInvestmentCost` | EUR/MW/year | Annualized cost of capacity addition |
+| $CV_g$ | `pVariableCost` | EUR/MWh | Variable generation cost |
+| $CENS$ | `pUnservedEnergyCost` | EUR/MWh | Shortage penalty |
+
+The accounting condition is
+
+$$
+\sum_{sc} PROB_{sc}=1,\qquad
+\sum_n WT_{sc,n} DUR_n=8736\quad \forall sc .
+$$ {#eq-gep-weights}
+
+In other applications, the accounting horizon must match the investment and operating cost definition. A probability is not a count of physical hours.
+
+### Decision variables
+
+| Symbol | Identifier | Domain | Unit |
+|:-------|:-----------|:-------|:-----|
+| $z^{gen}_{gn}$ | `vBuildGeneration` | Binary; $[0,1]$ for the relaxation | 1 |
+| $cap^{new}_{gn}$ | `vNewCapacity` | Nonnegative | MW |
+| $cap_g$ | `vInstalledCapacity` | Nonnegative | MW |
+| $gp_{sc,n,g}$ | `vOutput` | Nonnegative | MW |
+| $ens_{sc,n}$ | `vUnservedPower` | $[0,D_{sc,n}]$ | MW |
+
+Investment and capacity are indexed by asset only, which enforces the information timing without explicit scenario-copy equality constraints. Output and shortage are scenario and state dependent.
+
+### Objective
+
+Minimize the annualized cost of one investment portfolio plus expected variable operating and shortage costs:
+
+$$
+\min C =
+\sum_{gn} AIC_{gn} cap^{new}_{gn}
++\sum_{sc} PROB_{sc}\sum_n WT_{sc,n} DUR_n
+\left(\sum_g CV_g gp_{sc,n,g}+CENS\,ens_{sc,n}\right).
+$$ {#eq-gep-objective}
+
+`eTotalCost` is in EUR for the one-year accounting horizon. The $AIC$ term does not receive a time or probability multiplier. The product of MW and physical hours is MWh; repeat counts represent the energy supplied over the year. Fixed costs of existing assets are omitted as constants, and no retirements are optimized.
+
+### Investment and operation constraints
+
+A candidate is either not built or has its full block installed in the discrete model:
+
+$$
+cap^{new}_{gn}=CAP^{new,max}_{gn} z^{gen}_{gn}
+\qquad \forall gn.
+$$ {#eq-gep-build}
+
+This is `eCandidateBuild`. For divisible projects relax the binary domain to $0\le z^{gen}_{gn}\le1$. The associated capacity bounds are $0\le cap^{new}_{gn}\le CAP^{new,max}_{gn}$. The relaxation has a feasible set containing that of the MILP. Therefore its minimum objective is a lower bound on the discrete optimum; a fractional build is not a discrete project.
+
+Installed capacity follows the existing stock or addition:
+
+$$
+cap_g=\begin{cases}
+CAP^0_g & g\in ge,\\
+cap^{new}_g & g\in gn.
+\end{cases}
+$$ {#eq-gep-stock}
+
+`eCapacityCarryOver` implements this one-year stock relation. Multi-year accumulation, commissioning dates and retirements are omitted here.
+
+The maximum production of each unit in each state is limited by the capacity that is actually installed and its availability:
+
+$$
+0\le gp_{sc,n,g}\le AV_{sc,n,g}\,cap_g
+\qquad \forall sc,n,g.
+$$ {#eq-gep-output}
+
+`eMaxOutput` is linear because availability is a parameter. An unbuilt plant cannot produce. For the existing renewable assets, availability is source maximum generation divided by existing nameplate capacity. For candidate renewable plants it is the corresponding canonical proxy profile. Curtailment is allowed. With no thermal commitment constraints, generation can range continuously from zero to available output. A detailed UC planning model would instead require commitment and output to be consistent with the built capacity.
+
+Each operating state satisfies the single-node electricity balance:
+
+$$
+\sum_g gp_{sc,n,g}+ens_{sc,n}=D_{sc,n}
+\qquad \forall sc,n,
+\qquad 0\le ens_{sc,n}\le D_{sc,n}.
+$$ {#eq-gep-balance}
+
+`eBalance` is in MW, not MWh or expected MW. Do not multiply or average the balance by probabilities across scenarios: demand must be balanced separately in each state. If a candidate portfolio is fixed, every state is a continuous economic dispatch with a finite shortage penalty. Because the model uses no other operational links, the direct problem can be checked by merit order for each portfolio.
+
+### Interpretation and scaling
+
+For a single candidate, building is worthwhile only if the reduction in expected operating and shortage costs exceeds the annual project cost, evaluated with all other decisions held fixed. Interactions matter: two projects may compete to displace the same expensive energy. Adding the savings of isolated projects can overestimate their joint benefit.
+
+For $K$ independent binary blocks there are $2^K$ possible portfolios. With $S$ scenarios, $N$ states and $G$ generators, the direct model has $SNG$ output variables before other decisions are added. The 16G-GEP example has three binary build decisions, 21 generation assets and 504 operating states (10,584 output variables). There are only eight discrete portfolios, so enumeration is an independent check. Larger cases require a solver or a decomposition method. Chapter 7 will use the same direct formulation and the separation between shared capacity and continuous dispatch recourse.

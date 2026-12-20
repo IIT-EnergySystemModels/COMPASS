@@ -73,6 +73,16 @@ jobs:
           name: hyd-python
           path: hyd-python/
           if-no-files-found: error
+      - name: Check generation expansion inputs and solve the Python suite
+        run: |
+          uv run --locked python examples/data/compass_16g/build_gep_case.py --check
+          uv run --locked python examples/python/generation_expansion.py gep-python
+          uv run --locked python examples/validation/gep_reference.py gep-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gep-python
+          path: gep-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -132,6 +142,16 @@ jobs:
         with:
           name: hyd-julia
           path: hyd-julia/
+          if-no-files-found: error
+      - name: Solve and validate the Julia generation expansion suite
+        run: |
+          python3 examples/data/compass_16g/build_gep_case.py --check
+          julia --project=. examples/julia/generation_expansion.jl gep-julia
+          python3 examples/validation/gep_reference.py gep-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gep-julia
+          path: gep-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -221,3 +241,22 @@ jobs:
         run: |
           python3 examples/data/compass_16g/build_hyd_case.py --check
           python3 examples/validation/hyd_reference.py hyd-python hyd-julia
+
+  compare-gep:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gep-python
+          path: gep-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: gep-julia
+          path: gep-julia
+      - name: Verify both GEP optima and every operating state
+        run: |
+          python3 examples/data/compass_16g/build_gep_case.py --check
+          python3 examples/validation/gep_reference.py gep-python gep-julia

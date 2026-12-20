@@ -1,3 +1,20 @@
 ## Example in Python
 
-<!-- TODO: Add section content. -->
+The [Pyomo implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/generation_expansion.py) reads the shared 16G-GEP inputs. From the repository root, regenerate or check the case inputs and solve the four cases:
+
+```bash
+python examples/data/compass_16g/build_gep_case.py --check
+uv run --locked python examples/python/generation_expansion.py gep-python
+uv run --locked python examples/validation/gep_reference.py gep-python
+```
+
+The model separates candidate investments from installed capacity. Before constructing the model, the data loader checks asset and scenario coverage, availability bounds, and the annual duration of each conditional scenario.
+
+```python
+m.eCandidateBuild = pyo.Constraint(m.GN, rule=lambda m, g:
+    m.vNewCapacity[g] == s.assets[g]["pMaxNewCapacity"] * m.vBuildGeneration[g])
+m.eMaxOutput = pyo.Constraint(m.N, m.G, rule=lambda m, sc, n, g:
+    m.vOutput[sc, n, g] <= s.availability[sc, n][g] * m.vInstalledCapacity[g])
+```
+
+The objective includes annualized investment once per candidate. The method `s.hours((sc,n))` returns probability times duration times repeat count for each state. The complete implementation checks that HiGHS reports an optimal termination before reading values. It exports every state dispatch, the candidate capacities and the objective in CSV tables.

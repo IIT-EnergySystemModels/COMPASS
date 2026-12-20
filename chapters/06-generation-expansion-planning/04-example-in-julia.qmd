@@ -1,3 +1,131 @@
 ## Example in Julia
 
-<!-- TODO: Add section content. -->
+The [JuMP implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/generation_expansion.jl) reads the same files and uses the same investment and operating boundaries:
+
+```bash
+julia --project=. examples/julia/generation_expansion.jl gep-julia
+python examples/validation/gep_reference.py gep-julia
+```
+
+The corresponding constraints use the scenario-state tuple `k = (sc,n)`.
+
+```julia
+@constraint(model, eCandidateBuild[g in s.gn],
+    vNewCapacity[g] == s.maximum_new[g]*vBuildGeneration[g])
+@constraint(model, eMaxOutput[k in s.states, g in s.g],
+    vOutput[k,g] <= s.availability[(k,g)]*vInstalledCapacity[g])
+```
+
+Both implementations optimize in HiGHS and return normalized results. An independent merit-order enumeration calculates the discrete optimum in all eight portfolios. The LP relaxation is checked against an independently assembled sparse SciPy LP. The verifier recalculates power balance, candidate domains, output bounds and all cost components from each exported solution. Equal objectives and primal feasibility do not require identical generator schedules when optima are nonunique.
+
+### Compare the results
+
+The following code executes both models independently and validates the returned results.
+
+```{python}
+#| echo: false
+import csv
+import math
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+while not (root / "examples/python/generation_expansion.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+cases = ("no_build", "base", "relaxed", "peak")
+costs, capacities, components = {}, {}, {}
+with tempfile.TemporaryDirectory() as directory:
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/generation_expansion.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/generation_expansion.jl"]),
+    ):
+        target = Path(directory) / language
+        subprocess.run(command + [str(target)], cwd=root, check=True, capture_output=True, text=True, timeout=300)
+        subprocess.run([sys.executable, "examples/validation/gep_reference.py", str(target)],
+                       cwd=root, check=True, capture_output=True, text=True, timeout=120)
+        costs[language] = {r["case_id"]: float(r["objective"]) for r in read_csv(target/"results.csv")}
+        capacities[language] = {(r["case_id"],r["g"]):float(r["new_mw"]) for r in read_csv(target/"builds.csv")}
+        inputs = root/"examples/data/compass_16g/variants/16G-GEP"
+        assets = {r["g"]:r for r in read_csv(inputs/"assets.csv")}
+        states = {(r["sc"],r["n"]):r for r in read_csv(inputs/"states.csv")}
+        penalty = float(read_csv(inputs/"system.csv")[0]["pUnservedEnergyCost"])
+        for case in cases:
+            investment = sum(q*float(assets[g]["pAnnualInvestmentCost"]) for (c,g),q in capacities[language].items() if c==case)
+            generation, shortage = 0., 0.
+            for r in read_csv(target/"dispatch.csv"):
+                if r["case_id"] != case:
+                    continue
+                state=states[r["sc"],r["n"]]
+                hours=float(state["pDuration"])*float(state["pScenarioProbability"])*float(state["peak_weight" if case=="peak" else "base_weight"])
+                generation+=hours*sum(float(r[g])*float(a["pVariableCost"]) for g,a in assets.items())
+                shortage+=hours*float(r["unserved_mw"])*penalty
+            components[language,case]=(investment,generation,shortage)
+            print(f"{language} GEP {case}: EUR {costs[language][case]:,.6f}")
+            assert math.isclose(sum(components[language,case]),costs[language][case],rel_tol=1e-9,abs_tol=.05)
+            assert math.isclose(costs[language][case],costs["Python"][case],rel_tol=1e-9,abs_tol=.05)
+```
+
+```{python}
+#| echo: false
+#| label: fig-gep-investment
+#| fig-cap: "Annual cost decomposition in the four studies, and candidate capacities from one optimal Pyomo solution. The relaxed investment cost is lower because the gas block is divisible."
+import matplotlib.pyplot as plt
+import numpy as np
+
+labels=["No build","Binary base","Relaxed","Peak weights"]
+x=np.arange(len(cases))
+fig,(ax,ax2)=plt.subplots(1,2,figsize=(11,4.5),layout="constrained")
+bottom=np.zeros(len(cases))
+for i,(label,color) in enumerate((("Investment","#286090"),("Generation","#a3b7c4"),("Shortage","#b05f1e"))):
+    v=np.array([components["Python",c][i]/1e6 for c in cases])
+    ax.bar(x,v,bottom=bottom,label=label,color=color)
+    bottom+=v
+for i,v in enumerate(bottom):
+    ax.text(i,v+12,f"{v:.1f}",ha="center",fontsize=9)
+ax.set_ylim(0, max(bottom)*1.12)
+ax.set_ylabel("Annual cost (million EUR)")
+ax.set_xticks(x,labels,rotation=20,ha="right")
+ax.legend(fontsize=9,loc="upper right")
+for i,(g,label,color) in enumerate((("NewWind","Wind","#168378"),("NewSolar","Solar","#d6a542"),("NewOCGT","Gas","#64758b"))):
+    ax2.bar(x+(i-1)*.24,[capacities["Python"][c,g] for c in cases],width=.23,color=color,label=label)
+ax2.set_ylabel("New capacity (MW)")
+ax2.set_xticks(x,labels,rotation=20,ha="right")
+ax2.legend(fontsize=9)
+plt.show()
+```
+
+### Interpretation
+
+The independently calculated results, rounded for presentation, are:
+
+| Case | Wind (MW) | Solar (MW) | Gas (MW) | Investment (M EUR/year) | Generation (M EUR/year) | Shortage (M EUR/year) | Total (M EUR/year) |
+|:-----|----------:|-----------:|---------:|------------------------:|------------------------:|----------------------:|-------------------:|
+| no_build | 0 | 0 | 0 | 0.00 | 833.95 | 240.56 | 1,074.51 |
+| base | 1,200 | 0 | 1,000 | 130.91 | 641.49 | 0.00 | 772.40 |
+| relaxed | 1,200 | 0 | 565.96 | 113.15 | 641.48 | 0.31 | 754.94 |
+| peak | 1,200 | 0 | 1,000 | 130.91 | 672.80 | 0.00 | 803.71 |
+
+With no investment the penalty applies to approximately 80,187 MWh of expected annualized unserved energy. In the binary base case the selected wind and gas blocks eliminate shortage in the modeled states. Their annual cost is approximately EUR 131 million, while generation and shortage costs decline by approximately EUR 433 million. The net modeled annual cost reduction is EUR 302 million. These figures depend on the candidate costs, capacity limits, short weekly inputs, shortage penalty, and excluded storage and commitment decisions.
+
+The relaxed solution reduces the total annual cost by EUR 17.46 million compared with the binary case. It installs approximately 566 MW of gas rather than the full 1,000 MW block, but accepts about 104 MWh of expected unserved energy. This lower bound illustrates why risk and cost must both be evaluated before interpreting a relaxed investment as a realizable project. With the increased peak-demand weight, the chosen binary portfolio does not change; the generation cost increases by EUR 31.31 million. This comparison does not imply that peak weighting always has this effect.
+
+@fig-gep-investment separates the cost of installing capacity from the cost of operating it. The case is not a capacity forecast or an adequacy study. It repeats a single week and excludes storage, correlated forced outages, fuel supply limits, the detailed unit constraints of Chapter 3 and the network restrictions of Chapter 8. These omissions can alter optimal investment.
+
+### Exercises
+
+1. Recalculate the annual cost of the wind candidate from its source cost, charge rate and rating. Multiply by the assumed 1,200 MW block. (EUR 90 million/year.) Check the gas block independently.
+2. For one state, calculate available candidate wind production from the existing wind proxy. Explain why doubling installed wind does not necessarily halve the thermal generation requirement.
+3. Explain why the relaxed objective cannot exceed the binary optimum. Would rounding the gas capacity down to zero preserve feasibility without shortage?
+4. Rebuild the variant with a different peak repeat count; distribute the remaining repeats so each scenario still represents 8,736 hours. Predict the investment effect before resolving. Compare both annual cost and expected unserved energy. Do not treat the reweighted case as an estimate of historical frequency.
+5. Enumerate all eight candidate portfolios and check the direct binary optimum. Why is enumeration not a practical algorithm when the candidate set grows to 50 independent projects?
+
+The next chapter develops decomposition methods using this direct generation expansion model and the independent operating problems.

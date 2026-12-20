@@ -214,6 +214,26 @@ def check_hyd(site):
     return count
 
 
+def check_gep(site):
+    """Verify live Pyomo and JuMP GEP solves and chapter references."""
+    relative = Path("chapters/06-generation-expansion-planning/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    fixture = json.loads((ROOT / "examples/validation/gep_reference_objectives.json").read_text())
+    for language in ("Python", "Julia"):
+        for case, evidence in fixture.items():
+            cost = read_metric(output, rf"{language} GEP {case}: EUR ([\d,.]+)", language)
+            require(abs(cost-D(str(evidence["objective"]))) <= D("0.10"), f"{language}: incorrect GEP {case} {cost}")
+    for anchor in ("eq-gep-weights","eq-gep-objective","eq-gep-build","eq-gep-stock",
+                   "eq-gep-output","eq-gep-balance","fig-gep-investment"):
+        require(anchor in page.ids, f"GEP missing rendered anchor {anchor}")
+    count = check_crossrefs(site,[relative])
+    require(count > 0, "No GEP bibliography/equation/figure references were checked")
+    check_placeholders(relative.parent)
+    print(f"GEP: both live solver objectives and {count} cross-references verified",flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -272,6 +292,7 @@ def main(report):
     evidence["uc_checked_links"] = check_uc(SITE)
     evidence["sto_checked_links"] = check_sto(SITE)
     evidence["hyd_checked_links"] = check_hyd(SITE)
+    evidence["gep_checked_links"] = check_gep(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -287,6 +308,7 @@ def main(report):
     check_uc(SITE)
     check_sto(SITE)
     check_hyd(SITE)
+    check_gep(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

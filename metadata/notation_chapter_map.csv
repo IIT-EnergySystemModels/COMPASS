@@ -54,7 +54,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 03,pRoundTripEfficiency,parameter,EF,e,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,pEnergyInflow,parameter,EI,n;e,MWh,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,pTerminalStorage,parameter,I^{end},e,MWh,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
-03,pExistingPowerCapacity,parameter,CAP^0,g,MW,new,proposed,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,pExistingPowerCapacity,parameter,CAP^0,g,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,pAvailability,parameter,AV,n;g,1,reused,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,vOutput,variable,gp,n;g,MW,reused,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,vUnservedPower,variable,ens,n,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
@@ -128,7 +128,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 04,pEnergyInflow,parameter,EI,n;e,MWh,reused,core,Add sc only to scenario-dependent decisions or data
 04,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Add sc only to scenario-dependent decisions or data
 04,pScenarioProbability,parameter,PROB,sc,1,new,core,Add sc only to scenario-dependent decisions or data
-04,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add sc only to scenario-dependent decisions or data
+04,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add sc only to scenario-dependent decisions or data
 04,pAvailability,parameter,AV,n;g,1,reused,core,Add sc only to scenario-dependent decisions or data
 04,vOutput,variable,gp,n;g,MW,reused,core,Add sc only to scenario-dependent decisions or data
 04,vUnservedPower,variable,ens,n,MW,reused,core,Add sc only to scenario-dependent decisions or data
@@ -208,7 +208,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 05,pMaxReservoirVolume,parameter,WV^{max},r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
 05,pHydroConversion,parameter,HC,g,MWh/hm3,new,core,Add sc if stochastic; use r for physical water model if selected
 05,pTerminalReservoirVolume,parameter,WV^{end},r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
-05,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add sc if stochastic; use r for physical water model if selected
+05,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,pAvailability,parameter,AV,n;g,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,vOutput,variable,gp,n;g,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,vUnservedPower,variable,ens,n,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
@@ -250,8 +250,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 06,e,subset,e,g,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,gr,subset,gr,g,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,sc,set,sc,-,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
-06,ge,subset,ge,g,1,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
-06,gn,subset,gn,g,1,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,ge,subset,ge,g,1,new,core,Candidate assets and weighted operating states; sc only if stochastic
+06,gn,subset,gn,g,1,new,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pDemand,parameter,D,n,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pDuration,parameter,DUR,n,h,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
@@ -268,25 +268,27 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 06,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pScenarioProbability,parameter,PROB,sc,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pTimeWeight,parameter,WT,n,1,new,core,Candidate assets and weighted operating states; sc only if stochastic
-06,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Candidate assets and weighted operating states; sc only if stochastic
-06,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
+06,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,new,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pAvailability,parameter,AV,n;g,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
-06,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,new,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pAnnualFixedCost,parameter,AFC,g,EUR/MW/year,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
 06,vOutput,variable,gp,n;g,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,vUnservedPower,variable,ens,n,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,vCharge,variable,gc,n;e,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,vStorage,variable,i,n;e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,vSpillage,variable,s,n;e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
-06,vNewCapacity,variable,cap^{new},gn,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
-06,vInstalledCapacity,variable,cap,g,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,vNewCapacity,variable,cap^{new},gn,MW,new,core,Candidate assets and weighted operating states; sc only if stochastic
+06,vInstalledCapacity,variable,cap,g,MW,new,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eTotalCost,objective,min C,-,EUR,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eBalance,constraint,balance,n,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eMaxOutput,constraint,output max,n;g,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eESSInventory,constraint,energy inventory,n;e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
-06,eCapacityCarryOver,constraint,capacity stock,g,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,eCapacityCarryOver,constraint,capacity stock,g,MW,new,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
+06,vBuildGeneration,variable,z^{gen},gn,1,new,core,Candidate assets and weighted operating states; sc only if stochastic
+06,eCandidateBuild,constraint,candidate build,gn,MW,new,core,Candidate assets and weighted operating states; sc only if stochastic
 07,n,set,n,-,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,g,set,g,-,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,t,subset,t,g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
@@ -295,8 +297,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 07,gu,subset,gu,g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,gd,subset,gd,g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,sc,set,sc,-,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
-07,ge,subset,ge,g,1,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
-07,gn,subset,gn,g,1,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
+07,ge,subset,ge,g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,gn,subset,gn,g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,k,set,k,-,1,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,pDemand,parameter,D,n,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,pDuration,parameter,DUR,n,h,reused,core,Use direct-model axes; k for cuts and algorithm iteration
@@ -328,10 +330,10 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 07,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,pScenarioProbability,parameter,PROB,sc,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,pTimeWeight,parameter,WT,n,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
-07,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
-07,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
+07,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,pAvailability,parameter,AV,n;g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
-07,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
+07,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,pAnnualFixedCost,parameter,AFC,g,EUR/MW/year,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,pCutIntercept,parameter,CUT^0,k,EUR,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,pCutCoefficient,parameter,CUT,k;gn,EUR/MW,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
@@ -347,8 +349,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 07,vShutdown,variable,sd,n;t,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,vStorage,variable,i,n;e,MWh,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,vSpillage,variable,s,n;e,MWh,reused,core,Use direct-model axes; k for cuts and algorithm iteration
-07,vNewCapacity,variable,cap^{new},gn,MW,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
-07,vInstalledCapacity,variable,cap,g,MW,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
+07,vNewCapacity,variable,cap^{new},gn,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,vInstalledCapacity,variable,cap,g,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,vTheta,variable,theta^{rec},-,EUR,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,eTotalCost,objective,min C,-,EUR,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eBalance,constraint,balance,n,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
@@ -366,7 +368,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 07,eMinUpTime,constraint,min up,n;t,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eMinDownTime,constraint,min down,n;t,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Use direct-model axes; k for cuts and algorithm iteration
-07,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
+07,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eBendersOptimalityCut,constraint,optimality cut,k,EUR,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,eBendersFeasibilityCut,constraint,feasibility cut,k,cut-dependent,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,pReserveActivationTime,parameter,\tau,n,h,reused,core,Use direct-model axes; k for cuts and algorithm iteration
@@ -374,6 +376,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 07,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,vBuildGeneration,variable,z^{gen},gn,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,eCandidateBuild,constraint,candidate build,gn,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 08,n,set,n,-,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,g,set,g,-,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,gr,subset,gr,g,1,reused,core,Add b to nodal demand/balance; l for line flow
@@ -385,7 +389,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 08,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add b to nodal demand/balance; l for line flow
 08,pVariableCost,parameter,CV,g,EUR/MWh,reused,core,Add b to nodal demand/balance; l for line flow
 08,pUnservedEnergyCost,parameter,CENS,-,EUR/MWh,reused,core,Add b to nodal demand/balance; l for line flow
-08,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add b to nodal demand/balance; l for line flow
+08,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add b to nodal demand/balance; l for line flow
 08,pAvailability,parameter,AV,n;g,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,pAssetBus,parameter,GB,g,1,new,proposed,Add b to nodal demand/balance; l for line flow
 08,pFromBus,parameter,FB,l,1,new,proposed,Add b to nodal demand/balance; l for line flow
@@ -407,7 +411,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 09,g,set,g,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,gr,subset,gr,g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,sc,set,sc,-,1,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,ge,subset,ge,g,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,ge,subset,ge,g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,b,set,b,-,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,l,set,l,-,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,le,subset,le,l,1,new,proposed,Add candidate circuits ln; weighted states and optional sc
@@ -420,7 +424,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 09,pUnservedEnergyCost,parameter,CENS,-,EUR/MWh,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pScenarioProbability,parameter,PROB,sc,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pTimeWeight,parameter,WT,n,1,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
+09,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pAvailability,parameter,AV,n;g,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,pAssetBus,parameter,GB,g,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,pFromBus,parameter,FB,l,1,reused,proposed,Add candidate circuits ln; weighted states and optional sc
@@ -452,8 +456,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,gd,subset,gd,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,sc,set,sc,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,y,set,y,-,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,ge,subset,ge,g,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,gn,subset,gn,g,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,ge,subset,ge,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,gn,subset,gn,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,b,set,b,-,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,l,set,l,-,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,le,subset,le,l,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -490,10 +494,10 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pScenarioProbability,parameter,PROB,sc,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pTimeWeight,parameter,WT,n,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pAvailability,parameter,AV,n;g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pAnnualFixedCost,parameter,AFC,g,EUR/MW/year,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pAssetBus,parameter,GB,g,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pFromBus,parameter,FB,l,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -518,8 +522,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,vShutdown,variable,sd,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vStorage,variable,i,n;e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vSpillage,variable,s,n;e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vNewCapacity,variable,cap^{new},gn,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vInstalledCapacity,variable,cap,g,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vNewCapacity,variable,cap^{new},gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vInstalledCapacity,variable,cap,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vRetiredCapacity,variable,cap^{ret},g,MW,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vLineFlow,variable,f,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vVoltageAngle,variable,theta,n;b,rad,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -541,7 +545,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,eMinUpTime,constraint,min up,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eMinDownTime,constraint,min down,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eLineLimit,constraint,line limit,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eDCFlow,constraint,DC flow,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eReferenceAngle,constraint,reference angle,n;br,rad,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -557,3 +561,5 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,e_c,subset,E_c,e,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eStoragePowerShare,constraint,fractional storage power use,n;e_c,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vBuildGeneration,variable,z^{gen},gn,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eCandidateBuild,constraint,candidate build,gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm

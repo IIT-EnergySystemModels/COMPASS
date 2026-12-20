@@ -1,0 +1,50 @@
+{
+  "no_build": {
+    "objective": 1074507285.4475346,
+    "investment": 0.0,
+    "generation": 833945776.5106844,
+    "shortage_cost": 240561508.93685013,
+    "unserved_mwh": 80187.16964561671,
+    "capacity": {
+      "NewWind": 0.0,
+      "NewSolar": 0.0,
+      "NewOCGT": 0.0
+    }
+  },
+  "base": {
+    "objective": 772400281.6436605,
+    "investment": 130909090.9090909,
+    "generation": 641491190.7345697,
+    "shortage_cost": 0.0,
+    "unserved_mwh": 0.0,
+    "capacity": {
+      "NewWind": 1200.0,
+      "NewSolar": 0.0,
+      "NewOCGT": 1000.0
+    }
+  },
+  "relaxed": {
+    "objective": 754944501.0651312,
+    "investment": 113153110.46485037,
+    "generation": 641479807.5677824,
+    "shortage_cost": 311583.0324983883,
+    "unserved_mwh": 103.8610108327961,
+    "capacity": {
+      "NewWind": 1200.0,
+      "NewSolar": 0.0,
+      "NewOCGT": 565.9649224741198
+    }
+  },
+  "peak": {
+    "objective": 803710408.6758399,
+    "investment": 130909090.9090909,
+    "generation": 672801317.766749,
+    "shortage_cost": 0.0,
+    "unserved_mwh": 0.0,
+    "capacity": {
+      "NewWind": 1200.0,
+      "NewSolar": 0.0,
+      "NewOCGT": 1000.0
+    }
+  }
+}
