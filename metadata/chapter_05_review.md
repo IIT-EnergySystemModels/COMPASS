@@ -15,8 +15,9 @@
   publisher/author institution or DOI. They are cited for the supported
   scope, not as data sources for COMPASS. No lecture figures or external
   source code copied.
-- Preserve existing chapter page and the Description/Formulation sections;
-  examples, figure and exercises are subsections. No chapter 1–4 content
+- Preserve the existing chapter page and Description/Formulation sections;
+  complete and include the two previously unlinked Python/Julia example files.
+  Figure and exercises are within the Julia example section. No chapter 1–4 content
   changes. No edits to raw/canonical or materialized ED/UC/STO case data.
 - Author selected seven-day continuous dispatch plus a small tree and
   explicitly synthetic physical reservoir volumes/conversion. No hydraulic

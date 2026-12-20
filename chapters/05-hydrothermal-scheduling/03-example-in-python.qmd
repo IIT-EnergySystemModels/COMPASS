@@ -1,3 +1,25 @@
 ## Example in Python
 
-<!-- TODO: Add section content. -->
+The two implementations read the same canonical inputs and compact stage tables in [16G-HYD](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g/variants/16G-HYD). They use the same variable and constraint names, information nodes, terminal policies, synthetic conversion and HiGHS solver.
+
+Run the Python model from the repository root:
+
+```bash
+uv run --locked python examples/python/hydrothermal.py hyd-python
+```
+
+The [Pyomo implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/hydrothermal.py) creates a node-indexed power balance and storage inventory. Each future branch references the one predecessor state at hour 24 of the root rather than making a second copy of that state.
+
+```python
+def inventory(m, sc, n, e):
+    node = sc, n
+    prev = s.previous[node]
+    dt = s.duration[node]
+    prior = s.a(e, "pInitialStorage") if prev is None else m.vStorage[*prev, e]
+    return (m.vStorage[sc, n, e] - prior
+            - dt * s.a(e, "pChargeEfficiency") * m.vCharge[sc, n, e]
+            + dt / s.a(e, "pDischargeEfficiency") * m.vOutput[sc, n, e]
+            + m.vSpillage[sc, n, e] == s.inflow[node, e])
+
+m.eESSInventory = pyo.Constraint(m.N, m.E, rule=inventory)
+```
