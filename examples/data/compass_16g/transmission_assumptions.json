@@ -1,0 +1,82 @@
+{
+  "case_id": "16G-TEP",
+  "predecessors": [
+    "16G-NET",
+    "16G-GEP"
+  ],
+  "scope": "Synthetic parallel circuits added to the unchanged 16G-NET triangle; 16G-GEP weighted operating states and fixed base GEP generation portfolio. No real geographical or engineering cost claim.",
+  "generation_portfolio": [
+    {
+      "g": "NewWind",
+      "b": "A",
+      "fraction": 1
+    },
+    {
+      "g": "NewSolar",
+      "b": "C",
+      "fraction": 0
+    },
+    {
+      "g": "NewOCGT",
+      "b": "C",
+      "fraction": 1
+    }
+  ],
+  "candidates": [
+    {
+      "l": "AB2",
+      "pFromBus": "A",
+      "pToBus": "B",
+      "pLineCapacity": 700,
+      "pReactance": 0.1,
+      "source_from": "Nigeria States|Sokoto",
+      "source_to": "Nigeria States|Zamfara",
+      "source_circuit": "n1",
+      "source_overnight_meur": 233.75,
+      "source_charge_rate": 0.107,
+      "source_ttc_mw": 294,
+      "source_security_factor": 0.65,
+      "source_reactance": 0.0217
+    },
+    {
+      "l": "AC2",
+      "pFromBus": "A",
+      "pToBus": "C",
+      "pLineCapacity": 1200,
+      "pReactance": 0.1,
+      "source_from": "Nigeria States|Kebbi",
+      "source_to": "Nigeria States|Zamfara",
+      "source_circuit": "n1",
+      "source_overnight_meur": 335,
+      "source_charge_rate": 0.107,
+      "source_ttc_mw": 168,
+      "source_security_factor": 0.65,
+      "source_reactance": 0.082
+    },
+    {
+      "l": "BC2",
+      "pFromBus": "B",
+      "pToBus": "C",
+      "pLineCapacity": 800,
+      "pReactance": 0.1,
+      "source_from": "Nigeria States|Sokoto",
+      "source_to": "Nigeria States|Kebbi",
+      "source_circuit": "n1",
+      "source_overnight_meur": 175,
+      "source_charge_rate": 0.107,
+      "source_ttc_mw": 203,
+      "source_security_factor": 0.65,
+      "source_reactance": 0.045
+    }
+  ],
+  "high_cost_multiplier": 6,
+  "cost_basis": "Use selected openTEPES NG2030 overnight cost and fixed-charge rate as cost-only proxies, converting M EUR to EUR once. Selected to illustrate differing transport and DC investment choices; not geographically or technically matched projects. No rating, reactance, security factor, cost-year harmonization or engineering cost estimate is transferred. Generation annualized cost is constant relative to transmission choices and reported separately.",
+  "cost_source": {
+    "repository": "https://github.com/IIT-EnergySystemModels/openTEPES",
+    "commit": "7bc695ef0db117594638d0d9b4c0916c0f18a0d3",
+    "case": "NG2030",
+    "path": "openTEPES/cases/NG2030/oT_Data_Network_NG2030.csv",
+    "blob": "f791914b53b81e7462e62735769a52777a6f85d3",
+    "documentation": "https://opentepes.readthedocs.io/en/latest/InputData.html"
+  }
+}

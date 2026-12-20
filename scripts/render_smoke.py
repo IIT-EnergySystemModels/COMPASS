@@ -278,6 +278,27 @@ def check_net(site):
     return count
 
 
+def check_tep(site):
+    """Verify live transmission planning objectives and derivation anchors."""
+    relative = Path("chapters/09-transmission-expansion-planning/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    fixture = json.loads((ROOT / "examples/validation/tep_reference_objectives.json").read_text())
+    for language in ("Python", "Julia"):
+        for case, expected in fixture.items():
+            value = read_metric(output, rf"{language} TEP {case}: EUR ([\d,.]+)", language)
+            require(abs(value-D(str(expected["objective_eur"]))) <= D("0.10"),
+                    f"{language}: incorrect transmission planning {case}: {value}")
+    for anchor in ("eq-tep-objective", "eq-tep-balance", "eq-tep-capacity", "eq-tep-disjunction",
+                   "eq-tep-big-m", "fig-tep-network", "fig-tep-costs", "fig-tep-portfolios"):
+        require(anchor in page.ids, f"TEP chapter missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No TEP bibliography/equation/figure references checked")
+    check_placeholders(relative.parent)
+    print(f"TEP: both live solver objectives and {count} cross-references verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -339,6 +360,7 @@ def main(report):
     evidence["gep_checked_links"] = check_gep(SITE)
     evidence["dec_checked_links"] = check_dec(SITE)
     evidence["net_checked_links"] = check_net(SITE)
+    evidence["tep_checked_links"] = check_tep(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -357,6 +379,7 @@ def main(report):
     check_gep(SITE)
     check_dec(SITE)
     check_net(SITE)
+    check_tep(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

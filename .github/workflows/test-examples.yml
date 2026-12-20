@@ -102,6 +102,16 @@ jobs:
           name: net-python
           path: net-python/
           if-no-files-found: error
+      - name: Solve and validate python transmission expansion suite
+        run: |
+          uv run --locked python examples/data/compass_16g/build_tep_case.py --check
+          uv run --locked python examples/python/transmission_expansion.py tep-python
+          uv run --locked python examples/validation/tep_reference.py tep-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tep-python
+          path: tep-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -190,6 +200,16 @@ jobs:
         with:
           name: net-julia
           path: net-julia/
+          if-no-files-found: error
+      - name: Solve and validate julia transmission expansion suite
+        run: |
+          python3 examples/data/compass_16g/build_tep_case.py --check
+          julia --project=. examples/julia/transmission_expansion.jl tep-julia
+          python3 examples/validation/tep_reference.py tep-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tep-julia
+          path: tep-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -332,3 +352,21 @@ jobs:
           path: net-julia
       - name: Audit both fixed-network models and contingency flows
         run: python3 examples/validation/network_reference.py net-python net-julia
+
+
+  compare-tep:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tep-python
+          path: tep-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: tep-julia
+          path: tep-julia
+      - name: Audit both transmission planning formulations and independent portfolios
+        run: python3 examples/validation/tep_reference.py tep-python tep-julia

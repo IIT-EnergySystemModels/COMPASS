@@ -1,0 +1,46 @@
+{
+  "no_build": {
+    "objective_eur": 789806727.1169633,
+    "design": [
+      0,
+      0,
+      0
+    ]
+  },
+  "transport": {
+    "objective_eur": 680564729.4453654,
+    "design": [
+      0,
+      1,
+      0
+    ]
+  },
+  "dc": {
+    "objective_eur": 689026099.6697398,
+    "design": [
+      1,
+      0,
+      0
+    ]
+  },
+  "high_cost": {
+    "objective_eur": 789806727.1169633,
+    "design": [
+      0,
+      0,
+      0
+    ]
+  },
+  "transport_evaluated": {
+    "objective_eur": 745397988.7982143,
+    "design": [
+      0,
+      1,
+      0
+    ]
+  },
+  "relaxed": {
+    "objective_eur": 686673987.2472854,
+    "method": "Independent sparse SciPy/HiGHS LP confirmed by full primal audit"
+  }
+}

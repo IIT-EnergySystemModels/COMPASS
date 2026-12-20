@@ -1,3 +1,161 @@
-## Formulation
+## Formulating the expansion problem
 
-<!-- TODO: Add section content. -->
+We build the model in three steps: retain the generation and nodal balances,
+add binary line investments, and then activate the DC flow equations only on
+circuits in service. The disjunctive form follows the approach discussed by
+@ramos2026TEP (pp. 73–87, 89, 95–99) and @binato2001TEP; see also the
+candidate-circuit Kirchhoff constraints in @openTEPESMathematical.
+
+### Decisions and accounting
+
+Use the indices and conventions of Chapters 6 and 8. Write $k=(sc,n)$
+for an operating state, with $w_k=52\pi_{sc}\Delta_n$ measured in hours.
+Let $l\in le$ be an existing circuit and $l\in ln$ a candidate circuit,
+with $l\in le\cup ln$. Let $i(l),j(l)$ denote the oriented endpoints
+and $g\in g(b)$ the generators at bus $b$.
+
+| Symbol | Meaning | Units |
+|:--|:--|:--|
+| $z_l^{\mathrm{line}}$ | Candidate installed before operation (`vBuildLine`) | binary |
+| $p_{kg}$ | Generator output (`vOutput`) | MW |
+| $u_{kb}$ | Unserved power (`vUnservedPower`) | MW |
+| $f_{kl}$ | Signed flow from $i(l)$ to $j(l)$ (`vLineFlow`) | MW |
+| $\theta_{kb}$ | Voltage angle (`vVoltageAngle`) | rad |
+| $LIC_l$ | Annual circuit investment charge (`pLineInvestmentCost`) | EUR/year |
+| $F_l$ | Individual line rating (`pLineCapacity`) | MW |
+| $MF_l$ | Valid inactive residual bound (`pBigMFlow`) | MW |
+
+The objective (annual EUR) minimizes line investment plus weighted operating
+cost, using the variable cost $VC_g$ and the unserved-energy penalty $VOLL$:
+
+$$
+\min \sum_{l\in ln} LIC_l z_l^{\mathrm{line}}
++\sum_k w_k\left(\sum_g VC_g p_{kg}+VOLL\sum_b u_{kb}\right)
+$$ {#eq-tep-objective}
+
+There is **one** $z_l^{\mathrm{line}}$ for each candidate, shared by all
+operating states. If instead we indexed it by $k$, we would allow the planner
+to build different networks after observing demand and renewables. The
+fixed generation investment charge of 130.90909 million EUR/year is common
+to every case and omitted from @eq-tep-objective; add it back if reporting
+the combined generation and transmission planning cost. Charge both types of
+investment on the same annual basis. Here the objective is divided by
+$10^6$ in the implementations for numerical scaling, then exported in EUR.
+
+### Operating constraints and optional capacity
+
+For every state, available generation $\overline P_{kg}$ is already
+determined by the installed fleet and the availability factor. Let $D_{kb}$
+be nodal demand. Apply
+
+$$
+0\le p_{kg}\le\overline P_{kg},\qquad 0\le u_{kb}\le D_{kb}.
+$$ {#eq-tep-generation}
+
+For each bus, include its net imports, as in Chapter 8:
+
+$$
+\sum_{g\in g(b)}p_{kg}+u_{kb}
++\sum_{l:j(l)=b}f_{kl}-\sum_{l:i(l)=b}f_{kl}=D_{kb}.
+$$ {#eq-tep-balance}
+
+Existing circuits have their usual thermal bounds. New circuits can carry
+power only if installed. The following pair of inequalities and binary
+domain describe optional capacity:
+
+$$
+\begin{aligned}
+-F_l\le f_{kl}\le F_l && l\in le,\quad\forall k,\\
+-F_l z_l^{\mathrm{line}}\le f_{kl}\le F_l z_l^{\mathrm{line}}
+&& l\in ln,\quad\forall k,\\
+z_l^{\mathrm{line}}\in\{0,1\} && l\in ln.
+\end{aligned}
+$$ {#eq-tep-capacity}
+
+Setting $z_l^{\mathrm{line}}=0$ forces $f_{kl}=0$. Setting it to one
+permits flow up to the rating. Equations @eq-tep-objective–@eq-tep-capacity
+are a transport expansion MILP. They impose conservation and capacity but
+not the relationships between flows on different paths.
+
+### Conditional DC power flow
+
+DC power flow adds angle-flow relations. Fix the angle at bus A to zero in
+each state. Let $B_l=S_B/X_l$ (MW/rad) for base power $S_B$ and
+positive reactance $X_l$. Existing circuits satisfy
+
+$$
+f_{kl}=B_l(\theta_{k,i(l)}-\theta_{k,j(l)}),\qquad l\in le.
+$$ {#eq-tep-existing}
+
+It is tempting to impose this equality on candidate circuits as well. But
+an unbuilt circuit has zero flow, which would then force its terminal angles
+equal. That condition can make the original network operate incorrectly.
+A product of the binary investment and the angle difference would represent
+the switching relation, but would not be linear.
+
+Define the residual $r_{kl}=f_{kl}-B_l(\theta_{k,i(l)}-\theta_{k,j(l)})$.
+The linear disjunctive constraints, used together with @eq-tep-capacity, are
+
+$$
+-MF_l(1-z_l^{\mathrm{line}})\le r_{kl}
+\le MF_l(1-z_l^{\mathrm{line}}),\qquad l\in ln,\quad\forall k.
+$$ {#eq-tep-disjunction}
+
+Check both cases:
+
+- Built: $z_l^{\mathrm{line}}=1$ makes the bounds zero, enforcing DC flow.
+- Not built: $z_l^{\mathrm{line}}=0$ makes flow zero through the capacity
+  constraints; the residual bounds must admit all feasible angle
+  differences without adding a physical constraint.
+
+This is the big-M formulation. The trick is to choose a valid $MF_l$,
+not an arbitrary huge number. In this case the existing network stays
+connected regardless of the chosen investments. For an existing circuit
+$e$, @eq-tep-existing and the rating imply
+$|\theta_{k,i(e)}-\theta_{k,j(e)}|\le X_eF_e/S_B$.
+Sum these bounds along any existing path joining the candidate endpoints;
+the triangle inequality gives a bound on their angle difference. The
+shortest such path, using weights $X_e F_e/S_B$, is at least as strong as
+any other path bound. Since the candidate flow vanishes when it is absent,
+
+$$
+MF_l=B_l\min_{P:i(l)\rightsquigarrow j(l)}
+\sum_{e\in P}\frac{X_eF_e}{S_B}.
+$$ {#eq-tep-big-m}
+
+The minimum is over paths of **existing, always-in-service circuits**.
+It is a sufficient bound, not necessarily the tightest possible bound
+over all feasible dispatches. For the triangle the shortest path is the
+direct existing parallel circuit in all three cases.
+
+| Candidate | Existing-path bound on angle difference (rad) | $MF_l$ (MW) |
+|:--|--:|--:|
+| AB2 | 0.07 | 700 |
+| AC2 | 0.12 | 1,200 |
+| BC2 | 0.08 | 800 |
+
+The equality between the values of $MF_l$ and the candidate ratings in
+this case is a coincidence of the parallel-circuit assumptions, not a general
+rule. For example, a candidate with lower reactance than the existing
+parallel circuit can require a larger bound. If the existing graph is
+disconnected, or some of its circuits can be removed, this derivation is
+not valid in general; the planner must establish suitable angle bounds or
+use another valid formulation for the relevant topologies.
+
+### Two different relaxations
+
+The transport model removes the conditional and existing DC equations and
+the angle variables, but retains binary investments. Every feasible DC plan
+is feasible in transport, so its optimal objective is a lower bound to the
+DC MILP objective. Its particular investment decisions may be suboptimal
+when the DC constraints are restored.
+
+As a different relaxation, retain all DC equations and replace the binary
+domain with $0\le z_l^{\mathrm{line}}\le 1$. This LP permits fractional
+capacity and a partly relaxed residual. It supplies another lower bound on
+the DC MILP. A fractional circuit in this LP is not a physical
+fraction-of-a-line solution: scaling a circuit's susceptance with capacity
+would require a different relation. The LP bound helps branch-and-bound,
+but LP rounding without redispatch and a feasibility check is not a valid
+planning method. Neither relaxation necessarily dominates the other in all
+instances.

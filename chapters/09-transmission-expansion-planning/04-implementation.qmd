@@ -1,0 +1,96 @@
+## Implementing larger planning studies
+
+### How the model scales
+
+With $m$ binary candidates there are $2^m$ possible portfolios.
+Enumeration is excellent for checking three candidates but soon becomes
+impractical. Each candidate also adds operational constraints for every
+state; the number of states grows with weather scenarios, demand profiles,
+representative periods and contingency sets. A few practical measures can
+make a large difference.
+
+- **Candidate design and data validation.** Check orientation, unique circuit
+  IDs, units, reactance bases, prospective capacity and technology
+  (AC, controllable DC link, or other). Do not assign a transmission cost
+  only because a corridor has a given length or rating: voltage, terrain,
+  routing, substations and permitting can change the cost materially. Use
+  engineering estimates where possible and report sensitivity.
+- **Strengthen the formulation.** Establish valid residual bounds, and
+  scale coefficients to comparable magnitudes. A very large M may weaken the
+  LP bound and cause numerical trouble. The existing-path bound used here
+  is safe for the intact meshed network, but one can tighten it further by
+  solving LP bounding problems. Search-space reduction using progressive
+  refinements of DC representations is studied by @ploussard2020TEP.
+  A reduced candidate set needs justification and validation; a transport
+  optimum alone is not a guarantee that excluded candidates are unnecessary.
+- **Exploit separability.** Chapter 7's Benders decomposition is a natural
+  next step: let the master choose the common binary network and the
+  operating-cost approximations; each subproblem solves a continuous DC
+  dispatch for a fixed design and operating state. In the linear formulation
+  here the investment appears on the right-hand side of the capacity and
+  residual constraints, so dual subproblem solutions can generate valid
+  cuts in the master investment variables. Because unserved power can cover
+  local demand and zero flow and generation are allowed, recourse is
+  feasible in this illustrative case. Other constraints can require
+  feasibility cuts. Single- and multi-cut alternatives, stabilization and
+  parallel dispatch solves can accelerate the method; see @lumbreras2016Benders
+  and @binato2001TEP for TEP-specific algorithms. Integer operating decisions
+  require more care than ordinary LP-recourse Benders.
+- **Solver execution.** Monitor the best feasible solution and dual bound,
+  as well as absolute and relative optimality gaps. Use a time limit and a
+  justified gap for larger studies; time limits or nonzero gaps must not be
+  reported as exact solutions. Supply a feasible incumbent (e.g. from an
+  evaluated candidate design) if supported. Benchmark presolve, cuts and
+  parallelization separately on the target instance, not on this tiny
+  example. When parallelizing independent subproblems, avoid multiplying
+  worker count by unrestricted solver threads. openTEPES's
+  [solution methods](https://opentepes.readthedocs.io/en/latest/SolutionMethods.html)
+  describe additional implementation options.
+- **Security and physical validation.** The model only constrains
+  intact-network active power. An N-1 study must test credible outages on
+  the installed network with declared preventive/corrective redispatch
+  assumptions, normal and emergency ratings, and a policy for islanding.
+  PTDFs and LODFs from the original topology are not invariant under
+  candidate AC builds; recompute them for the relevant installed topology
+  and validate contingency flows. Larger problems can screen and
+  progressively introduce violations, as in @lumbreras2017TEP. Follow a
+  DC planning result with appropriate AC power-flow and security studies,
+  including voltage and reactive-power constraints where material.
+- **Planning uncertainty.** Use matched operating weights, and test designs
+  against out-of-sample operating conditions. Consider joint generation,
+  storage and network expansion when the sequential decision could miss
+  alternatives, and account for build lead times, lifetime, timing of
+  expenditures and commissioning in multi-year studies.
+
+### Practice
+
+1. Recalculate the annual cost of AB2 from its source overnight cost and
+   fixed charge rate. If the same circuit is charged over two modeled years,
+   explain why charging the whole overnight cost in *each* year would be
+   inconsistent with the annualized objective.
+2. Force AB2 to be absent and check its exported flow in every state. Find
+   an interval in which the A and B angles differ. Explain why requiring
+   their angles to be equal would accidentally constrain the existing AB
+   circuit as well.
+3. Sweep a common multiplier on the line investment charges between one
+   and six. Plot the DC optimal total cost and portfolio. Use the eight
+   independently enumerated operating costs and investment charges to
+   reconstruct the lower envelope of total cost for the sweep. The optimal
+   cost is nondecreasing in the multiplier, but design changes do not have
+   to be monotonic circuit by circuit.
+4. Repeat the DC analysis with half the reactance of the AB2 candidate,
+   deriving a new valid residual bound first. The specialized enumeration
+   no longer applies to unequal parallel reactances; use fixed-design DC
+   LPs for verification instead. Compare designs and explain what changes
+   physically.
+5. Extend the model with generation decisions from Chapter 6. Compare
+   optimal cost and investments under the joint model to the sequential
+   solution (including the common fixed generation cost in the latter).
+   With an identical feasible sequential solution available to the joint
+   model, a solved joint optimum cannot be more expensive.
+
+The small case intentionally exposes the effect of the network equations
+before introducing more dimensions of planning realism. Larger cases in
+openTEPES provide a route toward these extensions; its
+[published research list](https://opentepes.readthedocs.io/en/latest/Papers.html)
+also points to applications of the planning formulations beyond this example.

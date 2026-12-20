@@ -1,0 +1,4 @@
+l,pFromBus,pToBus,pLineCapacity,pReactance,pLineInvestmentCost
+AB2,A,B,700,0.1,25011250.0
+AC2,A,C,1200,0.1,35845000.0
+BC2,B,C,800,0.1,18725000.0

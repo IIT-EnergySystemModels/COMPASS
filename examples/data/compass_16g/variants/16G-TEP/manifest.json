@@ -1,0 +1,33 @@
+{
+  "case_id": "16G-TEP",
+  "predecessors": [
+    "16G-NET",
+    "16G-GEP"
+  ],
+  "scope": "Synthetic parallel circuits added to the unchanged 16G-NET triangle; 16G-GEP weighted operating states and fixed base GEP generation portfolio. No real geographical or engineering cost claim.",
+  "cost_basis": "Use selected openTEPES NG2030 overnight cost and fixed-charge rate as cost-only proxies, converting M EUR to EUR once. Selected to illustrate differing transport and DC investment choices; not geographically or technically matched projects. No rating, reactance, security factor, cost-year harmonization or engineering cost estimate is transferred. Generation annualized cost is constant relative to transmission choices and reported separately.",
+  "cost_source": {
+    "repository": "https://github.com/IIT-EnergySystemModels/openTEPES",
+    "commit": "7bc695ef0db117594638d0d9b4c0916c0f18a0d3",
+    "case": "NG2030",
+    "path": "openTEPES/cases/NG2030/oT_Data_Network_NG2030.csv",
+    "blob": "f791914b53b81e7462e62735769a52777a6f85d3",
+    "documentation": "https://opentepes.readthedocs.io/en/latest/InputData.html"
+  },
+  "assumptions_sha256": "095b48d7375dfb9f35ed1546706fe866b3c75af43e1a4de2502a6760672265c1",
+  "predecessor_sha256": {
+    "variants/16G-NET/buses.csv": "a5b1caf927dfafeba0a00149b340f6417111cc93d93be7a49a36063e4549891e",
+    "variants/16G-NET/lines.csv": "a7a4d8c95e52fea2c65c288b0ee0c0ac60e0e69fa9d7ff1131fb349fb1758fd8",
+    "variants/16G-NET/asset_bus.csv": "a34a1591994e1b38196616f3a9d09dcb8cb3ec3eab48abefc298ac58a563ca68",
+    "variants/16G-NET/system.csv": "cb7786346140961de3eb1af10fe8f50fd0f50da050ef3e79837e097e8dc872c0",
+    "variants/16G-GEP/assets.csv": "48a58e700397f0cd6908c93c1c005abc0eb2d10460727b78f3129c3e8026f12a",
+    "variants/16G-GEP/availability.csv": "38c81ba9c7ed46024f51c6dbee247ed199e1cce3a04324adc15118ff108d7f35",
+    "variants/16G-GEP/states.csv": "b1850783f754109e2fda8be05c857d8b60b02ac648962e6d6a6b1366e2a9ad9d",
+    "variants/16G-GEP/system.csv": "7e916d8957d8620a23721ef3fc072ccb29473f43a42dc7390bf93ba1b8842548"
+  },
+  "generated_sha256": {
+    "candidates.csv": "1abd29da4d5fd48a83330e5101abb5b621e9c010f3491a97b141042f502ac1f8",
+    "fixed_generation.csv": "bcdda922d4682026f9bc1bd4ab162b719fdf5f37f371a3be0dd677c7178877cc",
+    "system.csv": "40049a1b172874fce79ca043b07e854598146aad960b8a253085f04784c036e0"
+  }
+}

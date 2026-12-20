@@ -1,0 +1,222 @@
+## Comparing planning alternatives
+
+### Implement and solve
+
+Both the [Pyomo example](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/transmission_expansion.py)
+and [JuMP example](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/transmission_expansion.jl)
+build the same model and use HiGHS. From the repository root run:
+
+```bash
+uv run --locked python examples/python/transmission_expansion.py tep-python
+julia --project=. examples/julia/transmission_expansion.jl tep-julia
+python examples/validation/tep_reference.py tep-python tep-julia
+```
+
+The key changes relative to the Chapter 8 code are the binary variable, its
+link to flow limits and the conditional DC relation. In Pyomo (the
+`residual` function corresponds to @eq-tep-disjunction):
+
+```python
+m.vBuildLine = pyo.Var(m.ln, domain=pyo.Binary)
+m.eCandidateUpper = pyo.Constraint(m.K, m.ln, rule=lambda m, sc, n, l:
+    m.vLineFlow[sc,n,l] <= line[l].limit * m.vBuildLine[l])
+m.eCandidateLower = pyo.Constraint(m.K, m.ln, rule=lambda m, sc, n, l:
+    -line[l].limit * m.vBuildLine[l] <= m.vLineFlow[sc,n,l])
+
+m.eCandidateDCUpper = pyo.Constraint(m.K, m.ln, rule=lambda m, sc, n, l:
+    residual(m,sc,n,l) <= s.big_m[l] * (1-m.vBuildLine[l]))
+m.eCandidateDCLower = pyo.Constraint(m.K, m.ln, rule=lambda m, sc, n, l:
+    -s.big_m[l] * (1-m.vBuildLine[l]) <= residual(m,sc,n,l))
+```
+
+In JuMP, the corresponding binary variable and constraints are:
+
+```julia
+@variable(model, vBuildLine[l in s.candidates], Bin)
+@constraint(model, eCandidateUpper[k in s.states,l in s.candidates],
+    vLineFlow[k,l] <= line[l].limit * vBuildLine[l])
+@constraint(model, eCandidateLower[k in s.states,l in s.candidates],
+    -line[l].limit * vBuildLine[l] <= vLineFlow[k,l])
+
+@constraint(model, eCandidateDCUpper[k in s.states,l in s.candidates],
+    residual[k,l] <= s.big_m[l] * (1-vBuildLine[l]))
+@constraint(model, eCandidateDCLower[k in s.states,l in s.candidates],
+    -s.big_m[l] * (1-vBuildLine[l]) <= residual[k,l])
+```
+
+The full scripts also allow the continuous domain or fixed investments,
+use a single reference angle for each operating state, and export the
+complete primal solution. They solve six cases:
+
+1. **No build:** DC dispatch with all candidate decisions fixed to zero.
+2. **Transport:** optimize investments using only balances and flow limits.
+3. **DC:** optimize investments with the conditional DC equations.
+4. **LP relaxation:** relax the DC model's binary decisions to $[0,1]$.
+5. **High cost:** retain the DC MILP and multiply all candidate annual
+   investment charges by six, a deliberately large sensitivity.
+6. **Transport design, evaluated in DC:** fix the investment decisions from
+   case 2 and reoptimize the dispatch with the DC flow equations.
+
+We have only three candidates, hence eight binary designs. Our independent
+reference enumerates each design and computes the optimal operating cost
+for all 504 states. For the equal-reactance triangle, the two independent
+net injections determine flows via a small linear system. The benchmark
+evaluates the intersections of the network-feasible injection polygon
+with merit-order cost breakpoints, as in Chapter 8. For transport it uses
+the equivalent nodal cut capacity bounds of the three-bus network.
+No optimization package is needed for the enumeration. The LP objective is
+also checked against an independently assembled sparse SciPy/HiGHS model.
+The checker separately reconstructs all six cases' balances, conditional
+flows, investment costs and weighted operating costs for each implementation.
+It permits alternative optimal dispatches, rather than requiring every
+generator output to be identical.
+
+```{python}
+#| echo: false
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+root = Path.cwd()
+while not (root / "examples/python/transmission_expansion.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+tables = {}
+with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/transmission_expansion.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/transmission_expansion.jl"]),
+    ):
+        target = work / language
+        subprocess.run(command + [str(target)], cwd=root, check=True, timeout=600)
+        tables[language] = {name: pd.read_csv(target / f"{name}.csv")
+                            for name in ("results", "builds", "dispatch", "buses", "flows", "angles")}
+        for row in tables[language]["results"].itertuples():
+            print(f"{language} TEP {row.case}: EUR {row.objective_eur:,.6f}")
+    portfolio_csv = work / "portfolios.csv"
+    subprocess.run([sys.executable, "examples/validation/tep_reference.py",
+                    str(work / "Python"), str(work / "Julia"),
+                    "--portfolio-output", str(portfolio_csv)],
+                    cwd=root, check=True, timeout=120)
+    portfolios = pd.read_csv(portfolio_csv)
+
+r = tables["Python"]["results"].set_index("case")
+jr = tables["Julia"]["results"].set_index("case")
+z = tables["Python"]["builds"].pivot(index="case", columns="l", values="fraction")
+jz = tables["Julia"]["builds"].pivot(index="case", columns="l", values="fraction")
+cases = ["no_build", "transport", "dc", "relaxed", "high_cost", "transport_evaluated"]
+labels = ["No build", "Transport", "DC", "LP relaxation", "High cost", "Transport in DC"]
+assert np.allclose(r.loc[cases,"objective_eur"], jr.loc[cases,"objective_eur"],
+                   rtol=0., atol=0.1)
+```
+
+### Investment and total cost
+
+```{python}
+#| echo: false
+#| output: asis
+rows = []
+for case, label in zip(cases, labels):
+    a = r.loc[case]
+    b = jr.loc[case]
+    fraction = ", ".join(f"{max(0.,z.loc[case,l]):.3f}" for l in ["AB2","AC2","BC2"])
+    julia_fraction = ", ".join(f"{max(0.,jz.loc[case,l]):.3f}" for l in ["AB2","AC2","BC2"])
+    rows.append(f"| {label} | {fraction} | {julia_fraction} | "
+                f"{a.investment_cost_eur/1e6:.3f} | {a.generation_cost_eur/1e6+a.ens_cost_eur/1e6:.3f} | "
+                f"{a.objective_eur/1e6:.3f} | {b.objective_eur/1e6:.3f} | {a.ens_mwh:.1f} |")
+print("| Case | Python AB2, AC2, BC2 | Julia AB2, AC2, BC2 | Line investment | Operation | Python total | Julia total | ENS |\n"
+                 "|:--|:--|:--|--:|--:|--:|--:|--:|\n" + "\n".join(rows))
+print("\n: Optimized annual costs in million EUR and installed fractions, from both implementations. Fixed generation investment cost is excluded; energy not served is reported in MWh/year. {#tbl-tep-results}\n")
+```
+
+```{python}
+#| echo: false
+#| label: fig-tep-costs
+#| fig-cap: "Annual operating and transmission investment costs. Transport is cheap under its own equations; the same design costs more when operated with DC power flow."
+fig, ax = plt.subplots(figsize=(8.4,4.4), layout="constrained")
+oper = (r.loc[cases,"generation_cost_eur"] + r.loc[cases,"ens_cost_eur"])/1e6
+invest = r.loc[cases,"investment_cost_eur"]/1e6
+y = np.arange(len(cases))
+ax.barh(y, oper, color="#416c89", label="Operating cost")
+ax.barh(y, invest, left=oper, color="#dda04d", label="Line investment")
+for i, total in enumerate(oper+invest):
+    ax.text(total+5, i, f"{total:.1f}", va="center", fontsize=9)
+ax.set_yticks(y, labels)
+ax.invert_yaxis()
+ax.set_xlim(0, max(oper+invest)*1.13)
+ax.set_xlabel("Annual cost (million EUR)")
+ax.legend(loc="lower left", bbox_to_anchor=(0,1), ncol=2, frameon=False)
+ax.spines[["top","right"]].set_visible(False)
+plt.show()
+```
+
+Start with the first three rows. With no investment, the DC operating cost
+is about 789.807 million EUR/year. The transport model chooses AC2; its
+own objective of 680.565 million EUR/year appears better than the DC
+optimum, as expected for a relaxation. In contrast, DC expansion chooses
+AB2 and costs 689.026 million EUR/year (664.015 operation plus 25.011
+investment). Relative to no expansion, the DC planner saves approximately
+100.781 million EUR/year, after paying the annual line charge.
+
+Why the different choices? The transport model is free to allocate flows
+between parallel paths to make the best use of capacity. DC flow follows
+the angle differences and hence the susceptance of each path. Even where
+there is spare thermal capacity, the DC equations can prevent a desirable
+pattern of transfers. Changing a circuit changes the topology determining
+those equations. The final case makes the comparison fair: **operate the
+transport-chosen AC2 plan with DC equations**. The resulting cost rises to
+745.398 million EUR/year, which is about 56.372 million EUR/year more than
+the optimal DC plan. The difference is the opportunity cost of the chosen
+design under this model, not an estimate of actual system losses.
+
+The DC LP relaxation costs approximately 686.674 million EUR/year, a
+2.352 million EUR (about 0.34% of the MILP objective) lower-bound gap.
+Its fractional decisions are explicitly shown in @tbl-tep-results.
+The sixfold increase in investment cost makes all lines uneconomic for
+these operating conditions: the optimizer chooses no investment and returns
+to the original operating cost. All six cases have zero unserved energy:
+the trade-off here is avoided redispatch, not an improvement in measured
+reliability.
+
+### Why enumerate designs?
+
+```{python}
+#| echo: false
+#| label: fig-tep-portfolios
+#| fig-cap: "Independent enumeration of annual total costs for every binary design in transport and DC. The common ordering is AB2, AC2, BC2; 1 means built. Highlighted markers show the two optima."
+p = portfolios.assign(design=portfolios[["AB2","AC2","BC2"]].astype(str).agg("".join,axis=1),
+                      total=(portfolios.operation_eur+portfolios.investment_eur)/1e6)
+fig, ax = plt.subplots(figsize=(8.4,4.2),layout="constrained")
+for model, colour, marker, off in (("transport","#dda04d","s",-0.10),("dc","#416c89","o",0.10)):
+    q = p[p.model==model].sort_values("design").reset_index(drop=True)
+    x = np.arange(len(q))+off
+    ax.scatter(x,q.total,color=colour,marker=marker,label=model.upper(),s=50)
+    best = q.total.idxmin()
+    ax.scatter(x[best],q.total.iloc[best],s=180,facecolors="none",edgecolors=colour,linewidths=2)
+ax.set_xticks(np.arange(8),q.design)
+ax.set_ylabel("Annual total cost (million EUR)")
+ax.set_xlabel("Binary design (AB2, AC2, BC2)")
+ax.grid(axis="y",alpha=0.2)
+ax.legend(frameon=False)
+ax.spines[["top","right"]].set_visible(False)
+plt.show()
+```
+
+The minimum across the eight DC designs is precisely the MILP solution,
+which verifies the disjunctive model without trusting the solver alone.
+An important subtlety is that more forced circuits need not improve DC
+dispatch. Without any new circuit the operating cost is 789.807 million
+EUR/year; with only BC2 forced in service, it is 816.429 million EUR/year
+*before* counting the line's cost. This Braess-like effect comes from
+redistribution of flows subject to angle-flow equations and ratings. In
+contrast, allowing an optional investment cannot worsen the optimal
+objective, since the no-build solution remains available. Transport
+increases feasible transfer capacity without imposing such flow
+redistribution. These distinctions matter when comparing portfolios or
+screening candidate lines.
