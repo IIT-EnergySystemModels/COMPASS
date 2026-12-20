@@ -1,0 +1,11 @@
+case_id,node,parent,year,probability,demand_scale,discount,weather_mode
+det,Y1,-,1,1,1,1,mean
+det,Y2,Y1,2,1,1.12,0.9615384615384615,mean
+weather,Y1,-,1,1,1,1,stochastic
+weather,Y2,Y1,2,1,1.12,0.9615384615384615,stochastic
+pathway,Y1,-,1,1,1,1,mean
+pathway,Low,Y1,2,0.5,1.02,0.9615384615384615,mean
+pathway,High,Y1,2,0.5,1.22,0.9615384615384615,mean
+both,Y1,-,1,1,1,1,stochastic
+both,Low,Y1,2,0.5,1.02,0.9615384615384615,stochastic
+both,High,Y1,2,0.5,1.22,0.9615384615384615,stochastic

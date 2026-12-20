@@ -1,0 +1,20 @@
+{
+  "case_id": "16G-ADV-I",
+  "predecessor": "16G-GEP",
+  "schema_version": "1.0",
+  "assumptions": "Two one-year periods; annual charges on all installed new MW; 4% discount from year two to year one. One original GEP-sized candidate block of each type may be added at each investment node/year, so at most two blocks on a path. No retirement or lead time. Root investment before first-year weather, second-year investment after demand growth but before second-year weather; weather independent across years and demand and no operational state transfer.",
+  "profile_policy": "Demand and non-weather availability are probability-weighted GEP inputs matched by interval ID. Weather-sensitive availability uses actual inherited GEP scenario values in stochastic cases, including inflow-capped RunOfRiver; otherwise use matching weighted averages. No reservoir or chronological storage.",
+  "source_sha256": {
+    "assets.csv": "48a58e700397f0cd6908c93c1c005abc0eb2d10460727b78f3129c3e8026f12a",
+    "states.csv": "b1850783f754109e2fda8be05c857d8b60b02ac648962e6d6a6b1366e2a9ad9d",
+    "availability.csv": "38c81ba9c7ed46024f51c6dbee247ed199e1cce3a04324adc15118ff108d7f35",
+    "system.csv": "7e916d8957d8620a23721ef3fc072ccb29473f43a42dc7390bf93ba1b8842548",
+    "candidates.csv": "10ec89d607bfd82446b740117ade6006c1c866e3061dc3508915f2c6d74cc794",
+    "manifest.json": "c8c0171244622501a8a5ec28eee02c7e027600dd1b7a3a6d6652d566dc57b3d1"
+  },
+  "overlay_sha256": {
+    "nodes.csv": "8a0317c825215287b47d5f07d58badf2586775b88fd837d6bbff7be26c6c080a",
+    "weather_assets.csv": "c9646a172635b705c01680d09a07c52056f94f4455829d0562515b90b0d92063"
+  },
+  "source_note": "See metadata/chapter_11_multi_year_review.md for inspected openTEPES period and scenario examples. Growth, probabilities and repeated blocks are original teaching assumptions."
+}

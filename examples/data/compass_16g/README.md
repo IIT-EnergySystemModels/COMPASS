@@ -293,3 +293,7 @@ python examples/data/compass_16g/build_tep_case.py --check
 
 See [Chapter 9 review](../../../metadata/chapter_09_review.md) for the
 source audit and limitations.
+
+### 16G-ADV-I (Chapter 11, multi-year investment)
+
+The two-year overlay in `variants/16G-ADV-I/` references unchanged 16G-GEP asset, scenario, state and availability inputs by SHA-256. `nodes.csv` defines the four decision structures and marginal node probabilities; `weather_assets.csv` identifies assets whose availability changes by weather. Both language loaders compute matched expected demand and availability from the original positive-probability GEP inputs. One original candidate block per technology can be added at each investment node; additions carry into year two. Annual charges apply to installed new stock and the 4% discount to year-two costs. Demand scale, pathway probabilities, independent yearly weather and the extra second-year block opportunity are teaching assumptions. Run `python examples/data/compass_16g/build_adv_i_case.py --check`, then the paired scripts and `examples/validation/adv_i_reference.py` as documented in the subsection. Other Chapter 11 variants and Chapter 10 remain planned/deferred.
