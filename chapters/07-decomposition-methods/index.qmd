@@ -1,5 +1,20 @@
-# Decomposition Methods
+---
+title: "Decomposition Methods"
+jupyter: compass-python
+---
+
+{{< include 00-common-problem.qmd >}}
 
 {{< include 01-benders.qmd >}}
 
+{{< include 03-column-generation.qmd >}}
+
 {{< include 02-lagrangian-relaxation.qmd >}}
+
+{{< include 04-branch-and-price.qmd >}}
+
+{{< include 05-sddp.qmd >}}
+
+{{< include 06-comparison.qmd >}}
+
+{{< include 07-implementation.qmd >}}

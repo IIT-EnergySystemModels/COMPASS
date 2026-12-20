@@ -149,7 +149,7 @@ A future price table must include the convention and validation policy.
 | 04, 16G-STO | Scenario coverage/probabilities, nonanticipativity, per-scenario and expected costs; check WS <= RP <= EEV for comparable feasible policies; expected-input case is not a positive-probability scenario |
 | 05, 16G-HYD | Energy/water balance with explicit units, initial and terminal policy, bounds and efficiency; perturb inflow or terminal target |
 | 06, 16G-GEP | Capacity addition and candidate limits, operating weights, investment/operation cost decomposition; perturb investment cost or demand |
-| 07, decomposition | Small monolithic optimum and valid bounds, convergence gap and cut validity; classical Benders only with continuous convex recourse |
+| 07, decomposition | Implemented: matched 16G-GEP LP and MILP references, returned policy costs, cut validity, independent terminal-tree coverage and bound traces; paired solver CI |
 | 08, network constrained | Kirchhoff balance, topology/reference angle, line-flow limits, consistent orientation and congestion case; network size still to be selected |
 | 09, transmission expansion | Candidate build and linking constraints, nodal/line feasibility, investment/operation objective; perturb a circuit or investment cost |
 | 11, advanced topics | Each selected method compared to its appropriately defined full/reference model, with feasibility and bounds where applicable |
@@ -161,3 +161,21 @@ domain checks on a synthetic fixture. Later MIP, multistage, decomposition
 and aggregation models need their own validated adapters, policies and
 independent references. The checker is for small linear teaching instances,
 not a substitute for full-scale model validation or performance benchmarking.
+
+
+### Chapter 7 decomposition-specific audit
+
+```sh
+uv run --locked python examples/python/decomposition.py dec-python
+julia --project=. examples/julia/decomposition.jl dec-julia
+python3 examples/validation/decomposition_reference.py dec-python dec-julia
+```
+
+The direct objective fixture, independent merit-order cost and enumeration
+certify ten returned policies and each tree's terminal-node partition.
+The scripts produce summary, trace and node CSVs; the unit test verifies
+the analytical LP projection and supporting cuts over selected fractional
+and all binary trial vectors. This supplements (rather than claims
+conformance to) the generic nine-table affine export for direct models.
+Compare certified objectives, not LP dual tie-breaking, iteration counts
+or a finite-budget LR incumbent.

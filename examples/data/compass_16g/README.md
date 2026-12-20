@@ -221,6 +221,17 @@ python examples/data/compass_16g/build_gep_case.py --check
 See [Chapter 6 review](../../../metadata/chapter_06_review.md) for assumptions,
 independent enumeration and relaxed LP results.
 
+## Chapter 7: same generation expansion case, alternative solution methods
+
+16G-BND, 16G-LGR, 16G-CG and 16G-SDDP all reference the existing
+`variants/16G-GEP` data without copying or changing it. Mono/multicut
+Benders use the original LP recourse and binary/LP build masters.
+Column generation and LR use continuous scenario copies, then exact
+branching on the original common build. The illustrated SDDP splits the
+168-state paths at state 84, preserving original probabilities, operating
+weights, availability and one investment decision. See
+[Chapter 7 review](../../../metadata/chapter_07_review.md).
+
 ## Later cases
 
 Other variants are `planned_blocked` until their inputs and assumptions have

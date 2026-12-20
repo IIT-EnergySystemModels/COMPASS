@@ -1,3 +1,74 @@
-## Benders
+## Benders decomposition
 
-<!-- TODO: Add section content. -->
+Benders decomposition partitions the decision variables into a master problem and one or more subproblems [@benders1962; @ramos2025Stochastic, PDF pp. 117–133; @rahmaniani2017Benders]. Here, the complicating variables are the first-stage binary investments. The master proposes a common capacity mix. The independent scenario LPs return the costs and how those costs respond to capacity.
+
+### Deriving an optimality cut
+
+At trial $z^k$, an optimal LP dual gives a gradient or subgradient $d_s^k$ of the convex recourse function. For every admissible $z$,
+
+$$
+Q_s(z)\ge Q_s(z^k)+(d_s^k)^\top(z-z^k)
+=b_s^k+(d_s^k)^\top z,
+\quad b_s^k=Q_s(z^k)-(d_s^k)^\top z^k.
+$$ {#eq-dec-benders-cut}
+
+In the GEP example, an extra MW cannot worsen the minimum dispatch cost, so capacity slopes are nonpositive. A negative slope represents an avoided operating cost, not the investment cost itself. Units of the slope are EUR per unit build fraction, or EUR/MW if capacity in MW is used instead. Scenario probabilities are already in the slopes. At $z^k$ the cut is exact; elsewhere, it can be a conservative underestimator.
+
+For a general LP recourse dual $\pi_s^k$, the same cut is $\theta_s\ge(\pi_s^k)^\top h_s-(\pi_s^k)^\top T_sz$. If the primal subproblem is infeasible, a feasibility cut derived from a dual ray $r_s$ takes the form $r_s^\top(h_s-T_sz)\le0$ (with $W_s^\top r_s\le0$, $r_s\ge0$). The cut excludes the infeasible master decision without excluding a feasible one. A feasibility cut is not a cost estimate. In our case none is needed because unserved energy provides relatively complete recourse.
+
+::: {.callout-tip}
+### Follow the first iteration
+
+Start with no investment, $z^0=(0,0,0)$. Evaluating the three scenario LPs gives weighted operating costs of 424.270, 284.926 and 365.311 million EUR. Their sum is 1,074.507 million EUR. The aggregated cut (rounded for illustration) is
+
+$$
+\theta\ge 1074.507-343.520 z_{Wind}-33.846 z_{Solar}-798.548 z_{OCGT}.
+$$
+
+The first master has only $\theta\ge0$, so it reports a lower bound of zero. The no-build operating cost supplies the first upper bound. At the next iteration, the cut encourages capacity that saves operating cost. It can underestimate recourse dramatically: hence the need to keep solving and adding cuts. Use full-precision coefficients in the model.
+:::
+
+### Monocut and multicut
+
+The monocut master combines the scenario cuts before adding one inequality per iteration:
+
+$$
+\begin{aligned}
+\min_{z,\theta}\quad&I^\top z+\theta\\
+\text{s.t.}\quad&\theta\ge\sum_s[b_s^k+(d_s^k)^\top z] &&\forall k,\\
+&\theta\ge0,\quad z\in\{0,1\}^{|G_N|}.
+\end{aligned}
+$$ {#eq-dec-monocut}
+
+The multicut or disaggregated L-shaped method [@vanSlykeWets1969; @birgeLouveaux1988Multicut] uses a recourse variable per scenario:
+
+$$
+\begin{aligned}
+\min_{z,\theta}\quad&I^\top z+\sum_s\theta_s\\
+\text{s.t.}\quad&\theta_s\ge b_s^k+(d_s^k)^\top z &&\forall s,k,\\
+&\theta_s\ge0,\quad z\in\{0,1\}^{|G_N|}.
+\end{aligned}
+$$ {#eq-dec-multicut}
+
+The difference is not in the scenarios the subproblems solve. It is in how the master preserves information. For the same trial vectors, the multicut approximation has $\sum_s\max_k\{0,b_s^k+(d_s^k)^\top z\}\ge\max\{0,\max_k\sum_s[b_s^k+(d_s^k)^\top z]\}$. It can choose the strongest cut from a different iteration for each scenario. Monocut has fewer master variables and rows, but discards this information. With $S$ scenarios and $k$ rounds of cuts, the new rows number $k$ versus $Sk$.
+
+### The algorithm
+
+1. Initialize the recourse approximation at its valid lower bound, zero in this case. Set $LB=-\infty$, $UB=+\infty$.
+2. Solve the master to optimality. Its objective is a lower bound; keep the largest lower bound.
+3. Fix the trial build vector in each scenario LP and solve the operating subproblems. A feasible build evaluated in all scenarios gives the true cost at that build, so update $UB=\min(UB,I^\top z^k+\sum_sQ_s(z^k))$ and save the corresponding portfolio.
+4. Add one aggregated cost cut or a separate cut for each scenario, unless the gap is within the tolerance.
+5. Repeat until $UB-LB$ is sufficiently small. If the process stops early, return the gap, not a claim of optimality.
+
+The exact master may be an LP or a MILP. The latter is not a problem for classical Benders as long as the **recourse** remains continuous and convex. The argument follows from weak and strong duality of the LP subproblems, irrespective of the integrality of $z$.
+
+In the Python implementation `benders(case, multi, binary, backend, trace)`, a row is formed from the exact active dual lines (`oracle`):
+
+```python
+q, cut = oracle(case, s, z)
+# cut[0] + cut[1:] @ z <= theta_s
+rows.append(cut_row(cut, case.n + s))  # multicut: one per scenario
+# monocut instead adds cut_row(np.sum(cuts, axis=0), case.n)
+```
+
+In JuMP, the corresponding sparse inequality is $\sum_g d_g z_g-\theta_s\le-b_s$. The chapter's executable comparison solves both variants, with both binary and relaxed builds. Compare iterations, subproblem work and master rows in @sec-dec-comparison rather than assuming that more cuts always solve faster.

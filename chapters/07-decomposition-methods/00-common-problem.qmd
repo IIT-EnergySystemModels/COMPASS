@@ -1,0 +1,90 @@
+## Why decompose an energy system model?
+
+An expansion planner may need to evaluate thousands of operating periods, weather scenarios and candidate investments. Solving the complete model in one optimization problem is a natural starting point. It can, however, become difficult to fit the problem in memory or to search efficiently over the discrete decisions. Decomposition distributes the work among smaller optimization problems and coordinates their solutions. It is not the same as dropping constraints or aggregating time series: in an exact decomposition, the coordinated problems recover the optimum of the original formulation.
+
+This chapter follows the classification of decomposition techniques in @ramos2025Stochastic (PDF pp. 106–116): when a few variables make the problem difficult, fix or coordinate those variables (Benders); when linking constraints make it difficult, coordinate the otherwise independent blocks through economic signals (Dantzig–Wolfe and Lagrangian relaxation). The techniques are also interpreted in the context of stochastic programming introduced in Chapter 4.
+
+### One problem, different ways of solving it
+
+We use exactly the [generation expansion planning problem](../06-generation-expansion-planning/index.qmd) (16G-GEP, base case), with annualized investment and expected operating costs. All methods use the original 18 existing non-storage assets, three candidates, 168 hourly states per scenario and the same availability, demand and penalty. We denote a build fraction by $z_g$ ($0$ or $1$ in the original MILP) and a scenario by $s$.
+
+| Candidate | Full build (MW) | Annual cost (million EUR) |
+|:--|--:|--:|
+| NewWind | 1,200 | 90.00 |
+| NewSolar | 600 | 72.00 |
+| NewOCGT | 1,000 | 40.91 |
+
+The scenarios WS003, WS021 and WS029 have probabilities $0.5$, $0.3$ and $0.2$. As in Chapter 6, each hour has a conditional repeat count of 52, so each scenario represents 8,736 hours. Annual costs are probabilities times conditional annual costs, not the sum of three separate annual bills.
+
+Let $I_g$ be the annual investment cost of building the entire candidate. Write $Q_s(z)$ for the **probability-weighted** minimum annual operating cost in scenario $s$. For readability, the equations below retain a separate scenario index but absorb the probability into $Q_s$. The complete problem is
+
+$$
+Z^* = \min_{z\in\{0,1\}^{|G_N|}}
+\left\{ I^\top z + \sum_s Q_s(z) \right\}.
+$$ {#eq-dec-direct}
+
+The LP relaxation replaces each binary restriction by $0\le z_g\le 1$. Its feasible region includes that of the MILP, so its optimum is a lower bound on the integer optimum.
+
+| Direct Chapter 6 reference | Cost (million EUR/year) | Wind / Solar / OCGT fractions |
+|:--|--:|:--|
+| MILP | 772.400 | 1 / 0 / 1 |
+| LP relaxation | 754.945 | 1 / 0 / 0.566 |
+
+The approximately EUR 17.46 million difference is a consequence of restricting investment to indivisible blocks. A method converging to the LP relaxation has not necessarily solved the original problem. Conversely, finding the correct binary portfolio does not establish optimality without a valid lower bound.
+
+In every minimization example we distinguish the best certified lower bound $LB$ from the best feasible upper bound $UB$. The gap $UB-LB$ is nonnegative in exact arithmetic. We use a stopping tolerance of EUR 1, scale solver objectives to million EUR and check against the independent Chapter 6 references. A bound labelled LP and an integer-feasible upper bound refer to different feasible sets; we identify them explicitly.
+
+### The common operating subproblem
+
+For a fixed investment vector $z$, let $D_{sn}$ be demand in MW, $K_g$ existing capacity, $\bar K_g$ candidate size (zero for an existing unit), $a_{sng}$ availability, $c_g$ variable cost, $c^{ENS}$ the unserved-energy penalty, and $h_{sn}$ probability times duration times repeat count. The scenario LP is
+
+$$
+\begin{aligned}
+Q_s(z)=\min_{p,u}\quad &\sum_n h_{sn}\left(\sum_g c_g p_{sng}+c^{ENS}u_{sn}\right)\\
+\text{s.t.}\quad &\sum_g p_{sng}+u_{sn}=D_{sn} &&\forall n,\\
+&0\le p_{sng}\le a_{sng}(K_g+\bar K_g z_g) &&\forall n,g,\\
+&u_{sn}\ge0 &&\forall n.
+\end{aligned}
+$$ {#eq-dec-recourse}
+
+For existing assets interpret $z_g=0$. The generation lower bounds and balance imply $u_{sn}\le D_{sn}$. The unserved-energy option makes the subproblem feasible for every build vector, even when generation capacity is insufficient.
+
+This particular example admits an exact analytical solution for each hour: load the cheapest available units first, and supply the remaining deficit with unserved energy. We exploit this property to simplify implementation and show how dual multipliers generate cuts. This is **not** required for any of the decomposition methods. For a network-constrained LP or chronological storage model one would normally solve the corresponding LP and read its duals.
+
+To see the relationship with the LP dual, use one equality multiplier $\pi$ for the balance $D-\sum_g p_g-u=0$ and nonnegative multipliers $\eta_g$ for the upper output limits $p_g-a_g(K_g+\bar K_gz_g)\le0$. Suppressing $s,n$, the dual per EUR/MWh of cost weighting is
+
+$$
+\max_{\pi,\eta}\;\pi D-\sum_g\eta_g a_g(K_g+\bar K_gz_g)
+\quad\text{s.t.}\quad
+\pi-\eta_g\le c_g,\quad \pi\le c^{ENS},\quad \eta_g\ge0.
+$$
+
+For a given $\pi$, the best choice is $\eta_g=\max(0,\pi-c_g)$. The objective is piecewise linear in $\pi$, with breakpoints at the generator costs and at the unserved-energy penalty. Because costs and demand are nonnegative and the penalty exceeds the generator costs in our case, it suffices to consider $\Pi=\{0,c_g:g\in G\}\cup\{c^{ENS}\}$. Strong LP duality gives the following exact epigraph representation:
+
+$$
+\begin{aligned}
+Q_s(z)&=\sum_n\max_{\pi\in\Pi} \{b_{sn\pi}+a_{sn\pi}^\top z\},\\
+b_{sn\pi}&=h_{sn}\left(\pi D_{sn}-\sum_g\max(0,\pi-c_g)a_{sng}K_g\right),\\
+a_{sn\pi,g}&=-h_{sn}\max(0,\pi-c_g)a_{sng}\bar K_g .
+\end{aligned}
+$$ {#eq-dec-envelope}
+
+Here the vector $a_{sn\pi}$ is a **cost slope**, not the scalar availability $a_{sng}$. The implementation divides both coefficients by $10^6$. Taking the active price in each hour gives a scenario cost and a supporting affine function at the current $z$. This also supplies an exact, compact pricing LP for column generation and Lagrangian relaxation: add a continuous epigraph variable $t_n$ for each operating state, with $t_n\ge b_{sn\pi}+a_{sn\pi}^\top z$ for each price. Minimizing $\sum_n t_n$ reproduces $Q_s(z)$ without writing the dispatch variables. Identical slopes can keep only the largest intercept.
+
+For general LP recourse $Q_s(z)=\min\{q_s^\top y:W_sy\ge h_s-T_sz,\ y\ge0\}$, the dual is $\max\{\pi_s^\top(h_s-T_sz):W_s^\top\pi_s\le q_s,\ \pi_s\ge0\}$. Any dual-feasible multiplier supplies an affine lower bound, and an optimal multiplier supplies a tight one at the trial point. This general form explains why the following algorithms work beyond the merit-order example.
+
+### What the different methods communicate
+
+```{mermaid}
+%%| fig-cap: "Three ways of coordinating independent scenario subproblems. The Benders master passes quantities; the other two methods pass prices."
+%%| label: fig-dec-flow
+flowchart TB
+  B["Benders master: common build"] -->|"fixed build fractions"| BS["Scenario dispatch LPs"]
+  BS -->|"costs and supporting cuts"| B
+  C["Restricted master: mix columns"] -->|"consensus and convexity duals"| CS["Scenario pricing LPs"]
+  CS -->|"new portfolios and costs"| C
+  L["Lagrangian dual: multipliers"] -->|"price of disagreement"| LS["Independent scenario LPs"]
+  LS -->|"local builds and bound"| L
+```
+
+The same operating problem lies underneath each approach. Benders retains the common build in its master and approximates the cost of dispatch from below. Column generation retains the linking equalities but creates columns representing admissible local investment and operation decisions. Lagrangian relaxation removes those equalities from the subproblems and charges a price for violating them. We now derive each algorithm.

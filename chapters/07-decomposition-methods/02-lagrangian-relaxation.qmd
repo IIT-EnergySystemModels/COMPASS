@@ -1,3 +1,56 @@
-## Lagrangian Relaxation
+## Lagrangian relaxation
 
-<!-- TODO: Add section content. -->
+Lagrangian relaxation also exploits complicating constraints, but removes them and penalizes violations in the objective [@fisher1981; @ramos2025Stochastic, PDF pp. 195–209]. A familiar example in UC is to relax demand balance so units solve independent scheduling problems. The multiplier then acts like a coordinating energy price. Here, we deliberately relax the same scenario consensus as in column generation so the comparison isolates the coordination mechanism.
+
+### Derive a separable dual
+
+Starting from @eq-dec-copies, dualize $z_s-z_1=0$ with an unrestricted vector $\mu_s$ for each non-reference scenario. Keep all local operating constraints and continuous build bounds. The Lagrangian dual function is
+
+$$
+\begin{aligned}
+L(\mu)&=\min_{\{z_s\}}\left[\sum_sf_s(z_s)+\sum_{s>1}\mu_s^\top(z_s-z_1)\right]\\
+&=\min_{z_1}\left[f_1(z_1)-\left(\sum_{s>1}\mu_s\right)^\top z_1\right]\\
+&\quad +\sum_{s>1}\min_{z_s}\left[f_s(z_s)+\mu_s^\top z_s\right].
+\end{aligned}
+$$ {#eq-dec-lagrangian}
+
+For any feasible common build the multiplier term is zero. Minimizing the expression without enforcing consensus cannot increase the cost, proving $L(\mu)\le Z^*_{LP}\le Z^*_{MILP}$ for every $\mu$. The best Lagrangian bound is the maximum over all multipliers:
+
+$$
+Z_{LD}=\max_\mu L(\mu).
+$$
+
+In fact $Z_{LD}=Z^*_{LP}$ for our continuous split by LP strong duality. The dual of the full Dantzig–Wolfe master introduces variables $\alpha_s,\beta_s$ and inequalities $\alpha_s+\beta_s^\top z_{sj}\le f_{sj}$ for $s>1$ and $\alpha_1-(\sum_{s>1}\beta_s)^\top z_{1j}\le f_{1j}$. Eliminating $\alpha_s$ by maximizing it gives exactly $L(\mu)$ with $\mu_s=-\beta_s$. Thus DW and LR have the same limiting bound here, even though they move toward it differently. A dual cutting-plane (Kelley) or bundle method is another way to solve the Lagrangian dual; its cuts describe the concave function from above.
+
+If the local subproblems retain binary variables, LR can give a stronger bound, and DW columns can describe the convex hull of the mixed-integer local feasible sets. That stronger relaxation need not be integral after coupling either. We use the continuous-copy split consistently in both methods; we do not claim that every LR bound is the original LP bound.
+
+### Update multipliers with the disagreement
+
+At a given $\mu^k$, solve each local pricing LP using the coefficients in @eq-dec-lagrangian. Write the local solutions as $z_s^k$. Because the dual function is concave and piecewise linear, the vector $g_s^k=z_s^k-z_1^k$ is a supergradient (often called a subgradient in the LR algorithm literature): $L(\mu')\le L(\mu^k)+\sum_s (g_s^k)^\top(\mu'_s-\mu_s^k)$. This yields a dual-ascent iteration
+
+$$
+\mu_s^{k+1}=\mu_s^k+\gamma_k(z_s^k-z_1^k),\qquad
+\gamma_k={20\over k^{0.6}}\;\text{million EUR}.
+$$ {#eq-dec-subgradient}
+
+If scenario 2 wants more gas capacity than the reference scenario, the multiplier for this difference increases, which makes scenario 2's extra gas more expensive and the reference scenario's gas cheaper. The multiplier has units of EUR per build fraction, rather than EUR/MWh. Equality multipliers may be negative; projecting them onto the nonnegative orthant would be incorrect.
+
+At $\mu=0$ the local LP solutions are the same independent portfolios found in the first pricing step of column generation. They produce the bound of 742.267 million EUR. The first update increases the gas consensus multipliers for the non-reference scenarios by about 9.876 and 11.526 million EUR per build fraction. Subsequent steps may oscillate because multiple local solutions can minimize the Lagrangian.
+
+### Recover a feasible policy
+
+The individual optimal scenario portfolios generally violate nonanticipativity. Candidate recovery in our example rounds the probability-weighted average and each local portfolio to binary values, fixes one of these common portfolios in all scenarios, and solves their dispatch. Keep the cheapest evaluated feasible policy. Its cost is an integer $UB$, not the dual bound.
+
+The implementation uses a fixed budget of 30 root iterations (and 15 at a child node). The diminishing step is a transparent teaching choice, not a tuned parameter or a guarantee of finite-budget optimality. Bounded subgradients with a suitable diminishing step schedule motivate the dual-ascent method; exact convergence in finite iterations is not guaranteed. Bundle, level or stabilized cutting-plane methods may be preferable for difficult nonsmooth duals. A Polyak-style step requires particular care with the target value: a feasible integer upper bound can exceed the supremum of the continuous-copy dual.
+
+```python
+for s in range(case.ns):
+    adj = -mu[1:].sum(axis=0) if s == 0 else mu[s]
+    value, copies[s] = price(case, s, adj, fixed, backend)
+    dual_value += value
+mu[1:] += 20.0 / iteration**0.6 * (copies[1:] - copies[0])
+```
+
+Keep the largest observed dual value and the lowest independently verified feasible cost. A stationary multiplier step or an unchanged incumbent is not an optimality certificate. If the local LP solutions agree, they certify the node LP optimum (subject to solver tolerances). They may still be fractional. In a minimization problem, an approximate feasible **pricing primal** cost is an upper bound on the subproblem minimum and cannot be used as a Lagrangian lower bound; use a proven optimal subproblem value or valid solver lower bound instead.
+
+Basic LR avoids a growing column master, but the multiplier search and feasibility recovery can be challenging. In the comparison, LR may have a weaker finite-budget lower bound than column generation even though their limiting LP bound is identical.

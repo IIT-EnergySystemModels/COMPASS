@@ -173,22 +173,86 @@
       ]
     },
     {
-      "id": "16G-BND", "chapter": "07", "status": "planned_blocked", "predecessor": "16G-GEP",
-      "purpose": "Benders with continuous LP operating recourse.",
-      "selection": {"base": "exact validated direct GEP inputs"},
-      "probability_treatment": "same_as_16G-GEP",
-      "active_constraints": ["direct GEP relations", "valid decomposition cuts"],
-      "extensions": ["algorithm bounds and stop conditions"],
-      "blocker": "Direct GEP benchmark and LP recourse must exist."
+      "id": "16G-BND",
+      "chapter": "07",
+      "status": "materialized",
+      "predecessor": "16G-GEP",
+      "purpose": "Compare mono- and multicut Benders on binary and continuous GEP.",
+      "selection": {
+        "base": "unchanged validated 16G-GEP base and relaxed investments"
+      },
+      "probability_treatment": "same_as_16G-GEP; probability included once",
+      "active_constraints": [
+        "direct GEP relations",
+        "valid LP optimality cuts"
+      ],
+      "extensions": [
+        "bounds and stop conditions",
+        "binary and LP masters"
+      ],
+      "materialized_path": "variants/16G-GEP"
     },
     {
-      "id": "16G-LGR", "chapter": "07", "status": "planned_blocked", "predecessor": "16G-ED;16G-UC",
-      "purpose": "Relax a linking balance and compare bounds with a direct model.",
-      "selection": {"base": "validated ED or UC case"},
-      "probability_treatment": "same as chosen direct case",
-      "active_constraints": ["unit subproblems", "relaxed linking condition", "feasible recovery benchmark"],
-      "extensions": ["multiplier sign, update and stopping rule"],
-      "blocker": "Select the direct problem and define relaxation/recovery in Chapter 7."
+      "id": "16G-LGR",
+      "chapter": "07",
+      "status": "materialized",
+      "predecessor": "16G-GEP",
+      "purpose": "Relax common scenario investment consensus; repair and branch for exactness.",
+      "selection": {
+        "base": "unchanged validated 16G-GEP base and relaxed investments"
+      },
+      "probability_treatment": "same_as_16G-GEP; probability included once",
+      "active_constraints": [
+        "continuous scenario subproblems",
+        "relaxed consensus",
+        "binary policy recovery"
+      ],
+      "extensions": [
+        "dual supergradient",
+        "LR branch-and-bound"
+      ],
+      "materialized_path": "variants/16G-GEP"
+    },
+    {
+      "id": "16G-CG",
+      "chapter": "07",
+      "status": "materialized",
+      "predecessor": "16G-GEP",
+      "purpose": "Column generation on continuous scenario copies, then exact branch-and-price.",
+      "selection": {
+        "base": "unchanged validated 16G-GEP base and relaxed investments"
+      },
+      "probability_treatment": "same_as_16G-GEP; probability included once",
+      "active_constraints": [
+        "scenario LPs",
+        "convexity and consensus equalities"
+      ],
+      "extensions": [
+        "pricing",
+        "branching on common build"
+      ],
+      "materialized_path": "variants/16G-GEP"
+    },
+    {
+      "id": "16G-SDDP",
+      "chapter": "07",
+      "status": "materialized",
+      "predecessor": "16G-GEP",
+      "purpose": "Illustrative equivalent three-stage LP graph, with fixed inherited capacity and deterministic path continuation.",
+      "selection": {
+        "base": "unchanged validated 16G-GEP base and relaxed investments"
+      },
+      "probability_treatment": "same_as_16G-GEP; probability included once",
+      "active_constraints": [
+        "direct GEP LP relations",
+        "stage value cuts"
+      ],
+      "extensions": [
+        "forward sampling",
+        "full backward sweep",
+        "exact expected policy evaluation"
+      ],
+      "materialized_path": "variants/16G-GEP"
     },
     {
       "id": "16G-NET", "chapter": "08", "status": "planned_blocked", "predecessor": "16G-ED",

@@ -1,3 +1,84 @@
-## Column Generation
+## Column generation and Dantzig–Wolfe decomposition
 
-<!-- TODO: Add section content. -->
+Dantzig–Wolfe decomposition [@dantzigWolfe1960; @ramos2025Stochastic, PDF pp. 183–194] exploits a different structure. Instead of fixing the complicating variables, we copy them and connect the copies by equalities. This is useful when removing a relatively small set of constraints leaves separable blocks. Column generation is the procedure that solves the resulting large master LP without listing every possible column.
+
+### Reformulate the problem
+
+Introduce a local copy $z_s$ in each scenario, designate scenario 1 as reference, and allocate the investment cost using the probability $p_s$. Define $f_s(z_s)=p_s I^\top z_s+Q_s(z_s)$. The equality $z_s=z_1$ ensures that investments cannot depend on which operational scenario occurs. This is the same nonanticipativity condition discussed in Chapter 4.
+
+$$
+\begin{aligned}
+\min\;&\sum_s f_s(z_s)\\
+\text{s.t.}\;&z_s-z_1=0 &&s=2,\ldots,S,\\
+&0\le z_s\le1 &&\forall s.
+\end{aligned}
+$$ {#eq-dec-copies}
+
+For now, every local build is continuous; we recover the LP relaxation, not the integer problem. On the consensus equalities, $\sum_s p_s I^\top z_s=I^\top z_1$, so investment cost is counted only once.
+
+To derive the general reformulation, consider one bounded local LP feasible polytope of decisions $w_s=(z_s,y_s)$ with vertices $w_{sj}$ and local linear costs $c_s^\top w_{sj}=f_{sj}$. A point in the polytope is a convex combination of its vertices, $w_s=\sum_j \lambda_{sj}w_{sj}$, with $\lambda_{sj}\ge0$ and $\sum_j\lambda_{sj}=1$. For this GEP, any local build and optimal operation found by a pricing LP can serve as a column; including all required extreme points is sufficient. Dispatch and shortage are bounded by availability and balance, so no extreme rays are needed in this example. For an unbounded polyhedron the general Dantzig–Wolfe representation must also include relevant rays.
+
+The full master is
+
+$$
+\begin{aligned}
+\min_{\lambda}\quad &\sum_s\sum_j f_{sj}\lambda_{sj}\\
+\text{s.t.}\quad&\sum_j\lambda_{sj}=1 &&\forall s,\\
+&\sum_j z_{sj}\lambda_{sj}-\sum_jz_{1j}\lambda_{1j}=0 &&s=2,\ldots,S,\\
+&\lambda_{sj}\ge0.
+\end{aligned}
+$$ {#eq-dec-dw}
+
+A column contains the build fractions and the complete probability-weighted local cost. It is a potential operating policy, not merely a generator. The first set of constraints makes the weights for each scenario sum to one; the second makes the resulting build fractions identical across scenarios. The local combination of schedules is feasible because the local problem is convex. There can be exponentially many vertices, so initially include just one column per scenario: all zero investment with feasible operation.
+
+### Pricing a new column
+
+Let $\alpha_s$ be the free dual variable of the convexity equality, and $\beta_s$ the free vector of dual variables of the consensus equality, with the latter written exactly as in @eq-dec-dw. A new column with build $z$ in scenario $s>1$ has reduced cost
+
+$$
+\bar c_s(z)=f_s(z)-\alpha_s-\beta_s^\top z.
+$$
+
+Scenario 1 appears in every consensus row with the opposite sign, so
+
+$$
+\bar c_1(z)=f_1(z)-\alpha_1+\left(\sum_{s>1}\beta_s\right)^\top z.
+$$ {#eq-dec-pricing}
+
+This is the usual reduced cost $c_j-a_j^\top\pi$ specialized to the consensus rows. To find a negative-reduced-cost column, minimize the corresponding expression over that scenario's feasible LP. The cost $f_s(z)$ is the exact dispatch cost function plus prorated investment. Our pricing LP introduces the hourly epigraph variables of @eq-dec-envelope; only the coefficient vector of $z$ changes with the dual signals. No enumeration of investment portfolios or all possible columns is required.
+
+Initially, the no-build columns give a restricted master cost of 1,074.507 million EUR and the zero consensus duals yield independent optimal scenario builds approximately $(1,0,0)$, $(1,0,0.494)$, $(1,0,0.576)$. They provide valuable additional columns but are not yet common investment decisions. Their weighted local costs sum to 742.267 million EUR, a lower bound. The master must still find a feasible consensus mix.
+
+### Restricted master bounds and the algorithm
+
+The restricted master problem (RMP) uses only known columns. It is a restriction of the full DW master, so its feasible objective is an **upper bound on the LP optimum**. It may be below the integer optimum, and is not automatically a feasible MILP cost. The pricing subproblems give a lower bound on the full master:
+
+$$
+LB_{DW}=Z_{RMP}+\sum_s\min(0,\min_z\bar c_s(z)).
+$$ {#eq-dec-dw-bound}
+
+To justify the expression, take any feasible full master solution. Express its objective as the current RMP dual objective plus the reduced costs weighted by $\lambda_{sj}$. Since each scenario's weights sum to one, its contribution is bounded below by the smallest reduced cost over that scenario. Including zero is conservative and valid even with numerical tolerances.
+
+1. Construct feasible initial columns and solve the RMP as an LP.
+2. Extract the convexity and consensus duals.
+3. Solve each pricing LP to optimality and compute reduced cost.
+4. Add columns with sufficiently negative reduced cost and update the lower bound.
+5. When no meaningful negative reduced costs remain and the bound gap is within tolerance, recover the common fractional investment from the weight vector. If pricing is exact, the RMP optimum equals the original LP optimum within tolerance.
+
+```python
+# For s > 0 (zero-based indexing), adjustment = -beta[s].
+# Reference scenario adjustment = beta[1:].sum(axis=0).
+p, x = price(case, s, adjustment, fixed, backend)
+reduced_cost = p - alpha[s]
+if reduced_cost < -TOL / case.ns:
+    columns[s].append((x, case.probability[s] * case.investment @ x
+                       + oracle(case, s, x)[0]))
+```
+
+Dual signs depend on the exact row orientation and solver convention; verify a reduced cost by reconstructing it using the actual master matrix. At a degenerate initial master, several dual solutions can be optimal, so iteration counts can vary between solvers.
+
+### From an LP solution to a feasible investment
+
+Rounding the common fractions and re-evaluating the dispatch in **every** scenario always yields a feasible binary upper bound for this GEP because unserved energy is permitted. A general application may require a separate repair optimization. No rounding procedure proves optimality. Neither is an integer RMP over the existing columns an exact MILP algorithm in general: necessary columns may not have been generated by LP pricing.
+
+In our case the LP optimum builds about 56.6% of the candidate gas plant. Simple rounding chooses the full gas plant, and happens to give the optimal integer portfolio. The gap to the LP lower bound still exists. We return to exact integer optimization in @sec-dec-exact.

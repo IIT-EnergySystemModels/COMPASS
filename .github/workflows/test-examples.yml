@@ -83,6 +83,15 @@ jobs:
           name: gep-python
           path: gep-python/
           if-no-files-found: error
+      - name: Solve and validate python decomposition suite
+        run: |
+          uv run --locked python examples/python/decomposition.py dec-python
+          uv run --locked python examples/validation/decomposition_reference.py dec-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dec-python
+          path: dec-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -152,6 +161,15 @@ jobs:
         with:
           name: gep-julia
           path: gep-julia/
+          if-no-files-found: error
+      - name: Solve and validate julia decomposition suite
+        run: |
+          julia --project=. examples/julia/decomposition.jl dec-julia
+          python3 examples/validation/decomposition_reference.py dec-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dec-julia
+          path: dec-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -260,3 +278,20 @@ jobs:
         run: |
           python3 examples/data/compass_16g/build_gep_case.py --check
           python3 examples/validation/gep_reference.py gep-python gep-julia
+
+  compare-decomposition:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dec-python
+          path: dec-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: dec-julia
+          path: dec-julia
+      - name: Audit decomposed policies, bounds and tree certificates
+        run: python3 examples/validation/decomposition_reference.py dec-python dec-julia
