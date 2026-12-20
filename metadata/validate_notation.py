@@ -21,7 +21,7 @@ CONTEXT = {
     "07": "Use direct-model axes; k for cuts and algorithm iteration",
     "08": "Add b to nodal demand/balance; l for line flow",
     "09": "Add candidate circuits ln; weighted states and optional sc",
-    "11": "Add y for year-dependent data/decisions; w for rolling-window algorithm",
+    "11": "Add y and h for planning years and information nodes; w for rolling-window algorithm",
 }
 PREFIX = {"parameter": "p", "variable": "v", "objective": "e", "constraint": "e"}
 UNITS = {
@@ -74,7 +74,7 @@ def validate(rows: list[dict[str, str]]) -> None:
         require(row["status"] in ("core", "proposed"), f"{name}: invalid status")
 
     # Physical/model context axes precede asset axes; k/w are algorithm axes.
-    context_axes = {"y": 0, "sc": 1, "n": 2}
+    context_axes = {"y": 0, "h": 0, "sc": 1, "n": 2}
     for name, row in known.items():
         indices = [] if row["indices"] == "-" else row["indices"].split(";")
         require(len(indices) == len(set(indices)), f"{name}: repeated base axis")

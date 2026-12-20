@@ -459,119 +459,122 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 09,eCandidateLower,constraint,candidate flow lower bound,n;ln,MW,new,core,Add candidate circuits ln; weighted states and optional sc
 09,eCandidateDCUpper,constraint,candidate dc residual upper bound,n;ln,MW,new,core,Add candidate circuits ln; weighted states and optional sc
 09,eCandidateDCLower,constraint,candidate dc residual lower bound,n;ln,MW,new,core,Add candidate circuits ln; weighted states and optional sc
-11,n,set,n,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,g,set,g,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,t,subset,t,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,e,subset,e,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,gr,subset,gr,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,gu,subset,gu,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,gd,subset,gd,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,sc,set,sc,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,y,set,y,-,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,ge,subset,ge,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,gn,subset,gn,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,b,set,b,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,l,set,l,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,le,subset,le,l,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,ln,subset,ln,l,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,br,subset,br,b,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,w,set,w,-,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pDemand,parameter,D,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pDuration,parameter,DUR,n,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pVariableCost,parameter,CV,g,EUR/MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMinOutput,parameter,GP^{min},t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pUnservedEnergyCost,parameter,CENS,-,EUR/MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pOperReserveUp,parameter,UR,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pOperReserveDw,parameter,DR,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pFixedCost,parameter,CF,t,EUR/h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pStartupCost,parameter,CSU,t,EUR/event,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pShutdownCost,parameter,CSD,t,EUR/event,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pRampUp,parameter,RU,t,MW/h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pRampDown,parameter,RD,t,MW/h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMinUpTime,parameter,TU,t,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMinDownTime,parameter,TD,t,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pInitialCommitment,parameter,UC^0,t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pInitialOutput,parameter,GP^0,t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pInitialUpTime,parameter,TU^0,t,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pInitialDownTime,parameter,TD^0,t,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMaxCharge,parameter,GC^{max},e,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMinStorage,parameter,I^{min},e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMaxStorage,parameter,I^{max},e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pInitialStorage,parameter,I^0,e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pChargeEfficiency,parameter,ETA^c,e,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pDischargeEfficiency,parameter,ETA^d,e,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pRoundTripEfficiency,parameter,EF,e,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pEnergyInflow,parameter,EI,n;e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pScenarioProbability,parameter,PROB,sc,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pTimeWeight,parameter,WT,n,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pAvailability,parameter,AV,n;g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pAnnualFixedCost,parameter,AFC,g,EUR/MW/year,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pAssetBus,parameter,GB,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pFromBus,parameter,FB,l,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pToBus,parameter,TB,l,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pLineCapacity,parameter,F^{max},l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pReactance,parameter,X,l,p.u.,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pBasePower,parameter,SBASE,-,MVA,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pLineInvestmentCost,parameter,LIC,ln,EUR/circuit/year,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pBigMFlow,parameter,MF,ln,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pDiscountFactor,parameter,DF,y,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pYearWeight,parameter,YW,y,year,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pUpfrontInvestmentCost,parameter,UIC,gn,EUR/MW,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pUpfrontLineInvestmentCost,parameter,ULIC,ln,EUR/circuit,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vOutput,variable,gp,n;g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vUnservedPower,variable,ens,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vCharge,variable,gc,n;e,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vOutputAboveMin,variable,p,n;t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vReserveUp,variable,ur,n;gu,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vReserveDown,variable,dr,n;gd,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vCommitment,variable,uc,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vStartup,variable,su,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vShutdown,variable,sd,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vStorage,variable,i,n;e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vSpillage,variable,s,n;e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vNewCapacity,variable,cap^{new},gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vInstalledCapacity,variable,cap,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vRetiredCapacity,variable,cap^{ret},g,MW,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vLineFlow,variable,f,n;l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vVoltageAngle,variable,theta,n;b,rad,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vBuildLine,variable,z^{line},ln,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vLineInService,variable,z^{on},ln,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eTotalCost,objective,min C,-,EUR,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eBalance,constraint,balance,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eMaxOutput,constraint,output max,n;g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eOperReserveUp,constraint,reserve up,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eOperReserveDw,constraint,reserve down,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eESSInventory,constraint,energy inventory,n;e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eMaxOutput2ndBlock,constraint,block max,n;t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eMinOutput2ndBlock,constraint,block min,n;t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eTotalOutput,constraint,total output,n;t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eUCStrShut,constraint,commitment transition,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eStartupShutdownExclusive,constraint,event exclusivity,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eRampUp,constraint,ramp up,n;t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eRampDw,constraint,ramp down,n;t,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eMinUpTime,constraint,min up,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eMinDownTime,constraint,min down,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eLineLimit,constraint,line limit,n;l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eDCFlow,constraint,DC flow,n;l,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eReferenceAngle,constraint,reference angle,n;br,rad,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eCandidateDCFlow,constraint,candidate DC flow,n;ln,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eLineCarryOver,constraint,line stock,ln,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pReserveActivationTime,parameter,\tau,n,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vStorageMode,variable,z,n;e_c,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eInitialCommitment,constraint,initial status,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eChargeMode,constraint,charge mode,n;e_c,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eDischargeMode,constraint,discharge mode,n;e_c,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,e_c,subset,E_c,e,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eStoragePowerShare,constraint,fractional storage power use,n;e_c,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vBuildGeneration,variable,z^{gen},gn,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eCandidateBuild,constraint,candidate build,gn,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,n,set,n,-,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,g,set,g,-,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,t,subset,t,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,e,subset,e,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,gr,subset,gr,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,gu,subset,gu,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,gd,subset,gd,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,sc,set,sc,-,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,y,set,y,-,1,new,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,ge,subset,ge,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,gn,subset,gn,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,b,set,b,-,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,l,set,l,-,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,le,subset,le,l,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,ln,subset,ln,l,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,br,subset,br,b,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,w,set,w,-,1,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pDemand,parameter,D,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pDuration,parameter,DUR,n,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pVariableCost,parameter,CV,g,EUR/MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMinOutput,parameter,GP^{min},t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pUnservedEnergyCost,parameter,CENS,-,EUR/MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pOperReserveUp,parameter,UR,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pOperReserveDw,parameter,DR,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pFixedCost,parameter,CF,t,EUR/h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pStartupCost,parameter,CSU,t,EUR/event,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pShutdownCost,parameter,CSD,t,EUR/event,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pRampUp,parameter,RU,t,MW/h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pRampDown,parameter,RD,t,MW/h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMinUpTime,parameter,TU,t,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMinDownTime,parameter,TD,t,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pInitialCommitment,parameter,UC^0,t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pInitialOutput,parameter,GP^0,t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pInitialUpTime,parameter,TU^0,t,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pInitialDownTime,parameter,TD^0,t,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMaxCharge,parameter,GC^{max},e,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMinStorage,parameter,I^{min},e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMaxStorage,parameter,I^{max},e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pInitialStorage,parameter,I^0,e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pChargeEfficiency,parameter,ETA^c,e,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pDischargeEfficiency,parameter,ETA^d,e,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pRoundTripEfficiency,parameter,EF,e,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pEnergyInflow,parameter,EI,n;e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pScenarioProbability,parameter,PROB,sc,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pTimeWeight,parameter,WT,n,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pAvailability,parameter,AV,n;g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pAnnualFixedCost,parameter,AFC,g,EUR/MW/year,reused,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pAssetBus,parameter,GB,g,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pFromBus,parameter,FB,l,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pToBus,parameter,TB,l,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pLineCapacity,parameter,F^{max},l,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pReactance,parameter,X,l,p.u.,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pBasePower,parameter,SBASE,-,MVA,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pLineInvestmentCost,parameter,LIC,ln,EUR/circuit/year,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pBigMFlow,parameter,MF,ln,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pDiscountFactor,parameter,DF,y,1,new,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pYearWeight,parameter,YW,y,year,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pUpfrontInvestmentCost,parameter,UIC,gn,EUR/MW,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pUpfrontLineInvestmentCost,parameter,ULIC,ln,EUR/circuit,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vOutput,variable,gp,n;g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vUnservedPower,variable,ens,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vCharge,variable,gc,n;e,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vOutputAboveMin,variable,p,n;t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vReserveUp,variable,ur,n;gu,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vReserveDown,variable,dr,n;gd,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vCommitment,variable,uc,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vStartup,variable,su,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vShutdown,variable,sd,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vStorage,variable,i,n;e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vSpillage,variable,s,n;e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vNewCapacity,variable,cap^{new},gn,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vInstalledCapacity,variable,cap,g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vRetiredCapacity,variable,cap^{ret},g,MW,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vLineFlow,variable,f,n;l,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vVoltageAngle,variable,theta,n;b,rad,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vBuildLine,variable,z^{line},ln,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vLineInService,variable,z^{on},ln,1,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eTotalCost,objective,min C,-,EUR,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eBalance,constraint,balance,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eMaxOutput,constraint,output max,n;g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eOperReserveUp,constraint,reserve up,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eOperReserveDw,constraint,reserve down,n,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eESSInventory,constraint,energy inventory,n;e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eMaxOutput2ndBlock,constraint,block max,n;t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eMinOutput2ndBlock,constraint,block min,n;t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eTotalOutput,constraint,total output,n;t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eUCStrShut,constraint,commitment transition,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eStartupShutdownExclusive,constraint,event exclusivity,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eRampUp,constraint,ramp up,n;t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eRampDw,constraint,ramp down,n;t,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eMinUpTime,constraint,min up,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eMinDownTime,constraint,min down,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eLineLimit,constraint,line limit,n;l,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eDCFlow,constraint,DC flow,n;l,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eReferenceAngle,constraint,reference angle,n;br,rad,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eCandidateDCFlow,constraint,candidate DC flow,n;ln,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eLineCarryOver,constraint,line stock,ln,1,new,proposed,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pReserveActivationTime,parameter,\tau,n,h,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vStorageMode,variable,z,n;e_c,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eInitialCommitment,constraint,initial status,n;t,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eChargeMode,constraint,charge mode,n;e_c,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eDischargeMode,constraint,discharge mode,n;e_c,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,e_c,subset,E_c,e,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eStoragePowerShare,constraint,fractional storage power use,n;e_c,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,vBuildGeneration,variable,z^{gen},gn,1,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,eCandidateBuild,constraint,candidate build,gn,MW,reused,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,h,set,h,-,1,new,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pInvestmentNodeProbability,parameter,pi,h,1,new,core,Add y and h for planning years and information nodes; w for rolling-window algorithm
+11,pDemandScale,parameter,a,h,1,new,core,Add y and h for planning years and information nodes; w for rolling-window algorithm

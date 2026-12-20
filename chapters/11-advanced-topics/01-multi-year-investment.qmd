@@ -1,3 +1,297 @@
 ## Multi-year investment
 
-<!-- TODO: Add section content. -->
+A utility or system planner must decide not only how much generation to install, but **when** to install it. A project built now can serve demand in later years; waiting avoids the earlier capital charge and may reveal information about future demand. A plan that appears inexpensive under an average weather profile may rely on renewable production that is unavailable during scarcity hours. Long-term demand pathways and short-term weather realizations therefore have different implications for investment decisions.
+
+This section extends the direct generation expansion planning model of Chapter 6 to two investment years. The learning objectives are to (i) distinguish additions from installed capacity, (ii) formulate the investment policy using the information available at each decision, (iii) compare the effect of two uncertainty dimensions on investment and cost, and (iv) quantify the increase in model size and computational effort. Chapter 4 introduced decisions made before and after uncertainty is revealed; Chapter 7 introduced methods for solving the resulting coupled problems. Both ideas recur here.
+
+### Planning periods and operational scenarios
+
+The openTEPES model provides a practical example of multi-period planning [@ramos2022OpenTEPES; @openTEPESInputData; @openTEPESMathematical]. Its input tables distinguish the accounting period, the probability of an operating scenario conditional on that period, and the duration and weight of operating intervals. Installed capacity links the periods, whereas operating constraints do not necessarily link different years. The period weight may represent several calendar years. The documented period discount factor accounts for each year's annual costs in that block.
+
+At the pinned [openTEPES revision 7bc695e](https://github.com/IIT-EnergySystemModels/openTEPES/tree/7bc695ef0db117594638d0d9b4c0916c0f18a0d3), `9n7y` has seven periods (2020, 2025, ..., 2050), each representing five years. `RTS-GMLC_6y` has six periods (2020, 2025, ..., 2045), also weighted by five. Both files specify a single operating scenario with probability one per period; their parameter files give discount rates of 0% and 4%, respectively. These are input configurations, not reproduced numerical results. Both option files have `IndBinGenInvest=0`, so neither is evidence of a binary investment run. The [period and scenario files](https://github.com/IIT-EnergySystemModels/openTEPES/tree/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/9n7y) motivate the separation between periods and operations. We extend that structure with a demand-pathway decision tree; we do not infer that openTEPES implements this particular adaptive policy. See also the generation expansion example and the distinction between investment and recourse in Ramos's lectures [@ramos2024GEP; @ramos2025Stochastic; @conejo2016Investment].
+
+When there are multiple planning years, an annual investment cost from Chapter 6 must be handled consistently. Let $y$ be the accounting year, $y_0$ the base year, $\delta$ the annual real discount rate, and $YW_y$ the number of years represented by period $y$. If one annual payment $C_y$ is made at the beginning of each represented year, its present value is $DF_y C_y$, where
+
+$$
+DF_y = \sum_{j=0}^{YW_y-1}(1+\delta)^{-(y-y_0+j)}.
+$$ {#eq-adv-i-discount}
+
+For this exercise $YW_y=1$, $y_0=1$ and $\delta=0.04$, so $DF_1=1$ and $DF_2=1/1.04$. For example, the original 1,200 MW wind block costs EUR 90 million/year. Building it at the beginning of year one incurs EUR 90 million in year one and EUR 86.54 million in present value in year two, for EUR 176.54 million across the horizon. Building it only in year two incurs the latter payment. The model charges the annualized rate for all new capacity in service, including earlier investments; it does not simultaneously charge full overnight capital cost. It omits payments outside the study horizon, retirement, construction lead times, learning, salvage value and annual fixed operating costs separately from the inherited charge. For an upfront CAPEX representation, charge additions at their investment dates and consistently account for remaining lifetime value and operating costs; do not combine the two cost conventions.
+
+### Reference case: 16G-ADV-I
+
+All 18 non-storage existing assets, three candidate technologies, block sizes, available power profiles and marginal costs come from Chapter 6's 16G-GEP variant. The capacity increment of each candidate technology is available once **in each investment year** (rather than once over the entire study). Thus two blocks of the same technology may be installed along a two-year path. The first-year options are unchanged from Chapter 6. Earlier installed assets remain in service in year two. Annual operating states retain the 168 hourly interval IDs, each accounting for 52 repeats, equivalent to 8,736 represented hours per year; these weights are not an observed calendar-year record. Each weather realization has the same conditional hours.
+
+| Candidate | Block (MW) | Annual charge (EUR/MW/year) | Annual charge per block (million EUR/year) |
+|:--|--:|--:|--:|
+| NewWind | 1,200 | 75,000 | 90.00 |
+| NewSolar | 600 | 120,000 | 72.00 |
+| NewOCGT | 1,000 | 40,909.09 | 40.91 |
+
+For a controlled comparison, define the base demand $\bar D_n=\sum_{sc}PROB_{sc}D_{sc,n}$ from the three original GEP paths. Year one has this demand. In year two, two illustrative possible increases are 2% (Low) and 22% (High), each with probability 0.5; the deterministic pathway uses their weighted mean, 12%. The growth factors and pathway probabilities are teaching assumptions, not forecasts. Weather is represented by the three existing paths WS003 (0.5), WS021 (0.3) and WS029 (0.2). For weather-sensitive assets (wind, solar, other renewables and run-of-river), use each original availability profile, including the run-of-river inflow cap inherited from GEP. The deterministic operation uses the probability-weighted availability at each matched hour. All other availability values and demand use weighted expected inputs in **both** operating cases so that the comparison isolates renewable and inflow variation rather than introducing an additional correlated demand or outage uncertainty. No reservoir or seasonal hydro inventory is added: uncertainty in inflows here affects run-of-river power limits only, consistent with the no-storage model in Chapter 6. Reservoir inflows would require the chronological water conservation equations of Chapter 5.
+
+Weather in each year is independent of demand growth and of weather in the other year, conditional on this assumed distribution. Each operating scenario represents a year of weighted dispatch states, known to the operating recourse model after capacity is decided. No operating state (such as stored energy) carries across years. Full annual weather revelation for independent dispatch is a simplifying information assumption; it is not a model of day-by-day forecasts. The planner observes year-two demand growth before making year-two additions. Information arrives in the order: first-year investment, first-year operation, growth revelation, second-year investment, second-year operation. There is no uncertainty about the initial capacity.
+
+### Four information structures
+
+A planning node $h$ represents information available when an investment decision is made. The investment at $h$ is common to every operating scenario that follows that node. In these diagrams, `W1`, `W2`, `W3` denote WS003, WS021 and WS029; branch labels are **conditional** probabilities. An arrow from weather outcomes to a common decision indicates a recombining representation: first-year weather can be observed, but it is independent of subsequent demand and weather, leaves no operating state and imposes no weather-dependent investment budget. Consequently, for this risk-neutral model an optimal year-two decision exists that depends only on the demand node and inherited stock; duplicating identical continuation problems by earlier weather history is unnecessary. Without these assumptions, histories cannot in general be merged.
+
+**A. Deterministic pathway and operation (`det`).** One known growth trajectory and one expected weather profile in each year. Both investments are planned together, with capacity carry-over. There is one complete history of probability one.
+
+```{mermaid}
+flowchart TD
+  A[Year 1 investment] -->|1| B[Year 1 mean operation]
+  B -->|1| C[Year 2 investment: +12% demand]
+  C -->|1| D[Year 2 mean operation]
+```
+
+**B. Deterministic pathway, stochastic operation (`weather`).** Demand growth is known, but capacity must cover the distribution of renewable availability in each year. Investment is shared across all three weather branches at each date. There are $3^2=9$ complete weather histories; e.g., W2 then W3 has probability $0.3\times0.2=0.06$. Because the future distribution and stock are common, there are only six conditional operating blocks in the model.
+
+```{mermaid}
+flowchart TD
+  A[Year 1 investment] -->|0.5| B1[W1]
+  A -->|0.3| B2[W2]
+  A -->|0.2| B3[W3]
+  B1 --> C[Year 2 investment: +12% demand]
+  B2 --> C
+  B3 --> C
+  C -->|0.5| D1[W1]
+  C -->|0.3| D2[W2]
+  C -->|0.2| D3[W3]
+```
+
+**C. Stochastic pathway, deterministic operation (`pathway`).** The second-year growth is unknown at the first investment date; there is one shared first-year capacity decision and two possible subsequent decisions, one for each revealed demand outcome. Each operation uses mean availability. There are two complete histories, each with probability 0.5. This is an adaptive investment policy, rather than two independent plans with advance knowledge of demand.
+
+```{mermaid}
+flowchart TD
+  A[Year 1 investment] -->|1| B[Year 1 mean operation]
+  B -->|0.5| L[Year 2 investment: +2%]
+  B -->|0.5| H[Year 2 investment: +22%]
+  L -->|1| O1[Low mean operation]
+  H -->|1| O2[High mean operation]
+```
+
+**D. Stochastic pathway and operation (`both`).** Year two has one decision for each demand outcome, with weather still uncertain when that decision is made. There are $3\times2\times3=18$ complete histories. For instance, W1 in year one, High growth, then W3 has probability $0.5\times0.5\times0.2=0.05$. The node-indexed model uses three first-year and six second-year conditional weather blocks. The year-two *unconditional* probabilities at each demand node are the products of the pathway probability and conditional operating probability: 0.25, 0.15 and 0.10. Summing them over both growth nodes gives one, independently of the earlier weather realization. The diagram shows the recombining tree; the omitted earlier weather history does not change the probabilities of the subsequent branches.
+
+```{mermaid}
+flowchart TD
+  A[Year 1 investment] -->|0.5| B1[W1]
+  A -->|0.3| B2[W2]
+  A -->|0.2| B3[W3]
+  B1 --> R[Demand growth revealed]
+  B2 --> R
+  B3 --> R
+  R -->|0.5| L[Year 2 investment: +2%]
+  R -->|0.5| H[Year 2 investment: +22%]
+  L -->|0.5| L1[W1]
+  L -->|0.3| L2[W2]
+  L -->|0.2| L3[W3]
+  H -->|0.5| H1[W1]
+  H -->|0.3| H2[W2]
+  H -->|0.2| H3[W3]
+```
+
+### Formulation
+
+Use the Chapter 6 notation with a planning-node axis $h$, including its accounting year $y(h)$ and parent $pa(h)$. The node fields `parent`, `probability`, `scale`, and `discount` implement the parent mapping, $\pi_h$, $a_h$, and $DF_{y(h)}$, respectively. The set $sc(h)$ contains the available weather realizations at node $h$ (a single mean scenario or three positive-probability weather scenarios). Let $\pi_h$ be the probability of reaching investment node $h$, and $q_{h,sc}$ the conditional probability of a weather scenario given that node. $a_h$ is its demand multiplier. At the root $\pi_h=1$, and at the second-year nodes the probabilities sum to one. Each node's conditional weather probabilities also sum to one. $WT_n$ and $DUR_n$ retain the repeat count and interval duration. Probability is dimensionless; it is not an extra repeat count.
+
+The capacity decisions, using the established code identifiers, are:
+
+- $z^{gen}_{hg}\in\{0,1\}$ (`vBuildGeneration`): add one block of candidate $g\in gn$ at node $h$.
+- $cap^{new}_{hg}$ (`vNewCapacity`), MW: capacity added at $h$.
+- $cap_{hg}$ (`vInstalledCapacity`), MW: total capacity in service at $h$, including inherited stock.
+- $gp_{h,sc,n,g}$ (`vOutput`) and $ens_{h,sc,n}$ (`vUnservedPower`), MW: operational recourse at state $(h,sc,n)$.
+
+New capacity equals the binary addition times the block rating.
+
+$$
+cap^{new}_{hg}=CAP^{new,max}_g z^{gen}_{hg},\quad \forall h,g\in gn.
+$$ {#eq-adv-i-build}
+
+For existing assets define $cap^{new}_{hg}=0$ (no new-build decision). At the root, $cap_{hg}=CAP^0_g+cap^{new}_{hg}$. At later nodes, capacity is inherited from the parent:
+
+$$
+cap_{hg}=cap_{pa(h),g}+cap^{new}_{hg},\quad \forall h\ne h_0,g.
+$$ {#eq-adv-i-stock}
+
+There is no path that inherits capacity from a sibling node. All additions are nonnegative; there is no retirement. Indexing by investment node imposes nonanticipativity by construction. In a leaf-scenario formulation with duplicated variables, copies at the same investment information set would instead have to be equal. Neither formulation permits investment to depend on weather revealed later that year.
+
+With the inherited available fraction $AV_{h,sc,n,g}$ and the common expected demand scaled by $a_h$, available generation and balance are
+
+$$
+0\le gp_{h,sc,n,g}\le AV_{h,sc,n,g}cap_{hg},\quad \forall h,sc\in sc(h),n,g,
+$$ {#eq-adv-i-output}
+
+$$
+\sum_g gp_{h,sc,n,g}+ens_{h,sc,n}=a_h\bar D_n,\quad
+0\le ens_{h,sc,n}\le a_h\bar D_n.
+$$ {#eq-adv-i-balance}
+
+The objective is the expected present value (EUR at the year-one accounting date):
+
+$$
+\begin{aligned}
+\min\; z = \sum_h \pi_h DF_{y(h)}\bigg[&\sum_{g\in gn} AIC_g cap_{hg}\\
+ &+\sum_{sc\in sc(h)}q_{h,sc}\sum_n WT_n DUR_n
+ \left(\sum_g CV_g gp_{h,sc,n,g}+CENS\,ens_{h,sc,n}\right)\bigg].
+\end{aligned}
+$$ {#eq-adv-i-objective}
+
+The annual capital charge is paid once at each reached investment node, regardless of the weather realization. The dispatch energy cost uses the conditional hours $WT_n DUR_n$ and scenario probability $q_{h,sc}$, while the outer probability $\pi_h$ applies to all costs of the node. The result is a mixed-integer linear program (MILP): binary additions link continuous operating LPs, whose costs are weighted by probability and discount. With a shortage penalty of EUR 3,000/MWh (inherited from 16G-GEP), the demand balance can be satisfied even with insufficient physical capacity; zero ENS is not imposed. Discounted shortage cost is part of the objective, while expected energy not served (ENS) is a physical, **undiscounted** total across both represented years.
+
+### Example in Python
+
+The [Pyomo program](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/multi_year_investment.py) uses the [16G-ADV-I overlay](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g/variants/16G-ADV-I) and the unchanged Chapter 6 tables. Run the following from the repository root (the data check verifies the predecessor and node overlay):
+
+```bash
+python examples/data/compass_16g/build_adv_i_case.py --check
+uv run --locked python examples/python/multi_year_investment.py adv-i-python
+uv run --locked python examples/validation/adv_i_reference.py adv-i-python
+```
+
+The central extension is the node-indexed capacity relation; the existing candidate-build and output constraints gain the information-node axis. `s.hours[h,sc,n]` already includes conditional weather probability; the objective applies the node probability separately.
+
+```python
+m.eCapacityCarryOver = pyo.Constraint(m.H, m.G, rule=lambda m, h, g:
+    m.vInstalledCapacity[h, g] == (
+        s.assets[g]["pExistingPowerCapacity"] if s.nodes[h].parent == "-"
+        else m.vInstalledCapacity[s.nodes[h].parent, g])
+    + (m.vNewCapacity[h, g] if g in m.GN else 0))
+```
+
+The implementation uses Pyomo and HiGHS, requires an optimal termination, and saves the complete candidate additions and stocks, dispatch and model dimensions. The data-loading stage constructs only the applicable node/operation-state keys, avoiding a Cartesian product with unavailable scenarios.
+
+### Example in Julia
+
+The [JuMP program](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/multi_year_investment.jl) reads the same case tables and applies the same assumptions. It separates validated inputs, model construction and solver execution; an optimizer is passed to the model builder.
+
+```bash
+julia --project=. examples/julia/multi_year_investment.jl adv-i-julia
+python examples/validation/adv_i_reference.py adv-i-julia
+```
+
+```julia
+@constraint(m, eCapacityCarryOver[h in s.h, g in b.g],
+    vInstalledCapacity[h,g] ==
+        (s.nodes[h].parent == "-" ? b.existing[g] : vInstalledCapacity[s.nodes[h].parent,g]) +
+        (g in b.gn ? vNewCapacity[h,g] : 0))
+```
+
+The scripts export identical keyed CSV schemas. The independent reference enumerates eight possible root additions and eight additions at each second-year node, conditional on the root stock. For each candidate stock and node it solves all dispatch states analytically by merit order, including shortage as the last resource (the penalty exceeds the inherited variable costs). With independent operating LPs, additive expected cost and no cross-node couplings beyond capacity, the optimal root and conditional additions can be determined by this enumeration without using either modeling package. This is exact for the teaching model; brute-force enumeration grows exponentially in candidate count and is unsuitable for large cases. The verifier checks complete key coverage, integrality, capacity addition and carry-over, output bounds, demand balance, reconstructed costs and the independently derived optimal objective in each language. Alternative optimal dispatches do not have to coincide.
+
+### Comparing results and computational burden
+
+The following executable cell runs both examples independently and audits every solution. It also evaluates each fixed investment policy against the **same fully stochastic** demand/weather distribution with fresh merit-order operation. For deterministic-pathway policies, the second-year additions are held fixed across both revealed demand branches. Pathway-adaptive policies retain their conditional decisions. This evaluation isolates the consequences of planning under simplified uncertainty; comparing only the optimized objectives of problems with different inputs would confound decision quality with the assumed distribution.
+
+```{python}
+#| echo: false
+import csv
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from IPython.display import display, Markdown
+
+root = Path.cwd()
+while not (root / "examples/python/multi_year_investment.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+cases = ("det", "weather", "pathway", "both")
+labels = ("Deterministic", "Weather only", "Pathway only", "Both")
+summary, builds = {}, {}
+with tempfile.TemporaryDirectory() as directory:
+    targets = []
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/multi_year_investment.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/multi_year_investment.jl"]),
+    ):
+        target = Path(directory)/language
+        subprocess.run(command+[str(target)], cwd=root, check=True, capture_output=True, text=True, timeout=300)
+        targets.append(target)
+    subprocess.run([sys.executable, "examples/validation/adv_i_reference.py", *map(str,targets)],
+                   cwd=root, check=True, capture_output=True, text=True, timeout=120)
+    for language,target in zip(("Python","Julia"),targets):
+        summary[language] = {r["case_id"]:r for r in read_csv(target/"summary.csv")}
+        builds[language] = {(r["case_id"],r["node"],r["g"]):float(r["new_mw"]) for r in read_csv(target/"builds.csv")}
+        for c in cases:
+            print(f"{language} ADV-I {c}: EUR {float(summary[language][c]['objective']):,.6f}")
+
+rows = ["| Case | Own NPV (M EUR) | Own ENS (MWh) | Common NPV (M EUR) | Common ENS (MWh) |",
+        "|:--|--:|--:|--:|--:|"]
+for c,label in zip(cases,labels):
+    r = summary["Python"][c]
+    rows.append(f"| {label} | {float(r['objective'])/1e6:,.2f} | {float(r['ens_mwh']):,.1f} | {float(r['full_objective'])/1e6:,.2f} | {float(r['full_ens_mwh']):,.1f} |")
+display(Markdown("\n".join(rows)))
+```
+
+```{python}
+#| echo: false
+#| label: fig-adv-i-costs
+#| fig-cap: "Own-model and common-distribution present values (left), and model variable count (right). Reoptimizing operations under the common distribution retains each investment policy."
+import matplotlib.pyplot as plt
+import numpy as np
+x=np.arange(len(cases))
+fig,(ax,ax2)=plt.subplots(1,2,figsize=(11,4.7),layout="constrained")
+for i,(field,label,color) in enumerate((("objective","Own-model NPV","#a3b7c4"),("full_objective","Common-distribution NPV","#286090"))):
+    ax.bar(x+(i-.5)*.35,[float(summary["Python"][c][field])/1e6 for c in cases],width=.33,label=label,color=color)
+ax.set_ylabel("Expected present value (million EUR)")
+ax.set_xticks(x,labels,rotation=22,ha="right")
+ax.legend(fontsize=8)
+ax2.bar(x,[int(summary["Python"][c]["variables"]) for c in cases],color="#168378")
+for i,c in enumerate(cases):
+    v=int(summary["Python"][c]["variables"]);ax2.text(i,v+700,f"{v:,}",ha="center",fontsize=9)
+ax2.set_ylim(0,40000);ax2.set_ylabel("Variables before presolve")
+ax2.set_xticks(x,labels,rotation=22,ha="right")
+plt.show()
+```
+
+The investment additions (MW, independently enumerated optimum; solar is not built in any case) are:
+
+| Case | Year 1 wind / gas | Year 2 wind / gas, common or Low | Year 2 wind / gas, High |
+|:--|--:|--:|--:|
+| Deterministic | 1,200 / 0 | 1,200 / 0 | same |
+| Weather only | 1,200 / 1,000 | 1,200 / 0 | same |
+| Pathway only | 1,200 / 0 | 1,200 / 0 | 1,200 / 1,000 |
+| Both | 1,200 / 1,000 | 1,200 / 0 | 1,200 / 1,000 |
+
+The first-year mean-weather model defers gas, while weather uncertainty warrants a gas block immediately. Demand growth uncertainty allows the second-year gas decision to adapt to the revealed growth. In the fully stochastic model, the high branch adds a second gas block, bringing new gas stock to 2,000 MW. The low branch retains 1,000 MW. Both branches accumulate 2,400 MW of new wind. The difference is an investment-policy response to the assumed uncertainty, not a forecast of required capacity. In the common-distribution test, the simplified policies incur greater expected shortage and cost than the fully stochastic policy. For example, the weather-only plan costs approximately EUR 1,705.18 million on the full distribution, compared with EUR 1,688.30 million for the fully stochastic policy. The EUR 16.88 million difference measures the cost of restricting the investment policy to the mean-pathway solution under this test distribution. The deterministic and pathway-only models may appear less expensive under their own mean-weather assumptions, yet have large expected shortage when their fixed investments are exposed to the same weather distribution. This is the consequence illustrated in @fig-adv-i-costs. These are modeled quantities under 8,736 annual accounting hours, not resource adequacy metrics for a real system.
+
+### Computational burden
+
+Model dimensions before solver presolve can be derived independently of solve time. Let $H$ denote the number of investment nodes, $S=\sum_h|sc(h)|$ the number of conditional operating blocks, $N=168$ the number of intervals, $G=21$ all existing and candidate assets, and $G_N=3$ the candidates. The model has $HG_N$ binary build decisions, $H(G+2G_N)+SN(G+1)$ total variables and $H(G+G_N)+SN(G+1)$ linear constraint rows (variable bounds and domains excluded). In the following table, the two-year chronological history count is distinct from the operating block count in the recombining model.
+
+| Case | Complete histories | Investment nodes | Operating blocks | States | Binary variables | All variables | Linear rows |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| Deterministic | 1 | 2 | 2 | 336 | 6 | 7,446 | 7,440 |
+| Weather only | 9 | 2 | 6 | 1,008 | 6 | 22,230 | 22,224 |
+| Pathway only | 2 | 3 | 3 | 504 | 9 | 11,169 | 11,160 |
+| Both | 18 | 3 | 9 | 1,512 | 9 | 33,345 | 33,336 |
+
+The full case has about 4.48 times the variables and rows of the deterministic case, and 1.5 times the number of binary decisions. Operational uncertainty replicates continuous dispatch blocks without adding investment binaries; pathway uncertainty introduces additional decision nodes and hence binary variables. The ordering is not strictly monotone between the two intermediate cases: weather-only has more continuous states but fewer investment binaries than pathway-only. These counts would increase substantially if commitment binaries, network constraints or chronological storage were added. Without recombination, the number of complete histories can grow as the product of uncertain outcomes per year. A full tree with correlated weather, weather-dependent future costs, or linked hydro inventory may require preserving those histories. Nested Benders or other decomposition from Chapter 7 can exploit separable conditional operations, and selected scenario or period reduction may reduce their number, with a loss of information that needs validation.
+
+```{python}
+#| echo: false
+rows=["| Case | Python build (s) | Python solve (s) | Julia build (s) | Julia solve (s) |",
+      "|:--|--:|--:|--:|--:|"]
+for c,label in zip(cases,labels):
+    p,j=summary["Python"][c],summary["Julia"][c]
+    rows.append(f"| {label} | {float(p['build_s']):.3f} | {float(p['solve_s']):.3f} | {float(j['build_s']):.3f} | {float(j['solve_s']):.3f} |")
+display(Markdown("\n".join(rows)))
+```
+
+These are measured elapsed times from the current book execution. Each language performs one unreported deterministic warm-up, then assembles and solves the four cases with one HiGHS thread, a fixed seed, and zero requested relative MIP gap. The build timer excludes input loading; the solve timer includes optimizer interface/setup and solution loading where applicable, and excludes subsequent CSV reporting. New code paths can still trigger compilation; these single-run timings depend on hardware, presolve, integer-search difficulty and runtime state. They illustrate computational effort and need not be monotone in uncertainty or comparable as a ranking of modeling languages. The exact pre-presolve dimensions and independent policy checks are the reproducible evidence of increased formulation size.
+
+### Exercise
+
+1. Using @eq-adv-i-discount, compute the present value of a gas block built in year one and retained in year two, then compare to building it only in year two. (EUR 80.24 million versus EUR 39.34 million; the difference is the first annual charge.)
+2. In the full tree, compute the probability of first-year WS029 and second-year High/WS021 (0.2 × 0.5 × 0.3 = 0.03). Verify that annual operating probabilities sum to one in each year; explain why the first-year weather branch does not create extra second-year investment variables here.
+3. Explain why the high-demand optimal plan with perfect foreknowledge cannot substitute for the first-year decision of the stochastic pathway model. On a copy of the overlay, impose the high-path investment policy on both second-year demand nodes and evaluate it against the fully stochastic distribution using the fixed-stock merit-order calculation. Compare expected cost and ENS with the adaptive policy; the optimum with adaptive investments cannot cost more than any such feasible fixed policy. Do not modify the canonical data or regenerate the accepted fixture for an exploratory run.
+4. Suppose there are ten candidate technologies and five independent weather scenarios at each of three planning dates. For an unrecombined weather tree with one known demand pathway, there are 125 complete weather histories. Under the independence and no-state-transfer assumptions of this example, only 15 conditional weather blocks and three investment nodes are needed. Explain how introducing correlated hydro inflows with carry-over would change this argument.
+
+The next subsection considers receding decision horizons for operation. The distinction between a planned decision, the information revealed later and the decision actually implemented remains essential.

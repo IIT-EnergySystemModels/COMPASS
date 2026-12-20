@@ -292,13 +292,44 @@
       "blocker": "After Chapter 11 and receipt of author supplementary research."
     },
     {
-      "id": "16G-ADV-I", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-GEP;16G-TEP",
-      "purpose": "Multi-year capacity accounting and investment timing.",
-      "selection": {"base": "validated GEP/TEP variants", "years": null},
-      "probability_treatment": "match operating states per planning year",
-      "active_constraints": ["investment", "capacity carry-over", "operation"],
-      "extensions": ["explicit planning years", "growth/future inputs", "cost timing and discount factors"],
-      "blocker": "Single source Period label does not establish multiple investment years."
+      "id": "16G-ADV-I",
+      "chapter": "11",
+      "status": "materialized",
+      "predecessor": "16G-GEP",
+      "purpose": "Two-year generation expansion with independent annual weather and adaptive demand-pathway decisions.",
+      "selection": {
+        "base": "unchanged 16G-GEP assets, candidate blocks, operating hours and cost fields",
+        "years": [
+          1,
+          2
+        ],
+        "cases": [
+          "det",
+          "weather",
+          "pathway",
+          "both"
+        ],
+        "growth_low": 0.02,
+        "growth_high": 0.22,
+        "pathway_probabilities": [
+          0.5,
+          0.5
+        ],
+        "discount_rate": 0.04
+      },
+      "probability_treatment": "One shared root investment; conditional year-two growth decisions; weather independent across years and growth, revealed after annual investment. Use weather-specific renewable and run-of-river availability or weighted mean, matching all demand profiles.",
+      "active_constraints": [
+        "candidate addition per technology/node",
+        "parent capacity carry-over",
+        "nodal information-set nonanticipativity by indexing",
+        "continuous available generation and bounded shortage"
+      ],
+      "extensions": [
+        "one GEP-sized block per candidate per investment node/year",
+        "annual charges on installed stock and discounted operating costs",
+        "common full-distribution fixed-policy evaluation"
+      ],
+      "materialized_path": "variants/16G-ADV-I"
     },
     {
       "id": "16G-ADV-R", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-UC;16G-HYD",

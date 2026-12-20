@@ -299,6 +299,29 @@ def check_tep(site):
     return count
 
 
+def check_adv_i(site):
+    """Check only the completed Chapter 11 subsection; later ones remain deferred."""
+    relative = Path("chapters/11-advanced-topics/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    fixture = json.loads((ROOT / "examples/validation/adv_i_reference_objectives.json").read_text())
+    for language in ("Python", "Julia"):
+        for case, expected in fixture.items():
+            value = read_metric(output, rf"{language} ADV-I {case}: EUR ([\d,.]+)", language)
+            require(abs(value-D(str(expected["objective"]))) <= D("0.15"),
+                    f"{language}: incorrect multi-year objective {case}: {value}")
+    for anchor in ("eq-adv-i-discount", "eq-adv-i-build", "eq-adv-i-stock", "eq-adv-i-output",
+                   "eq-adv-i-balance", "eq-adv-i-objective", "fig-adv-i-costs"):
+        require(anchor in page.ids, f"Multi-year subsection missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No multi-year bibliography/equation/figure references checked")
+    source = ROOT / relative.parent / "01-multi-year-investment.qmd"
+    require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", source.read_text(), re.I),
+            "Unfinished placeholder in multi-year investment")
+    print(f"ADV-I: both live objectives and {count} cross-references verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -361,6 +384,7 @@ def main(report):
     evidence["dec_checked_links"] = check_dec(SITE)
     evidence["net_checked_links"] = check_net(SITE)
     evidence["tep_checked_links"] = check_tep(SITE)
+    evidence["adv_i_checked_links"] = check_adv_i(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -380,6 +404,7 @@ def main(report):
     check_dec(SITE)
     check_net(SITE)
     check_tep(SITE)
+    check_adv_i(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

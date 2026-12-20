@@ -112,6 +112,16 @@ jobs:
           name: tep-python
           path: tep-python/
           if-no-files-found: error
+      - name: Solve and validate Python multi-year investment suite
+        run: |
+          uv run --locked python examples/data/compass_16g/build_adv_i_case.py --check
+          uv run --locked python examples/python/multi_year_investment.py adv-i-python
+          uv run --locked python examples/validation/adv_i_reference.py adv-i-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adv-i-python
+          path: adv-i-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -210,6 +220,16 @@ jobs:
         with:
           name: tep-julia
           path: tep-julia/
+          if-no-files-found: error
+      - name: Solve and validate Julia multi-year investment suite
+        run: |
+          python3 examples/data/compass_16g/build_adv_i_case.py --check
+          julia --project=. examples/julia/multi_year_investment.jl adv-i-julia
+          python3 examples/validation/adv_i_reference.py adv-i-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adv-i-julia
+          path: adv-i-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -370,3 +390,20 @@ jobs:
           path: tep-julia
       - name: Audit both transmission planning formulations and independent portfolios
         run: python3 examples/validation/tep_reference.py tep-python tep-julia
+
+  compare-adv-i:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: adv-i-python
+          path: adv-i-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: adv-i-julia
+          path: adv-i-julia
+      - name: Audit both multi-year models and full-distribution policies
+        run: python3 examples/validation/adv_i_reference.py adv-i-python adv-i-julia
