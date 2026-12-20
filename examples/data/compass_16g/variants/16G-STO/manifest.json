@@ -1,0 +1,63 @@
+{
+  "id": "16G-STO",
+  "base": "COMPASS-16G",
+  "predecessor": "16G-UC",
+  "scenario_paths": [
+    "WS003",
+    "WS021",
+    "WS029"
+  ],
+  "expected_input_case": "expected_inputs",
+  "supplied_mean_excluded": true,
+  "intervals": [
+    "n001",
+    "n002",
+    "n003",
+    "n004",
+    "n005",
+    "n006",
+    "n007",
+    "n008",
+    "n009",
+    "n010",
+    "n011",
+    "n012",
+    "n013",
+    "n014",
+    "n015",
+    "n016",
+    "n017",
+    "n018",
+    "n019",
+    "n020",
+    "n021",
+    "n022",
+    "n023",
+    "n024"
+  ],
+  "information_timing": "Thermal commitment/startup/shutdown for all hours before disclosure; full-path dispatch, reserves and storage decisions after disclosure.",
+  "boundary_conditions": "Unchanged Chapter 3 asset-level initial/terminal and reserve assumptions.",
+  "probability_sensitivity": "Reweight only the three original paths, from (0.5,0.3,0.2) to (0.2,0.3,0.5).",
+  "source_sha256": {
+    "canonical/assets.csv": "113709948ddf591efbd9407a693f32c325ddc5b08fe9a16e397955db485ec8bb",
+    "canonical/demand.csv": "aaa9a4d1e7f0f4cb9987acb31b5d75f962cab9ca0af5a8b3faf722129df5490f",
+    "canonical/intervals.csv": "5fd9028d24fbe4383b105706f4f4f86b14686d880d8a9f5f60bd6fb9f993aded",
+    "canonical/maximum_output.csv": "b57b11d072bfcca56f8392bd6026732d6c74a4a86efa3b80a2679435900fab3c",
+    "canonical/reserves.csv": "754fc3c05bd2f9fe0a01e0f3796119d2d533820082835be7760b407f829930d5",
+    "canonical/run_of_river.csv": "b62ce590c5e0fd270b4569ff0e49c15b028a7d662e0947c253911ab28be5c94a",
+    "canonical/scenarios.csv": "b7ba4cafa0e9dfe79e1e920f68b98eef79fe538c75fa0521a80530cdcad7704d",
+    "canonical/storage_inflows.csv": "09cee0ebeb41a661652637ca2a389a3c2bb4ac617946f4b3b389e28e8547a64a",
+    "canonical/system.csv": "7432516549f5f80177bd482551d76990a1f013afb41509fe11d8710fa84aee85",
+    "variants/16G-UC/assets.csv": "3b6d683632e4c01c2ffcf1ce84321ebfb508b63f3a29e0d630785e0f2f4fa7b9",
+    "variants/16G-UC/availability.csv": "b290327560d3c313899226b118c1b5ca2268a9edb92db6ea0edcdb42fa160420",
+    "variants/16G-UC/intervals.csv": "3889e6160b1529c446654ebd34b5126e2dad63182ba895e2d5b7d1ee603b4c2f",
+    "variants/16G-UC/manifest.json": "2f8782e635bb9bde78fa61a390f0f1cf455414226ea4b3aed3298a220b24ea17"
+  },
+  "builder_sha256": "e2dc6c2bbc8a2dc6bd1c44979a49c5e71dd925c979c77393b9d391491568808f",
+  "generated_sha256": {
+    "assets.csv": "b9127e7076c9b5e6c275d1242b856919d1aa8fd52583d5d6a3f6c7868dadef55",
+    "intervals.csv": "f05eddbe70a156c9c46c44ce733ec4514b1c0cdff452fe04064dc0696b7e250e",
+    "availability.csv": "0129e6d58cf3c1c80d845f61e468d857f6cffbb89b4386e56294fd86b977e468",
+    "probabilities.csv": "3a11f27c91de14cd528dbb8827814df13c23bfa0e2994332a891e32f225fff9b"
+  }
+}

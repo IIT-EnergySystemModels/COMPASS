@@ -1,0 +1,5 @@
+data/compass_16g/variants/16G-STO/manifest.json
+data/compass_16g/variants/16G-STO/assets.csv
+data/compass_16g/variants/16G-STO/intervals.csv
+data/compass_16g/variants/16G-STO/availability.csv
+data/compass_16g/variants/16G-STO/probabilities.csv

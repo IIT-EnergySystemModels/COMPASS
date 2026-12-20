@@ -166,6 +166,28 @@ def check_uc(site):
     return count
 
 
+def check_sto(site):
+    """Check actual stochastic results from both solved language suites."""
+    relative = Path("chapters/04-stochastic-optimisation/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    expected = {"WS": D("256355.310913"), "EV": D("73831.661737"),
+                "RP": D("794399.788815"), "EEV": D("5925997.547919"),
+                "EVPI": D("538044.477902"), "VSS": D("5131597.759103")}
+    for language in ("Python", "Julia"):
+        for metric, reference in expected.items():
+            cost = read_metric(output, rf"{language} STO {metric}: EUR ([\d,.]+)", language)
+            require(abs(cost - reference) <= D("0.02"), f"{language}: incorrect {metric} {cost}")
+    for anchor in ("eq-sto-probability", "eq-sto-objective", "eq-sto-nonanticipativity",
+                   "eq-sto-metrics", "fig-sto-schedule"):
+        require(anchor in page.ids, f"Stochastic UC missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No stochastic UC bibliography/equation/figure references were checked")
+    check_placeholders(relative.parent)
+    print(f"STO: both rendered solution metrics and {count} bibliography/equation/figure links verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -222,6 +244,7 @@ def main(report):
     evidence["checked_links"] = check_links(SITE)
     evidence["intro_checked_links"] = check_intro(SITE)
     evidence["uc_checked_links"] = check_uc(SITE)
+    evidence["sto_checked_links"] = check_sto(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -235,6 +258,7 @@ def main(report):
     check_links(SITE)
     check_intro(SITE)
     check_uc(SITE)
+    check_sto(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

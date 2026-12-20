@@ -51,6 +51,18 @@ jobs:
           name: uc-python
           path: uc-python/
           if-no-files-found: error
+      - name: Check derived stochastic data and solve the Python suite
+        run: |
+          uv run --locked python examples/data/compass_16g/build_sto_case.py --check
+          uv run --locked python examples/validation/sto_reference.py sto-reference
+          uv run --locked python examples/python/stochastic_uc.py sto-python
+          uv run --locked python examples/validation/compare.py --policy examples/validation/sto_policy.json --reference sto-reference sto-python
+          uv run --locked python examples/validation/sto_summary.py sto-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sto-python
+          path: sto-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -89,6 +101,17 @@ jobs:
         with:
           name: uc-julia
           path: uc-julia/
+          if-no-files-found: error
+      - name: Run and validate the Julia stochastic suite
+        run: |
+          python3 examples/validation/sto_reference.py sto-reference
+          julia --project=. examples/julia/stochastic_uc.jl sto-julia
+          python3 examples/validation/compare.py --policy examples/validation/sto_policy.json --reference sto-reference sto-julia
+          python3 examples/validation/sto_summary.py sto-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sto-julia
+          path: sto-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -137,3 +160,24 @@ jobs:
           python3 examples/data/compass_16g/build_uc_case.py --check
           python3 examples/validation/uc_reference.py uc-reference
           python3 examples/validation/compare.py --policy examples/validation/uc_policy.json --reference uc-reference uc-python uc-julia
+
+  compare-sto:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sto-python
+          path: sto-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: sto-julia
+          path: sto-julia
+      - name: Compare both stochastic formulations and policy metrics
+        run: |
+          python3 examples/data/compass_16g/build_sto_case.py --check
+          python3 examples/validation/sto_reference.py sto-reference
+          python3 examples/validation/compare.py --policy examples/validation/sto_policy.json --reference sto-reference sto-python sto-julia
+          python3 examples/validation/sto_summary.py sto-python sto-julia

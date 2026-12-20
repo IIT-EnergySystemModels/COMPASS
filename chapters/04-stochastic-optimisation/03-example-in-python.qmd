@@ -1,3 +1,22 @@
 ## Example in Python
 
-<!-- TODO: Add section content. -->
+Both implementations read the same [16G-STO data](https://github.com/IIT-EnergySystemModels/COMPASS/tree/main/examples/data/compass_16g/variants/16G-STO) and reuse the Chapter 3 UC model. The new model replicates the UC block and adds only nonanticipativity, fixed-policy constraints where appropriate, and the probability-weighted objective. The case generator retains the original WS003, WS021 and WS029 profiles, and verifies the weighted expected-input values against the materialised comparator.
+
+With the Chapter 1 Python environment installed, run the full [Pyomo implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/stochastic_uc.py) from the repository root:
+
+```bash
+uv run --locked python examples/python/stochastic_uc.py sto-python
+```
+
+The thermal first-stage families `vCommitment`, `vStartup` and `vShutdown` are linked using the following indexed relation:
+
+```python
+m.eNonanticipativity = pyo.Constraint(link_keys, rule=lambda _, sc, family, index:
+    variables[sc, family, index] == variables[anchor, family, index])
+m.eTotalCost = pyo.Objective(expr=sum(
+    study.weights[sc] * m.path[sc].eTotalCost.expr for sc in study.paths))
+```
+
+The dictionary `variables` maps each scenario, variable family and original UC index to its Pyomo variable. `link_keys` contains only the copies requiring nonanticipativity. The original block objectives are deactivated after forming the single expected-cost objective. In the deterministic benchmark solves, the sole path receives objective weight 1. This does not alter the original scenario probabilities.
+
+The script solves the three deterministic paths, EV, RP and EEV (six optimisations). It extracts the solved EV thermal schedule before building EEV, and rejects a nonoptimal termination status rather than silently using an incumbent. After every solve, the actual model coefficients, variable domains, decision values, row residuals and cost are exported to the standard validation tables.
