@@ -1,0 +1,29 @@
+{
+  "case_id": "16G-HYD",
+  "schema_version": "1.0",
+  "predecessor": "COMPASS-16G;16G-UC;16G-STO",
+  "interval_count": 168,
+  "root_source": "WS029",
+  "root_intervals": 24,
+  "information": "Known WS029 Day 1; entire original scenario continuation known from n025. Probabilities retained as teaching assumptions, not estimated conditional probabilities.",
+  "representation": "Electrical-equivalent MWh inventories in five cases. physical_cyclic replaces StorageHydro with a synthetic physical-volume reservoir; all other storage remains electrical-equivalent.",
+  "physical_reservoir": "Synthetic 250 MWh/hm3 constant conversion, 2.68 hm3 initial/terminal, 0\u20135 hm3 volume; inflow volume is canonical electrical-equivalent inflow divided by the conversion. No claimed real geometry, head, flow or connectivity.",
+  "terminal": "Cyclic equality for all storage except three hydro units in free_hydro. extra_initial adds 1 MWh to StorageHydro initial inventory only; targets unchanged.",
+  "physical_scope": "Continuous economic dispatch including hydro and battery; no UC, reserves or ramp constraints. Charge/discharge can time-share the interval within a linear utilization limit. Spillage bounded by interval natural inflow.",
+  "canonical_sha256": {
+    "assets.csv": "113709948ddf591efbd9407a693f32c325ddc5b08fe9a16e397955db485ec8bb",
+    "demand.csv": "aaa9a4d1e7f0f4cb9987acb31b5d75f962cab9ca0af5a8b3faf722129df5490f",
+    "intervals.csv": "5fd9028d24fbe4383b105706f4f4f86b14686d880d8a9f5f60bd6fb9f993aded",
+    "maximum_output.csv": "b57b11d072bfcca56f8392bd6026732d6c74a4a86efa3b80a2679435900fab3c",
+    "reserves.csv": "754fc3c05bd2f9fe0a01e0f3796119d2d533820082835be7760b407f829930d5",
+    "run_of_river.csv": "b62ce590c5e0fd270b4569ff0e49c15b028a7d662e0947c253911ab28be5c94a",
+    "scenarios.csv": "b7ba4cafa0e9dfe79e1e920f68b98eef79fe538c75fa0521a80530cdcad7704d",
+    "storage_inflows.csv": "09cee0ebeb41a661652637ca2a389a3c2bb4ac617946f4b3b389e28e8547a64a",
+    "system.csv": "7432516549f5f80177bd482551d76990a1f013afb41509fe11d8710fa84aee85"
+  },
+  "generated_sha256": {
+    "cases.csv": "8b339a560db517007c16949aafb46d878b96b7fb23cc5eb7f295bdb8abc7e54f",
+    "reservoirs.csv": "b9d365312c8d7ef557931b158838449225b4f3c1879df251a585094c70427081",
+    "stages.csv": "4d709419a844d984e68a972cc46528e3bce3d94c86b794ee64802380f71265cd"
+  }
+}

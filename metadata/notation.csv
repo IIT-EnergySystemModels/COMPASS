@@ -7,7 +7,7 @@ gr,subset,gr,g,renewable IDs,1,Variable renewable generation assets,Explicit tec
 gu,subset,gu,g,eligible IDs,1,Assets eligible to provide upward reserve,Explicit capability and deliverability; toy base may restrict to t,03,03;04;07;11,C: reserve eligible units,core
 gd,subset,gd,g,eligible IDs,1,Assets eligible to provide downward reserve,Explicit capability and deliverability; toy base may restrict to t,03,03;04;07;11,C: reserve eligible units,core
 sc,set,sc,-,scenario IDs,1,Scenario paths,Include positive-probability paths in stochastic example,04,04;05;06;07;09;11,D: scenarios; 16g: Scenario,core
-r,set,r,-,reservoir IDs,1,Water reservoirs,Separate physical water-volume state from electrical-energy storage,05,05,E: reservoir,proposed
+r,set,r,-,reservoir IDs,1,Water reservoirs,Separate physical water-volume state from electrical-energy storage,05,05,E: reservoir,core
 y,set,y,-,ordered planning-year IDs,1,Investment or accounting years,Order explicitly; no arithmetic on IDs,11,11,16g: Period (verify semantic correspondence),proposed
 ge,subset,ge,g,existing asset IDs,1,Existing generation assets,Disjoint from candidate assets in a model instance,06,06;07;09;11,F: existing fleet,proposed
 gn,subset,gn,g,candidate asset IDs,1,Candidate generation assets,Disjoint from ge,06,06;07;11,F: candidate plants,proposed
@@ -47,12 +47,12 @@ pRoundTripEfficiency,parameter,EF,e,"real (0,1]",1,Product of charge and dischar
 pEnergyInflow,parameter,EI,n;e,nonnegative real,MWh,External energy delivered into storage during interval,Already integrated over interval; no extra duration factor,03,03;04;05;06;07;11,C: EI; 16g: EnergyInflows (raw units unresolved),core
 pTerminalStorage,parameter,I^{end},e,nonnegative real,MWh,Explicit terminal stored-energy target,Only use when boundary condition is selected,03,03;04;05;06;07;11,C/E: terminal condition,core
 pScenarioProbability,parameter,PROB,sc,"real [0,1]",1,Probability of a scenario path,Sum of included paths equals one; not duration or weight,04,04;05;06;07;09;11,D: scenario probability; 16g: Probability,core
-pWaterInflow,parameter,WI,n;r,nonnegative real,hm3,Natural inflow volume within interval,Already integrated; do not also inject pEnergyInflow into the same physical reservoir,05,05,E: inflows,proposed
-pInitialReservoirVolume,parameter,WV^0,r,nonnegative real,hm3,Reservoir volume at start,Consistent with volume bounds,05,05,E: initial reservoir,proposed
-pMinReservoirVolume,parameter,WV^{min},r,nonnegative real,hm3,Minimum stored water volume,Volume not energy,05,05,E: reservoir bounds,proposed
-pMaxReservoirVolume,parameter,WV^{max},r,nonnegative real,hm3,Maximum stored water volume,Volume not energy,05,05,E: reservoir bounds,proposed
-pHydroConversion,parameter,HC,g,positive real,MWh/hm3,Electric energy produced per hm3 turbined,Linear constant-head teaching approximation; assign water balance links explicitly,05,05,E: hydro production,proposed
-pTerminalReservoirVolume,parameter,WV^{end},r,nonnegative real,hm3,Terminal target for physical water volume,Only use where selected,05,05,E: terminal condition,proposed
+pWaterInflow,parameter,WI,n;r,nonnegative real,hm3,Natural inflow volume within interval,Already integrated; do not also inject pEnergyInflow into the same physical reservoir,05,05,E: inflows,core
+pInitialReservoirVolume,parameter,WV^0,r,nonnegative real,hm3,Reservoir volume at start,Consistent with volume bounds,05,05,E: initial reservoir,core
+pMinReservoirVolume,parameter,WV^{min},r,nonnegative real,hm3,Minimum stored water volume,Volume not energy,05,05,E: reservoir bounds,core
+pMaxReservoirVolume,parameter,WV^{max},r,nonnegative real,hm3,Maximum stored water volume,Volume not energy,05,05,E: reservoir bounds,core
+pHydroConversion,parameter,HC,g,positive real,MWh/hm3,Electric energy produced per hm3 turbined,Linear constant-head teaching approximation; assign water balance links explicitly,05,05,E: hydro production,core
+pTerminalReservoirVolume,parameter,WV^{end},r,nonnegative real,hm3,Terminal target for physical water volume,Only use where selected,05,05,E: terminal condition,core
 pTimeWeight,parameter,WT,n,nonnegative real,1,Number of times an operating state is represented,Apply to represented costs/energy totals; not physical step length or transition count by default,06,06;07;09;11,F: load-level weights,core
 pExistingPowerCapacity,parameter,CAP^0,g,nonnegative real,MW,Installed existing generation capacity at baseline,Not time-varying available generation limit,03,03;04;05;06;07;08;09;11,F: existing capacity,proposed
 pMaxNewCapacity,parameter,"CAP^{new,max}",gn,nonnegative real,MW,Maximum permitted candidate capacity addition,Candidate-specific,06,06;07;11,F: candidate limits,proposed
@@ -85,16 +85,16 @@ vStartup,variable,su,n;t,binary,1,Thermal startup event,1 when starts at interva
 vShutdown,variable,sd,n;t,binary,1,Thermal shutdown event,1 when shuts at interval boundary,03,03;04;05;07;11,C: sd,core
 vStorage,variable,i,n;e,nonnegative real,MWh,Electrical-equivalent stored energy at interval end,State; not charge or generation power,03,03;04;05;06;07;11,C: i,core
 vSpillage,variable,s,n;e,nonnegative real,MWh,Energy spilled from storage during interval,Subtract already integrated energy,03,03;04;05;06;07;11,C: s,core
-vReservoirVolume,variable,wv,n;r,nonnegative real,hm3,Stored physical water at interval end,"Use volume conservation, not simultaneous equivalent electrical balance for same reservoir",05,05,E: reservoir storage,proposed
-vWaterRelease,variable,wr,n;r,nonnegative real,hm3,Water released through turbines during interval,Positive withdrawal; convert using production relation,05,05,E: turbinated water,proposed
-vWaterSpillage,variable,ws,n;r,nonnegative real,hm3,Water spilled from reservoir during interval,Positive withdrawal; routed downstream if applicable,05,05,E: spillage,proposed
+vReservoirVolume,variable,wv,n;r,nonnegative real,hm3,Stored physical water at interval end,"Use volume conservation, not simultaneous equivalent electrical balance for same reservoir",05,05,E: reservoir storage,core
+vWaterRelease,variable,wr,n;r,nonnegative real,hm3,Water released through turbines during interval,Positive withdrawal; convert using production relation,05,05,E: turbinated water,core
+vWaterSpillage,variable,ws,n;r,nonnegative real,hm3,Water spilled from reservoir during interval,Positive withdrawal; routed downstream if applicable,05,05,E: spillage,core
 vNewCapacity,variable,cap^{new},gn,nonnegative real,MW,New generation capacity added at decision stage,First-stage or stage-dependent by information structure,06,06;07;11,F: generation investment,proposed
 vInstalledCapacity,variable,cap,g,nonnegative real,MW,Installed generation capacity available in accounting year,Existing plus additions minus retirements where modeled,06,06;07;11,F: installed capacity,proposed
 vRetiredCapacity,variable,cap^{ret},g,nonnegative real,MW,Capacity retired at decision stage,Cannot retire more than available capacity,11,11,book multi-year extension,proposed
 vTheta,variable,theta^{rec},-,real,EUR,Master approximation of recourse cost,Bound/cuts according to chosen recourse problem; not voltage angle,07,07,D: Benders auxiliary objective,proposed
 vLineFlow,variable,f,n;l,real,MW,Signed active-power flow in oriented line,Positive from pFromBus to pToBus,08,08;09;11,G: line flow,proposed
 vVoltageAngle,variable,theta,n;b,real,rad,DC bus voltage angle,Relative to reference angle,08,08;09;11,G: voltage angle,proposed
-vBuildLine,variable,z,ln,binary,1,Candidate circuit investment event,1 built at investment stage; in multi-year separate in-service state,09,09;11,G: candidate investment,proposed
+vBuildLine,variable,z^{line},ln,binary,1,Candidate circuit investment event,1 built at investment stage; in multi-year separate in-service state,09,09;11,G: candidate investment,proposed
 vLineInService,variable,z^{on},ln,binary,1,Candidate circuit available in accounting year,Accumulate commissioned builds; no retirement in simplest example,11,11,book multi-year extension,proposed
 eTotalCost,objective,min C,-,minimization,EUR,Minimize total modeled cost,State scope; annualized choices use one-year accounting horizon; not cost rate,01,01;02;03;04;05;06;07;08;09;11,C: eTotalTCost/eTotalVCost/eTotalECost; ED: total_cost,core
 eBalance,constraint,balance,n,equality,MW,Electricity supply-demand power balance,Injection minus withdrawals plus unmet demand = demand; nodal extension adds b,01,01;02;03;04;05;06;07;08;09;11,C: eBalance; ED Python: demand_balance; Julia: unnamed,core
@@ -112,10 +112,10 @@ eRampDw,constraint,ramp down,n;t,lower or upper bound,MW,Thermal ramp-down and s
 eMinUpTime,constraint,min up,n;t,upper bound,1,Impose minimum on-time using chronological startup window,Hour-based window; residual obligations at start,03,03;04;05;07;11,C: eMinUpTime,core
 eMinDownTime,constraint,min down,n;t,upper bound,1,Impose minimum off-time using chronological shutdown window,Hour-based window; residual obligations at start,03,03;04;05;07;11,C: eMinDownTime,core
 eStorageTerminal,constraint,terminal energy,e,equality or bound,MWh,Selected terminal energy condition,Explicit target or other documented policy,03,03;04;05;06;07;11,C/E: terminal condition,core
-eNonanticipativity,constraint,nonanticipativity,sc;n;t;decision,equality,variable-dependent,Equality of copies of decisions sharing information,Only if scenario copies are used; include relevant decision indices and equal unit; thermal decisions are binary in 16G-STO,04,04;05;06;07;09;11,D: nonanticipativity,core
-eWaterBalance,constraint,water balance,n;r,equality,hm3,Physical water-volume conservation,Use interval volumes and network of water flows,05,05,E: reservoir balance,proposed
-eHydroProduction,constraint,hydro production,n;g,equality,MWh,Link produced energy to allocated water release,Duration times vOutput = allocated release times conversion,05,05,E: hydro production relation,proposed
-eReservoirTerminal,constraint,terminal water,r,equality or bound,hm3,Selected terminal reservoir-volume condition,Explicit terminal policy,05,05,E: terminal condition,proposed
+eNonanticipativity,constraint,nonanticipativity,sc;n;t,equality,variable-dependent,Equality of copies of decisions sharing information,"Only if scenario copies are used; include relevant decision indices and equal unit; thermal decisions are binary in 16G-STO; comparison-table decision family tag is metadata, not a mathematical axis; later models may extend the signature.",04,04,D: nonanticipativity,core
+eWaterBalance,constraint,water balance,n;r,equality,hm3,Physical water-volume conservation,Use interval volumes and network of water flows,05,05,E: reservoir balance,core
+eHydroProduction,constraint,hydro production,n;g,equality,MWh,Link produced energy to allocated water release,Duration times vOutput = allocated release times conversion,05,05,E: hydro production relation,core
+eReservoirTerminal,constraint,terminal water,r,equality or bound,hm3,Selected terminal reservoir-volume condition,Explicit terminal policy,05,05,E: terminal condition,core
 eCapacityCarryOver,constraint,capacity stock,g,equality,MW,Installed capacity stock accounting,For multi-year add y; use prior stock plus builds minus retirements,06,06;07;11,F: stock accounting,proposed
 eBendersOptimalityCut,constraint,optimality cut,k,lower bound,EUR,Lower bound recourse estimate from valid cut,For minimization with LP recourse; verify bound directions,07,07,D: Benders,proposed
 eBendersFeasibilityCut,constraint,feasibility cut,k,inequality,cut-dependent,Exclude investment decisions with infeasible recourse,State scaling and units of cut; needed only if recourse may be infeasible,07,07,D: Benders,proposed
@@ -132,5 +132,6 @@ eReserveRampDown,constraint,reserve ramp down,n;gd,upper bound,MW,Limit downward
 eChargeMode,constraint,charge mode,n;e_c,upper bound,MW,Limit charging to charge-enabled intervals,Only for charge-capable storage,03,03;04;05;11,Chapter 3 teaching extension,core
 eDischargeMode,constraint,discharge mode,n;e_c,upper bound,MW,Disallow discharging in charge-enabled intervals,Only for charge-capable storage,03,03;04;05;11,Chapter 3 teaching extension,core
 e_c,subset,E_c,e,charge-capable storage IDs,1,Storage assets with positive charging limit,Subset of e; code local set pump,03,03;04;05;11,Chapter 3 teaching extension,core
-pObjectiveWeight,parameter,w,sc,positive real,1,Weight of a path objective in a study,1 for a conditional deterministic solve; original probability in RP and EEV; not an altered source probability,04,04;05;06;07;09;11,Chapter 4 evaluation adapter,core
-eFixedPolicy,constraint,fixed policy,sc;n;t;decision,equality,1,Fix first-stage decisions to a previously solved policy,Implemented on anchor path with nonanticipativity in EEV; do not fix recourse,04,04;05;06;07;09;11,Chapter 4 policy evaluation,core
+pObjectiveWeight,parameter,w^{obj},sc,positive real,1,Weight of a path objective in a study,1 for a conditional deterministic solve; original probability in RP and EEV; not an altered source probability,04,04;05;06;07;09;11,Chapter 4 evaluation adapter,core
+eFixedPolicy,constraint,fixed policy,sc;n;t,equality,1,Fix first-stage decisions to a previously solved policy,"Implemented on anchor path with nonanticipativity in EEV; do not fix recourse; comparison-table decision family tag is metadata, not a mathematical axis; later models may extend the signature.",04,04,Chapter 4 policy evaluation,core
+eStoragePowerShare,constraint,fractional storage power use,n;e_c,upper bound,1,Limit the sum of charging and discharging utilization fractions,Continuous hourly time-sharing approximation; not binary exclusivity,05,05;11,Chapter 5 teaching extension,core

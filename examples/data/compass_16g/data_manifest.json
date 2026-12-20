@@ -5,8 +5,8 @@
   "policy_sha256": {
     "source_manifest.json": "044114e0effa73276f67e8e3dbd1a6e1c55fde62fb037d4f1f5e9dde581fa004",
     "schema.json": "3194823b6e885b9c61e886ef720f50cbc221f884ff27eb8e41b08bb6c8b7079a",
-    "variants.json": "40e4fa27c3c67d20cb3076fb8e5a4543cd3b6077cdcfe776e7d19b56f1e77e77",
-    "build_case.py": "c67431c49007245c61afc480faee48b4403e902f8037766f7c5838be40d763ed"
+    "variants.json": "fd9907da0d8ebe1bfb6c0dc0523fa94742be97f1f456594ec26db0932579a996",
+    "build_case.py": "bce8e93acc6a5c3b5510a5855b507dfd64be6aca23bab5ca8d5e340a8b8b780b"
   },
   "generated_sha256": {
     "audit_summary.json": "00440f5e84f790085b29224bc2412370fb628882e8a5734c351c91575685c9f7",

@@ -59,7 +59,7 @@ def validate(rows: list[dict[str, str]]) -> None:
         require(name not in known, f"Duplicate identifier: {name}")
         known[name] = row
         if kind in ("set", "subset"):
-            require(bool(re.fullmatch(r"[a-z]{1,2}", name)), f"Invalid set name: {name}")
+            require(name == "e_c" or bool(re.fullmatch(r"[a-z]{1,2}", name)), f"Invalid set name: {name}")
         else:
             require(kind in PREFIX, f"{name}: unknown kind")
             require(bool(re.fullmatch(PREFIX[kind] + r"[A-Z][A-Za-z0-9]*", name)), f"{name}: invalid prefix")

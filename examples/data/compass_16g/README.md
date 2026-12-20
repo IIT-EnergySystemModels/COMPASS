@@ -99,7 +99,7 @@ first-stage decisions and evaluate them against the original paths.
 
 The [variant registry](variants.json) records every distinct case ID referred
 to by the plan (15), its predecessor, selection, constraints, necessary
-extensions and readiness. **16G-ED, 16G-UC and 16G-STO are materialized.** It uses
+extensions and readiness. **16G-ED, 16G-UC, 16G-STO and 16G-HYD are materialized.** It uses
 scenario WS003, original January 13 18:00+01:00 (n019) and all 18 non-storage
 assets, without thermal commitment/minimum-output constraints, ramping,
 reserves, unmet demand or network. RunOfRiver is capped by its inflow rate
@@ -175,12 +175,38 @@ python examples/data/compass_16g/build_sto_case.py --check
 See [Chapter 4 review](../../../metadata/chapter_04_review.md) for the
 independent reference, policy evaluation, and limits.
 
+## Materialized Chapter 5 variant: 16G-HYD
+
+The [16G-HYD variant](variants/16G-HYD) selects all 168 original hourly
+intervals and all 22 reference assets. Both languages read canonical
+tables directly and the same compact cases, stages and synthetic reservoir
+tables. The root uses WS029 on hours 1–24; at hour 25 each original positive
+probability continuation is revealed. These weights are teaching assumptions
+rather than estimated conditional probabilities. The perfect-information
+case uses the identical hybrid paths and removes the shared root decision.
+
+The continuous LP retains electrical-equivalent storage and source inflows.
+The cyclic, free-hydro and extra-initial cases change only documented
+boundary conditions. The physical-cyclic case replaces StorageHydro's
+energy state by one explicitly synthetic physical reservoir with 250
+MWh/hm3 conversion, 2.68 hm3 initial/terminal volume, and 5 hm3 capacity.
+No measured head, reservoir geometry or basin routing is inferred. The
+remaining storage assets stay electrical-equivalent. All raw and canonical
+data remain unchanged.
+
+```bash
+python examples/data/compass_16g/build_hyd_case.py --write
+python examples/data/compass_16g/build_hyd_case.py --check
+```
+
+See [Chapter 5 review](../../../metadata/chapter_05_review.md) for case
+definition, source locators, independent objectives, water value and checks.
+
 ## Later cases
 
 Other variants are `planned_blocked` until their inputs and assumptions have
 been resolved.  Later cases reuse the same original asset/time identities.
-No candidate investment costs, annual weights, physical water-volume model,
-new network topology or additional years have been invented. Chapter 10 has
+No candidate investment costs, annual weights, new network topology or additional years have been selected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
 three reserved variants with no method selected; complete Chapter 11 first
 and obtain the authors' supplementary research.
 

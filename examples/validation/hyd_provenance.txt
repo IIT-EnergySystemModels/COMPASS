@@ -1,0 +1,13 @@
+data/compass_16g/canonical/assets.csv
+data/compass_16g/canonical/demand.csv
+data/compass_16g/canonical/intervals.csv
+data/compass_16g/canonical/maximum_output.csv
+data/compass_16g/canonical/reserves.csv
+data/compass_16g/canonical/run_of_river.csv
+data/compass_16g/canonical/scenarios.csv
+data/compass_16g/canonical/storage_inflows.csv
+data/compass_16g/canonical/system.csv
+data/compass_16g/variants/16G-HYD/cases.csv
+data/compass_16g/variants/16G-HYD/manifest.json
+data/compass_16g/variants/16G-HYD/stages.csv
+data/compass_16g/variants/16G-HYD/reservoirs.csv

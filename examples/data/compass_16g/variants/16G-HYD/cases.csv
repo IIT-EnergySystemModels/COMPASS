@@ -1,0 +1,7 @@
+case_id,free_hydro,extra_initial_mwh,physical_volume
+cyclic,0,0,0
+free_hydro,1,0,0
+extra_initial,0,1,0
+tree,0,0,0
+perfect_info,0,0,0
+physical_cyclic,0,0,1

@@ -87,13 +87,54 @@
       ]
     },
     {
-      "id": "16G-HYD", "chapter": "05", "status": "planned_blocked", "predecessor": "16G-STO;16G-UC",
-      "purpose": "Storage/hydro operation and terminal-value decisions.",
-      "selection": {"window": "contiguous reference intervals to select", "asset_rule": "reference hydro, storage and supporting thermal/renewable assets", "scenarios": ["WS003", "WS021", "WS029"]},
-      "probability_treatment": "positive scenario paths when stochastic; otherwise explicit conditional path",
-      "active_constraints": ["power balance", "energy or water conservation", "terminal policy"],
-      "extensions": ["verify electrical-equivalent representation or sourced physical water-volume conversion", "terminal value/target", "scenario stage information"],
-      "blocker": "No reservoir-volume or water conversion data exist; choose the representation during Chapter 5."
+      "id": "16G-HYD",
+      "chapter": "05",
+      "status": "materialized",
+      "predecessor": "16G-STO;16G-UC",
+      "purpose": "Chronological continuous hydrothermal dispatch, terminal policy, water value and matched information benchmark.",
+      "selection": {
+        "window": "n001–n168; all 22 reference assets",
+        "deterministic": "WS029",
+        "root": "WS029 n001–n024",
+        "continuations": [
+          "WS003",
+          "WS021",
+          "WS029"
+        ],
+        "revelation": "start of n025"
+      },
+      "probability_treatment": "Deterministic conditional; tree root weight one, positive continuation weights 0.5/0.3/0.2; assumed teaching distribution",
+      "active_constraints": [
+        "power balance",
+        "available generation and charging bounds",
+        "electrical energy conservation or physical volume conservation and conversion",
+        "linear charge/discharge fractional utilization",
+        "selected terminal equalities"
+      ],
+      "extensions": [
+        "synthetic StorageHydroReservoir 250 MWh/hm3 conversion; source electrical MWh divided by this factor",
+        "common root state and three continuations",
+        "LP marginal water value compared with 1 MWh perturbation"
+      ],
+      "materialized_path": "variants/16G-HYD",
+      "sensitivities": [
+        {
+          "id": "free_hydro",
+          "change": "Remove three hydro terminal equalities only (battery stays cyclic)"
+        },
+        {
+          "id": "extra_initial",
+          "change": "Increase initial StorageHydro by 1 MWh, terminal target unchanged"
+        },
+        {
+          "id": "perfect_info",
+          "change": "Same hybrid paths with separate root decisions"
+        },
+        {
+          "id": "physical_cyclic",
+          "change": "Replace StorageHydro electrical inventory with synthetic constant-conversion physical water balance"
+        }
+      ]
     },
     {
       "id": "16G-GEP", "chapter": "06", "status": "planned_blocked", "predecessor": "16G-ED",

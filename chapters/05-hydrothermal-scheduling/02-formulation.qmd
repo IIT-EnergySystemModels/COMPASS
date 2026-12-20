@@ -1,3 +1,153 @@
 ## Formulation
 
-<!-- TODO: Add section content. -->
+The formulation below uses a probability-weighted chronological linear programme (LP). For a deterministic case, the probabilities are one. The physical reservoir variation uses a constant electricity conversion coefficient. It replaces the balance of one asset rather than adding independent water and energy constraints for the same inventory.
+
+### Sets, parameters and decisions
+
+Let $g$ be the generator set and $e \subseteq g$ the set of electrical-equivalent storage assets. For the physical variation, $r$ denotes the reservoir, and $g(r)$ is its associated turbine generator. Define the operating node set $\mathcal{N}$ as the set of active pairs $(sc,n)$, where $sc$ identifies the scenario or shared root stage and $n$ indexes chronological intervals. In a deterministic case the index $sc$ can be suppressed. Let $\operatorname{prev}(sc,n)$ denote the immediately preceding operating node, including a link from each branch's first interval to the shared root's final interval. The special node before the beginning of a path is represented by its initial inventory.
+
+A node's probability of being visited is $PROB_{sc,n}$ (pScenarioProbability). In the tree, this is one for every first-day interval and the given branch probability for each subsequent interval. For each interval $n$, the probabilities of all nodes indexed by $n$ sum to one. The node formulation is equivalent to imposing nonanticipativity on scenario copies before revelation; here the common decisions have only one copy.
+
+The parameters and decisions below follow the computer implementation notation and the preceding chapters.
+
+| Code identifier | Symbol | Unit | Meaning |
+|:----------------|:-------|:-----|:--------|
+| pDuration | $DUR_n$ | h | Duration of the operating interval |
+| pDemand | $D_{sc,n}$ | MW | Electricity demand |
+| pMaxOutput | $GP^{max}_{sc,n,g}$ | MW | Available generation upper bound |
+| pVariableCost | $CV_g$ | EUR/MWh | Variable production cost |
+| pUnservedEnergyCost | $CENS$ | EUR/MWh | Unserved-energy penalty |
+| pMaxCharge | $GC^{max}_e$ | MW | Charging power limit |
+| pInitialStorage, pTerminalStorage | $I^0_e,I^{end}_e$ | MWh | Initial inventory and selected terminal target |
+| pMinStorage, pMaxStorage | $I^{min}_e,I^{max}_e$ | MWh | Minimum and maximum electrical-equivalent inventory |
+| pEnergyInflow | $EI_{sc,n,e}$ | MWh | Natural inflow energy integrated over the interval |
+| pChargeEfficiency, pDischargeEfficiency | $\eta^c_e,\eta^d_e$ | 1 | Charging and discharge efficiencies |
+| vOutput | $gp_{sc,n,g}$ | MW | Total generation, including storage discharge |
+| vUnservedPower | $ens_{sc,n}$ | MW | Unserved demand |
+| vCharge | $gc_{sc,n,e}$ | MW | Electric power consumed in pumping or charging |
+| vStorage | $i_{sc,n,e}$ | MWh | Stored energy at the end of the interval |
+| vSpillage | $s_{sc,n,e}$ | MWh | Natural inflow energy not stored or used |
+
+All variables are nonnegative. The source discharge efficiencies equal one in the electrical-equivalent interpretation; the charging efficiencies are 0.75 for the two pumped hydro assets and 0.95 for the battery. StorageHydro cannot charge electrically, and its unused charging coefficient is set to one to match the Chapter 3 convention.
+
+### Objective function and electrical dispatch
+
+The objective (eTotalCost) minimises expected operating cost and unserved-energy penalties:
+
+$$
+\min \sum_{(sc,n)\in\mathcal N}PROB_{sc,n}DUR_n
+\left( \sum_{g} CV_g\,gp_{sc,n,g} + CENS\,ens_{sc,n}\right).
+$$ {#eq-hyd-objective}
+
+The term in parentheses is a cost rate in EUR/h. Multiplication by physical duration gives EUR, and node probabilities give an expected value. The common root cost appears once in this summation, not once per branch with weight one. No separate monetary cost of water release is specified; its opportunity cost arises through the inventory constraints.
+
+The system must balance electrical power (eBalance) at each active node:
+
+$$
+\sum_g gp_{sc,n,g}+ens_{sc,n}-\sum_e gc_{sc,n,e}=D_{sc,n}
+\qquad \forall (sc,n)\in\mathcal N .
+$$ {#eq-hyd-balance}
+
+Generation, shortage and charging bounds are implemented directly on variables:
+
+$$
+\begin{aligned}
+0 \le gp_{sc,n,g} &\le GP^{max}_{sc,n,g} && \forall g,\\
+0 \le ens_{sc,n} &\le D_{sc,n},\\
+0 \le gc_{sc,n,e} &\le GC^{max}_e && \forall e.
+\end{aligned}
+$$ {#eq-hyd-power}
+
+For run-of-river, $\overline{GP}$ is the lesser of rated capacity and available inflow power. Other available power limits use the shared canonical data. Thermal power need not meet commitment or reserve constraints in this LP. This is a deliberate relaxation of the operating detail in Chapter 3.
+
+### Electrical-equivalent storage conservation
+
+Let $i_{\operatorname{prev}(sc,n),e}$ equal the preceding operating node's end inventory, or $I^0_e$ at the beginning of a path. The energy balance (eESSInventory) is
+
+$$
+i_{sc,n,e}-i_{\operatorname{prev}(sc,n),e}
+-DUR_n\eta^c_e gc_{sc,n,e}
++DUR_n\frac{gp_{sc,n,e}}{\eta^d_e}
++s_{sc,n,e}
+=EI_{sc,n,e}
+\qquad \forall (sc,n)\in\mathcal N,\ e.
+$$ {#eq-hyd-inventory}
+
+The inventory and spillage bounds are
+
+$$
+I^{min}_e\le i_{sc,n,e}\le I^{max}_e,\qquad
+0\le s_{sc,n,e}\le EI_{sc,n,e}.
+$$ {#eq-hyd-storage-bounds}
+
+Spilled natural inflow is an interval energy, not a power, and is not multiplied by duration again. The model allows spillage up to that interval's natural inflow, not a discretionary release from previously stored water. It omits evaporation, hydraulic travel and environmental releases.
+
+For pumping or charging assets with positive charge and discharge limits, eStoragePowerShare limits the sum of hourly utilisation fractions:
+
+$$
+\frac{gc_{sc,n,e}}{GC^{max}_e}+
+\frac{gp_{sc,n,e}}{GP^{max}_{sc,n,e}}\le 1 .
+$$ {#eq-hyd-sharing}
+
+This linear constraint permits charge and discharge within different fractions of the same modeled hour. It does not impose an instantaneous exclusive operating mode. With hourly averaged powers, intra-hour chronology and intra-hour inventory excursions are not represented. The constraint is not used for StorageHydro, which has zero charging power. An explicit binary mode can be used if exact mutually exclusive interval operation is needed.
+
+At each leaf $L$, impose eStorageTerminal for the assets with a selected cyclic policy:
+
+$$
+i_{L,e}=I^{end}_e .
+$$ {#eq-hyd-terminal}
+
+For cyclic operation the target equals the original initial inventory. In the free_hydro case, the three hydro terminal equalities are removed; the battery equality and every other constraint remain unchanged. Removing equalities enlarges the feasible set and cannot increase the optimal minimisation objective. Increasing a target *equality* is not generally the same as tightening a lower bound. An application may instead use a minimum terminal stock or a future-cost function of the end inventory, calibrated from a longer-horizon model. A free endpoint can conceal the cost of depleting the resource; a fixed endpoint can force stock retention that would not be optimal beyond the modeled horizon.
+
+### Physical water-volume formulation
+
+A model with physical hydraulic data may use water in hm3 (one hm3 is $10^6$ m3) rather than energy stored in MWh. For an isolated non-pumping reservoir, let $WV$ denote the volume, $WI$ the incoming volume during an interval, $WR$ the volume released through the turbine and $WS$ the spilled volume. The constant conversion $HC_{g(r)}$ has units MWh/hm3.
+
+| Code identifier | Symbol | Unit |
+|:----------------|:-------|:-----|
+| pInitialReservoirVolume | $WV^0_r$ | hm3 |
+| pMinReservoirVolume, pMaxReservoirVolume | $WV^{min}_r,WV^{max}_r$ | hm3 |
+| pTerminalReservoirVolume | $WV^{end}_r$ | hm3 |
+| pWaterInflow | $WI_{sc,n,r}$ | hm3 |
+| pHydroConversion | $HC_{g(r)}$ | MWh/hm3 |
+| vReservoirVolume | $wv_{sc,n,r}$ | hm3 |
+| vWaterRelease | $wr_{sc,n,r}$ | hm3 |
+| vWaterSpillage | $ws_{sc,n,r}$ | hm3 |
+
+The physical reservoir has its own water balance (eWaterBalance):
+
+$$
+wv_{sc,n,r}-wv_{\operatorname{prev}(sc,n),r}
++wr_{sc,n,r}+ws_{sc,n,r}=WI_{sc,n,r}.
+$$ {#eq-hyd-water}
+
+The prior state at the first interval is $WV^0_r$. The production constraint (eHydroProduction) converts released volume to electrical energy:
+
+$$
+DUR_n\,gp_{sc,n,g(r)}=HC_{g(r)}\,wr_{sc,n,r}.
+$$ {#eq-hyd-production}
+
+The volume and spill bounds are $WV^{min}_r\le wv_{sc,n,r}\le WV^{max}_r$ and $0\le ws_{sc,n,r}\le WI_{sc,n,r}$. The final physical inventory constraint eReservoirTerminal is $wv_{L,r}=WV^{end}_r$. There is no extra electrical-equivalent inventory for this reservoir. The turbine output still appears in @eq-hyd-balance. Other storage assets continue to use @eq-hyd-inventory.
+
+For the synthetic reservoir, $HC=250$ MWh/hm3. The initial volume is $670/250=2.68$ hm3, maximum volume $1250/250=5$ hm3, and each hourly volume inflow is the existing electrical-equivalent inflow divided by 250. For example, WS029's first interval has 250.5142857 MWh of natural inflow, corresponding to 1.0020571428 hm3 in this synthetic representation. Generation of 500 MW for one hour requires $500/250=2$ hm3. The conversion is constant by assumption, not a measured property.
+
+Multiplying @eq-hyd-water by $HC$ and substituting @eq-hyd-production gives @eq-hyd-inventory for the non-pumping storage asset with unity discharge efficiency. Hence the physical_cyclic and cyclic cases should have the same optimum. A real head-dependent conversion is not generally a constant; a basin with multiple reservoirs also requires explicit routing of upstream spills, releases and pumping transfers. Such constraints must preserve volume rather than electrical-equivalent energy when conversion differs among plants.
+
+### Marginal water value and information value
+
+A reservoir's marginal water value represents the improvement in the optimum from an additional unit of available water. Suppose $J(x)$ is the optimal cost with an initial energy-equivalent inventory of $x$ MWh, with the terminal target and all other parameters fixed. If the local optimum is differentiable, the positive marginal saving is $-J'(x)$. The dual of @eq-hyd-inventory, expressed in the equality orientation shown, is the derivative of total expected cost with respect to its right-hand side. Conversely, a finite difference of optimised objective values estimates the savings:
+
+$$
+\lambda^{water}\approx \frac{J(x)-J(x+\Delta x)}{\Delta x}
+\quad [\mathrm{EUR/MWh}].
+$$ {#eq-hyd-water-value}
+
+Use a small feasible perturbation and keep the terminal target unchanged. In a stochastic formulation a non-root node's balance dual is already probability weighted when the objective is @eq-hyd-objective; dividing by the positive probability gives the conditional cost sensitivity. No duration factor is needed for an RHS measured as interval MWh or hm3. The comparable physical-volume value is $HC\,\lambda^{water}$ in EUR/hm3. A finite perturbation can cross a change of LP active set, so its average slope need not always match a particular dual. Integer decisions require additional care; a dual of a fixed-binary LP is conditional on those decisions, not a general MILP marginal value [@ramos2026Hydro, PDF pp. 71–72, 85].
+
+Information value is measured with a matched perfect-information case. If $J^{tree}$ is the optimum with a common first day and $J^{PI}$ is the optimum with scenario-specific copies of the first day, using the *same* trajectory inputs and weights,
+
+$$
+EVPI=J^{tree}-J^{PI}\ge 0 .
+$$ {#eq-hyd-evpi}
+
+Neither case uses the original first-day inputs of WS003 and WS021, because that would change both information and data. The scenario tree quantifies the cost of not knowing the continuation during the first day, conditional on the specified hybrid paths, not the overall value of future forecasts.

@@ -188,6 +188,32 @@ def check_sto(site):
     return count
 
 
+def check_hyd(site):
+    """Verify actual rendered objectives, both water values and all cross-references."""
+    relative = Path("chapters/05-hydrothermal-scheduling/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    fixture = json.loads((ROOT / "examples/validation/hyd_reference_objectives.json").read_text())
+    for language in ("Python", "Julia"):
+        for case, evidence in fixture.items():
+            cost = read_metric(output, rf"{language} HYD {case}: EUR ([\d,.]+)", language)
+            require(abs(cost-D(str(evidence["objective_eur"]))) <= D("0.02"), f"{language}: incorrect HYD {case} {cost}")
+        for label, expected in (("finite difference: EUR/MWh", D("27")),
+                                ("water value: EUR/MWh", D("27")),
+                                ("water volume value: EUR/hm3", D("6750")),
+                                ("EVPI: EUR", D(str(fixture["tree"]["objective_eur"]-fixture["perfect_info"]["objective_eur"])))):
+            value = read_metric(output, rf"{language} HYD {label} ([\d,.]+)", language)
+            require(abs(value-expected)<=D("0.02"), f"{language}: incorrect HYD {label}")
+    for anchor in ("eq-hyd-objective","eq-hyd-balance","eq-hyd-inventory","eq-hyd-sharing",
+                   "eq-hyd-terminal","eq-hyd-water","eq-hyd-production","eq-hyd-water-value","eq-hyd-evpi","fig-hyd-inventory"):
+        require(anchor in page.ids, f"Hydrothermal missing rendered anchor {anchor}")
+    count=check_crossrefs(site,[relative])
+    require(count>0,"No hydrothermal bibliography/equation/figure references were checked")
+    check_placeholders(relative.parent)
+    print(f"HYD: both rendered suite objectives, LP water values, and {count} cross-references verified",flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -245,6 +271,7 @@ def main(report):
     evidence["intro_checked_links"] = check_intro(SITE)
     evidence["uc_checked_links"] = check_uc(SITE)
     evidence["sto_checked_links"] = check_sto(SITE)
+    evidence["hyd_checked_links"] = check_hyd(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -259,6 +286,7 @@ def main(report):
     check_intro(SITE)
     check_uc(SITE)
     check_sto(SITE)
+    check_hyd(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)
