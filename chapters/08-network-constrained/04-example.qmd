@@ -56,7 +56,13 @@ These excerpts assume the named variables and sparse index lists are
 already defined (see the complete scripts). The PTDF case instead
 keeps the aggregate balance and the factor equations. The security case
 adds one two-sided constraint per surviving-line/outage pair. Neither
-implementation reads prices from a nonoptimal solve.
+implementation reads prices from a nonoptimal solve. In Pyomo we read the
+solver equality duals. In JuMP we use `dual` for these minimization equality
+constraints, rather than `shadow_price`, which expresses the objective
+effect of relaxing the active direction of the equality. The [JuMP
+documentation](https://jump.dev/JuMP.jl/stable/manual/constraints/#Duality)
+explains the sign conventions. The price audit checks the signed derivative
+by increasing and decreasing the demand at each bus.
 
 The independent reference exploits the small, equal-reactance triangle. It parameterizes the two independent net injections, constructs the feasible polygon for each network representation, and divides it into linear-cost regions using generator merit-order breakpoints. Evaluating the intersections of the polygon boundaries and cost breakpoints gives the exact minimum of the piecewise-linear convex dispatch objective, up to numerical precision. It also checks nodal balance, generator and line limits, angles, settlement identities, prices against demand perturbations, ISFs, and predicted flows against explicit radial post-outage balances. This is an independent benchmark specialized to this teaching topology, not a replacement for a general network optimization algorithm.
 

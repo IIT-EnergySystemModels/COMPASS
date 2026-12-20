@@ -204,15 +204,18 @@ function extract_solution(s,case,f,model)
         primal_status(model)==JuMP.MOI.FEASIBLE_POINT && dual_status(model)==JuMP.MOI.FEASIBLE_POINT ||
         error("$case: missing optimal primal/dual solution ($(termination_status(model)))")
     g=model[:vOutput]
+    # For minimization, the equality dual is the signed derivative with
+    # respect to its RHS. shadow_price describes relaxation in either
+    # active direction and is not the nodal price for an equality.
     price=Dict{String,Float64}()
     if case=="copperplate"
-        price=Dict(b=>shadow_price(model[:eSystemBalance])/s.duration for b in s.buses)
+        price=Dict(b=>dual(model[:eSystemBalance])/s.duration for b in s.buses)
     elseif case=="ptdf"
-        lambda=shadow_price(model[:eSystemBalance])
-        gamma=[shadow_price(model[:ePTDFFlow][l.name]) for l in s.lines]
+        lambda=dual(model[:eSystemBalance])
+        gamma=[dual(model[:ePTDFFlow][l.name]) for l in s.lines]
         price=Dict(b=>(lambda-dot(f.isf[:,i],gamma))/s.duration for (i,b) in enumerate(s.buses))
     else
-        price=Dict(b=>shadow_price(model[:eBalance][b])/s.duration for b in s.buses)
+        price=Dict(b=>dual(model[:eBalance][b])/s.duration for b in s.buses)
     end
     flow=case=="copperplate" ? Dict{String,Float64}() :
         Dict(l.name=>value(model[:vLineFlow][l.name]) for l in s.lines)

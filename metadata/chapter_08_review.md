@@ -24,6 +24,10 @@ redrafts or derivations. No upstream code or case data were imported.
 - Distinguish modeled transport flows from physical DC flows inferred
   at fixed injections. Explicitly check both LP dual conventions and
   the settlement identity; individual DC line rent may be negative.
+  The first hosted JuMP check exposed the difference between equality
+  relaxation sensitivity and signed RHS derivative: use `dual` for these
+  minimization equality rows, not `shadow_price`; retain independent
+  finite-difference checks.
 - Preventive N-1 only for the three line outages, unchanged dispatch;
   normal ratings retained after outage, no emergency-rating assumption.
   Bridges are flagged; AC security, generator outage and corrective
