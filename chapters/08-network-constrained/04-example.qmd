@@ -97,10 +97,10 @@ flows = tables["Python"]["flows"]
 outages = tables["Python"]["contingencies"]
 labels = ["Copperplate", "Transport", "DC angles", "DC PTDF",
           "Transport: AB 600", "DC: AB 600", "Preventive DC"]
-def markdown_table(df, caption, anchor):
+def markdown_table(df, caption, anchor, decimals=2):
     def fmt(v):
         if isinstance(v, (float, np.floating)):
-            return f"{0 if abs(v)<0.0005 else v:,.2f}"
+            return f"{0 if abs(v)<0.5*10**(-decimals) else v:,.{decimals}f}"
         return str(v)
     print("| " + " | ".join(df.columns) + " |")
     print("| " + " | ".join(["---"] * len(df.columns)) + " |")
@@ -183,7 +183,7 @@ markdown_table(pd.DataFrame({"Representation": labels,
     "B (EUR/MWh)":prices.B.to_numpy(),
     "C (EUR/MWh)":prices.C.to_numpy(),
     "Settlement surplus (EUR)":r.loc[cases,"congestion_rent_eur"].to_numpy(),
-}), "Live nodal marginal prices and load payments less generation revenues (one hour).", "tbl-net-prices")
+}), "Live nodal marginal prices and load payments less generation revenues (one hour).", "tbl-net-prices", decimals=3)
 ```
 
 The normal copperplate price is EUR 84.90/MWh. With congestion, A can serve a small increase in local demand using curtailed renewable generation of zero variable cost. B and C have the same marginal price in the transport case because BC has spare capacity in both directions. Under DC, even though BC is not at its limit, B and C have different prices: an extra MW at either bus affects all the line flows, and the redispatch necessary to maintain AB and AC limits is different.
