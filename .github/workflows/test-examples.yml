@@ -63,6 +63,16 @@ jobs:
           name: sto-python
           path: sto-python/
           if-no-files-found: error
+      - name: Check hydrothermal inputs and solve the Python suite
+        run: |
+          uv run --locked python examples/data/compass_16g/build_hyd_case.py --check
+          uv run --locked python examples/python/hydrothermal.py hyd-python
+          uv run --locked python examples/validation/hyd_reference.py hyd-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyd-python
+          path: hyd-python/
+          if-no-files-found: error
       - name: Measure warmed Python cases
         run: uv run --locked python scripts/time_dispatch.py ed-python/timing.csv
       - uses: actions/upload-artifact@v4
@@ -112,6 +122,16 @@ jobs:
         with:
           name: sto-julia
           path: sto-julia/
+          if-no-files-found: error
+      - name: Run and validate the Julia hydrothermal suite
+        run: |
+          python3 examples/data/compass_16g/build_hyd_case.py --check
+          julia --project=. examples/julia/hydrothermal.jl hyd-julia
+          python3 examples/validation/hyd_reference.py hyd-julia
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyd-julia
+          path: hyd-julia/
           if-no-files-found: error
       - name: Measure warmed Julia cases
         run: julia --project=. scripts/time_dispatch.jl ed-julia/timing.csv
@@ -181,3 +201,23 @@ jobs:
           python3 examples/validation/sto_reference.py sto-reference
           python3 examples/validation/compare.py --policy examples/validation/sto_policy.json --reference sto-reference sto-python sto-julia
           python3 examples/validation/sto_summary.py sto-python sto-julia
+
+
+  compare-hyd:
+    needs: [python, julia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hyd-python
+          path: hyd-python
+      - uses: actions/download-artifact@v4
+        with:
+          name: hyd-julia
+          path: hyd-julia
+      - name: Compare both hydrothermal formulations, optima and LP water values
+        run: |
+          python3 examples/data/compass_16g/build_hyd_case.py --check
+          python3 examples/validation/hyd_reference.py hyd-python hyd-julia

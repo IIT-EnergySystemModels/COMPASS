@@ -1,4 +1,7 @@
-# Hydrothermal Scheduling
+---
+title: "Hydrothermal Scheduling"
+jupyter: compass-python
+---
 
 {{< include 01-description.qmd >}}
 

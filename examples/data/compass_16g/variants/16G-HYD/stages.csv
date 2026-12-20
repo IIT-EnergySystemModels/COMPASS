@@ -1,0 +1,15 @@
+case_id,sc,first_n,last_n,source_scenario,parent_sc,probability
+cyclic,WS029,n001,n168,WS029,,1
+free_hydro,WS029,n001,n168,WS029,,1
+extra_initial,WS029,n001,n168,WS029,,1
+physical_cyclic,WS029,n001,n168,WS029,,1
+tree,root,n001,n024,WS029,,1
+tree,WS003,n025,n168,WS003,root,0.5
+perfect_info,WS003,n001,n024,WS029,,0.5
+perfect_info,WS003,n025,n168,WS003,WS003,0.5
+tree,WS021,n025,n168,WS021,root,0.3
+perfect_info,WS021,n001,n024,WS029,,0.3
+perfect_info,WS021,n025,n168,WS021,WS021,0.3
+tree,WS029,n025,n168,WS029,root,0.2
+perfect_info,WS029,n001,n024,WS029,,0.2
+perfect_info,WS029,n025,n168,WS029,WS029,0.2

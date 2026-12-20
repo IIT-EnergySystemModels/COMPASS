@@ -54,6 +54,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 03,pRoundTripEfficiency,parameter,EF,e,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,pEnergyInflow,parameter,EI,n;e,MWh,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,pTerminalStorage,parameter,I^{end},e,MWh,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,pExistingPowerCapacity,parameter,CAP^0,g,MW,new,proposed,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,pAvailability,parameter,AV,n;g,1,reused,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,vOutput,variable,gp,n;g,MW,reused,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,vUnservedPower,variable,ens,n,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
@@ -82,6 +83,14 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 03,eMinUpTime,constraint,min up,n;t,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,eMinDownTime,constraint,min down,n;t,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 03,eStorageTerminal,constraint,terminal energy,e,MWh,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,pReserveActivationTime,parameter,\tau,n,h,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,vStorageMode,variable,z,n;e_c,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,eInitialCommitment,constraint,initial status,n;t,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,eChargeMode,constraint,charge mode,n;e_c,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,eDischargeMode,constraint,discharge mode,n;e_c,MW,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
+03,e_c,subset,E_c,e,1,new,core,"Chronological UC; thermal t, storage e, eligible gu/gd as applicable"
 04,n,set,n,-,1,reused,core,Add sc only to scenario-dependent decisions or data
 04,g,set,g,-,1,reused,core,Add sc only to scenario-dependent decisions or data
 04,t,subset,t,g,1,reused,core,Add sc only to scenario-dependent decisions or data
@@ -119,6 +128,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 04,pEnergyInflow,parameter,EI,n;e,MWh,reused,core,Add sc only to scenario-dependent decisions or data
 04,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Add sc only to scenario-dependent decisions or data
 04,pScenarioProbability,parameter,PROB,sc,1,new,core,Add sc only to scenario-dependent decisions or data
+04,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add sc only to scenario-dependent decisions or data
 04,pAvailability,parameter,AV,n;g,1,reused,core,Add sc only to scenario-dependent decisions or data
 04,vOutput,variable,gp,n;g,MW,reused,core,Add sc only to scenario-dependent decisions or data
 04,vUnservedPower,variable,ens,n,MW,reused,core,Add sc only to scenario-dependent decisions or data
@@ -147,14 +157,24 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 04,eMinUpTime,constraint,min up,n;t,1,reused,core,Add sc only to scenario-dependent decisions or data
 04,eMinDownTime,constraint,min down,n;t,1,reused,core,Add sc only to scenario-dependent decisions or data
 04,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add sc only to scenario-dependent decisions or data
-04,eNonanticipativity,constraint,nonanticipativity,sc,variable-dependent,new,proposed,Add sc only to scenario-dependent decisions or data
+04,eNonanticipativity,constraint,nonanticipativity,sc;n;t,variable-dependent,new,core,Add sc only to scenario-dependent decisions or data
+04,pReserveActivationTime,parameter,\tau,n,h,reused,core,Add sc only to scenario-dependent decisions or data
+04,vStorageMode,variable,z,n;e_c,1,reused,core,Add sc only to scenario-dependent decisions or data
+04,eInitialCommitment,constraint,initial status,n;t,1,reused,core,Add sc only to scenario-dependent decisions or data
+04,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,reused,core,Add sc only to scenario-dependent decisions or data
+04,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,reused,core,Add sc only to scenario-dependent decisions or data
+04,eChargeMode,constraint,charge mode,n;e_c,MW,reused,core,Add sc only to scenario-dependent decisions or data
+04,eDischargeMode,constraint,discharge mode,n;e_c,MW,reused,core,Add sc only to scenario-dependent decisions or data
+04,e_c,subset,E_c,e,1,reused,core,Add sc only to scenario-dependent decisions or data
+04,pObjectiveWeight,parameter,w^{obj},sc,1,new,core,Add sc only to scenario-dependent decisions or data
+04,eFixedPolicy,constraint,fixed policy,sc;n;t,1,new,core,Add sc only to scenario-dependent decisions or data
 05,n,set,n,-,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,g,set,g,-,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,t,subset,t,g,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,e,subset,e,g,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,gr,subset,gr,g,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,sc,set,sc,-,1,reused,core,Add sc if stochastic; use r for physical water model if selected
-05,r,set,r,-,1,new,proposed,Add sc if stochastic; use r for physical water model if selected
+05,r,set,r,-,1,new,core,Add sc if stochastic; use r for physical water model if selected
 05,pDemand,parameter,D,n,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,pDuration,parameter,DUR,n,h,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,pMaxOutput,parameter,GP^{max},g,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
@@ -182,12 +202,13 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 05,pEnergyInflow,parameter,EI,n;e,MWh,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,pScenarioProbability,parameter,PROB,sc,1,reused,core,Add sc if stochastic; use r for physical water model if selected
-05,pWaterInflow,parameter,WI,n;r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,pInitialReservoirVolume,parameter,WV^0,r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,pMinReservoirVolume,parameter,WV^{min},r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,pMaxReservoirVolume,parameter,WV^{max},r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,pHydroConversion,parameter,HC,g,MWh/hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,pTerminalReservoirVolume,parameter,WV^{end},r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
+05,pWaterInflow,parameter,WI,n;r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,pInitialReservoirVolume,parameter,WV^0,r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,pMinReservoirVolume,parameter,WV^{min},r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,pMaxReservoirVolume,parameter,WV^{max},r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,pHydroConversion,parameter,HC,g,MWh/hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,pTerminalReservoirVolume,parameter,WV^{end},r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Add sc if stochastic; use r for physical water model if selected
 05,pAvailability,parameter,AV,n;g,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,vOutput,variable,gp,n;g,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,vUnservedPower,variable,ens,n,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
@@ -198,9 +219,9 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 05,vShutdown,variable,sd,n;t,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,vStorage,variable,i,n;e,MWh,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,vSpillage,variable,s,n;e,MWh,reused,core,Add sc if stochastic; use r for physical water model if selected
-05,vReservoirVolume,variable,wv,n;r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,vWaterRelease,variable,wr,n;r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,vWaterSpillage,variable,ws,n;r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
+05,vReservoirVolume,variable,wv,n;r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,vWaterRelease,variable,wr,n;r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,vWaterSpillage,variable,ws,n;r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
 05,eTotalCost,objective,min C,-,EUR,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,eBalance,constraint,balance,n,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,eMaxOutput,constraint,output max,n;g,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
@@ -215,10 +236,15 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 05,eMinUpTime,constraint,min up,n;t,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,eMinDownTime,constraint,min down,n;t,1,reused,core,Add sc if stochastic; use r for physical water model if selected
 05,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add sc if stochastic; use r for physical water model if selected
-05,eNonanticipativity,constraint,nonanticipativity,sc,variable-dependent,reused,proposed,Add sc if stochastic; use r for physical water model if selected
-05,eWaterBalance,constraint,water balance,n;r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,eHydroProduction,constraint,hydro production,n;g,MWh,new,proposed,Add sc if stochastic; use r for physical water model if selected
-05,eReservoirTerminal,constraint,terminal water,r,hm3,new,proposed,Add sc if stochastic; use r for physical water model if selected
+05,eWaterBalance,constraint,water balance,n;r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,eHydroProduction,constraint,hydro production,n;g,MWh,new,core,Add sc if stochastic; use r for physical water model if selected
+05,eReservoirTerminal,constraint,terminal water,r,hm3,new,core,Add sc if stochastic; use r for physical water model if selected
+05,vStorageMode,variable,z,n;e_c,1,reused,core,Add sc if stochastic; use r for physical water model if selected
+05,eChargeMode,constraint,charge mode,n;e_c,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
+05,eDischargeMode,constraint,discharge mode,n;e_c,MW,reused,core,Add sc if stochastic; use r for physical water model if selected
+05,e_c,subset,E_c,e,1,reused,core,Add sc if stochastic; use r for physical water model if selected
+05,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add sc if stochastic; use r for physical water model if selected
+05,eStoragePowerShare,constraint,fractional storage power use,n;e_c,1,new,core,Add sc if stochastic; use r for physical water model if selected
 06,n,set,n,-,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,g,set,g,-,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,e,subset,e,g,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
@@ -242,7 +268,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 06,pTerminalStorage,parameter,I^{end},e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pScenarioProbability,parameter,PROB,sc,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pTimeWeight,parameter,WT,n,1,new,core,Candidate assets and weighted operating states; sc only if stochastic
-06,pExistingPowerCapacity,parameter,CAP^0,g,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,pExistingPowerCapacity,parameter,CAP^0,g,MW,reused,proposed,Candidate assets and weighted operating states; sc only if stochastic
 06,pMaxNewCapacity,parameter,"CAP^{new,max}",gn,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
 06,pAvailability,parameter,AV,n;g,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,pAnnualInvestmentCost,parameter,AIC,gn,EUR/MW/year,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
@@ -259,8 +285,8 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 06,eMaxOutput,constraint,output max,n;g,MW,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eESSInventory,constraint,energy inventory,n;e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 06,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Candidate assets and weighted operating states; sc only if stochastic
-06,eNonanticipativity,constraint,nonanticipativity,sc,variable-dependent,reused,proposed,Candidate assets and weighted operating states; sc only if stochastic
 06,eCapacityCarryOver,constraint,capacity stock,g,MW,new,proposed,Candidate assets and weighted operating states; sc only if stochastic
+06,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Candidate assets and weighted operating states; sc only if stochastic
 07,n,set,n,-,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,g,set,g,-,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,t,subset,t,g,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
@@ -340,10 +366,14 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 07,eMinUpTime,constraint,min up,n;t,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eMinDownTime,constraint,min down,n;t,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 07,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Use direct-model axes; k for cuts and algorithm iteration
-07,eNonanticipativity,constraint,nonanticipativity,sc,variable-dependent,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,eBendersOptimalityCut,constraint,optimality cut,k,EUR,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
 07,eBendersFeasibilityCut,constraint,feasibility cut,k,cut-dependent,new,proposed,Use direct-model axes; k for cuts and algorithm iteration
+07,pReserveActivationTime,parameter,\tau,n,h,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,eInitialCommitment,constraint,initial status,n;t,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,reused,core,Use direct-model axes; k for cuts and algorithm iteration
+07,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Use direct-model axes; k for cuts and algorithm iteration
 08,n,set,n,-,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,g,set,g,-,1,reused,core,Add b to nodal demand/balance; l for line flow
 08,gr,subset,gr,g,1,reused,core,Add b to nodal demand/balance; l for line flow
@@ -404,15 +434,15 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 09,vUnservedPower,variable,ens,n,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,vLineFlow,variable,f,n;l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,vVoltageAngle,variable,theta,n;b,rad,reused,proposed,Add candidate circuits ln; weighted states and optional sc
-09,vBuildLine,variable,z,ln,1,new,proposed,Add candidate circuits ln; weighted states and optional sc
+09,vBuildLine,variable,z^{line},ln,1,new,proposed,Add candidate circuits ln; weighted states and optional sc
 09,eTotalCost,objective,min C,-,EUR,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,eBalance,constraint,balance,n,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
 09,eMaxOutput,constraint,output max,n;g,MW,reused,core,Add candidate circuits ln; weighted states and optional sc
-09,eNonanticipativity,constraint,nonanticipativity,sc,variable-dependent,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,eLineLimit,constraint,line limit,n;l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,eDCFlow,constraint,DC flow,n;l,MW,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,eReferenceAngle,constraint,reference angle,n;br,rad,reused,proposed,Add candidate circuits ln; weighted states and optional sc
 09,eCandidateDCFlow,constraint,candidate DC flow,n;ln,MW,new,proposed,Add candidate circuits ln; weighted states and optional sc
+09,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add candidate circuits ln; weighted states and optional sc
 11,n,set,n,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,g,set,g,-,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,t,subset,t,g,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -493,7 +523,7 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,vRetiredCapacity,variable,cap^{ret},g,MW,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vLineFlow,variable,f,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vVoltageAngle,variable,theta,n;b,rad,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,vBuildLine,variable,z,ln,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vBuildLine,variable,z^{line},ln,1,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,vLineInService,variable,z^{on},ln,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eTotalCost,objective,min C,-,EUR,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eBalance,constraint,balance,n,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
@@ -511,10 +541,19 @@ chapter,identifier,kind,symbol,base_indices,unit,introduction,status,chapter_con
 11,eMinUpTime,constraint,min up,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eMinDownTime,constraint,min down,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eStorageTerminal,constraint,terminal energy,e,MWh,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
-11,eNonanticipativity,constraint,nonanticipativity,sc,variable-dependent,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eCapacityCarryOver,constraint,capacity stock,g,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eLineLimit,constraint,line limit,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eDCFlow,constraint,DC flow,n;l,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eReferenceAngle,constraint,reference angle,n;br,rad,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eCandidateDCFlow,constraint,candidate DC flow,n;ln,MW,reused,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
 11,eLineCarryOver,constraint,line stock,ln,1,new,proposed,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pReserveActivationTime,parameter,\tau,n,h,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,vStorageMode,variable,z,n;e_c,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eInitialCommitment,constraint,initial status,n;t,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eReserveRampUp,constraint,reserve ramp up,n;gu,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eReserveRampDown,constraint,reserve ramp down,n;gd,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eChargeMode,constraint,charge mode,n;e_c,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eDischargeMode,constraint,discharge mode,n;e_c,MW,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,e_c,subset,E_c,e,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,pObjectiveWeight,parameter,w^{obj},sc,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm
+11,eStoragePowerShare,constraint,fractional storage power use,n;e_c,1,reused,core,Add y for year-dependent data/decisions; w for rolling-window algorithm

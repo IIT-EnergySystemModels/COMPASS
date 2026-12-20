@@ -1,0 +1,2 @@
+r,g,pHydroConversion,pInitialReservoirVolume,pMinReservoirVolume,pMaxReservoirVolume,pTerminalReservoirVolume
+StorageHydroReservoir,StorageHydro,250,2.68,0,5,2.68

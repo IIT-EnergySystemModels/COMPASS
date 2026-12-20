@@ -1,3 +1,64 @@
 ## Description
 
-<!-- TODO: Add section content. -->
+Water stored in a reservoir can be used to supply electricity now or retained for a future interval. Releasing water now may avoid thermal generation costs, but it reduces the inventory available to meet later demand. Pumped storage adds a further decision: consume electricity to store water (or its energy equivalent), then recover part of that energy when it has a higher value. Economic dispatch from Chapter 2 therefore becomes a chronological allocation problem. Chapter 3 introduced energy inventory and Chapter 4 introduced decisions under uncertainty; this chapter combines both ideas.
+
+The main source is Andrés Ramos's medium-term hydrothermal coordination lecture [@ramos2026Hydro, PDF pp. 8–11, 16, 33–48, 51–72, 85]. A medium-term model coordinates reservoir decisions over a horizon of weeks, months or years, while short-term models schedule the individual units over shorter intervals. The two models can exchange reservoir inventory targets or marginal water values. A reservoir operator may use such a model to plan releases, determine the cost of retaining water, and evaluate pumping schedules. A system operator may use it to coordinate hydropower with thermal plants and variable renewable generation. These decisions depend on the duration of scarcity and on the ability of reservoirs to shift water between periods [@deQueiroz2016Hydro].
+
+### Hydro assets and water management
+
+| Technology | Decision | Main limitation |
+|:-----------|:---------|:----------------|
+| Run-of-river | Use up to the contemporaneous natural inflow | Little or no modeled water inventory; unused flow cannot be saved for later |
+| Reservoir hydro | Allocate incoming and initially stored water across time | Turbine power, reservoir bounds, water balance and terminal policy |
+| Pumped storage | Decide when to pump and when to generate | Power, storage capacity and conversion losses |
+| Thermal generation | Supply the residual demand when hydro and renewables are insufficient | Available capacity and fuel costs; unit restrictions when modeled |
+
+In a physical river system, upstream releases may become inflows to downstream reservoirs after a travel time. The available head and turbine efficiency can vary with water level and discharge rate. Irrigation, ecological flows, flood control, water supply and other competing uses may impose limits on reservoir operation. Multireservoir coordination must represent the relevant hydraulic connections and nonpower requirements [@labadie2004Reservoir; @ramos2026Hydro, PDF p. 16]. A storage representation based on electrical-equivalent energy is useful where these physical details are not available, but it cannot resolve individual river flows or changing head.
+
+### Uncertainty and practical scale
+
+The value of water depends on future inflows, demand, renewable generation and fuel costs. The operator cannot generally know these conditions at the time of making a release decision. A scenario tree describes their possible evolution and limits decisions to the information available at each stage. Latorre and colleagues illustrate tree generation from natural inflow data [@latorre2007Inflows]. A joint tree should retain the dependencies between reservoirs, time periods and relevant weather variables. The construction and calibration of a tree are separate problems from optimisation on a supplied tree.
+
+For an example of research applications, Gómez-Pérez and colleagues study the evaluation and improvement of operating policies for medium-term hydrothermal scheduling [@gomezPerez2024Hydro]. Dueñas and colleagues examine Iceland's electricity supply in a system where hydropower and uncertain inflows matter for adequacy [@duenas2018Iceland]. Neither study provides the physical specifications or probabilities of the COMPASS case.
+
+Extending the chronology adds state variables and intertemporal balance equations. Branching adds copies of subsequent operating intervals, often increasing model size more rapidly than extending a single deterministic horizon. Large basin models also introduce hydraulic travel, head-dependent conversion and potentially integer unit decisions. Sampling and scenario reduction trade model size against representation of inflow and scarcity patterns. For long multistage linear or convex problems, stochastic dual dynamic programming (SDDP) approximates future cost as a function of state instead of enumerating every trajectory. Its usual convexity and stochastic process assumptions need to be checked; nonconvex hydraulic and integer restrictions require specialised methods, such as those studied by Cerisola and colleagues [@cerisola2012NonconvexHydro]. Chapter 7 develops decomposition concepts and Chapter 11 revisits chronological operation with a rolling horizon.
+
+### The 16G-HYD teaching case
+
+We use the complete seven-day chronology of the existing COMPASS 16g data, not a new hydrological dataset. The 22 assets include eleven thermal units, four electrical-energy storage assets and run-of-river generation. The storage assets retain the previously audited source power, stored-energy and inflow data.
+
+| Asset | Discharge capacity (MW) | Charge capacity (MW) | Initial inventory (MWh) | Maximum inventory (MWh) |
+|:------|------------------------:|---------------------:|------------------------:|------------------------:|
+| StorageHydro | 1,150 | 0 | 670 | 1,250 |
+| PumpedHydroOpen | 300 | 280 | 2,900 | 5,800 |
+| PumpedHydroClosed | 650 | 650 | 100 | 200 |
+| Battery | 650 | 650 | 650 | 1,300 |
+
+The run-of-river unit has a 200 MW rating and is limited by each scenario's available inflow power. The open pumped hydro storage receives both natural inflow and energy from pumping; the closed pumped hydro storage and battery have zero natural inflow in the selected paths. The 16g reservoir capacities and hourly inflows do not describe a seasonal storage system. This is a small example of the scheduling method, not a representative medium-term basin forecast.
+
+The chapter uses a continuous linear dispatch model to isolate the value of stored water. It retains the Chapter 2 production cost and power balance concepts and the Chapter 3 inventory and loss conventions. Thermal commitment, ramping, minimum output, reserves and network constraints are not included; the result is not a feasible unit commitment schedule. Charging and discharging can share fractions of an hour under the operating limit below. If instantaneous mutually exclusive modes are required, restore the binary mode formulation from Chapter 3.
+
+We also introduce a **synthetic physical reservoir** for StorageHydro. Its conversion is 250 MWh/hm3, chosen for teaching rather than measured or inferred from the source. Dividing the existing inventory bounds and inflow energies by that conversion gives an initial and terminal volume of 2.68 hm3 and a maximum volume of 5 hm3. No river topology, head curve or actual water volume is claimed. Pumped hydro and battery remain energy-equivalent assets in this variation. We compare the physical formulation to the electrical equivalent on identical data.
+
+The study has six variants:
+
+| Case | Information and boundary |
+|:-----|:-------------------------|
+| cyclic | WS029 over all 168 hours; terminal inventory equal to initial for each storage asset |
+| free_hydro | Same WS029; remove the three hydro terminal targets only, keeping the battery target |
+| extra_initial | Same cyclic case; add 1 MWh to initial StorageHydro inventory, with unchanged terminal targets |
+| tree | One known first day using WS029; three alternative original continuations from hour 25 with probabilities 0.5, 0.3, 0.2; cyclic terminal inventory on each leaf |
+| perfect_info | Same hybrid trajectories, but each continuation is known at the beginning of day one |
+| physical_cyclic | Same deterministic cyclic case; replace only StorageHydro's energy balance with physical water-volume conservation and conversion |
+
+The first 24 hours of the tree use WS029's actual source inputs. At the beginning of hour 25, one of the three original trajectories is disclosed for the remaining 144 hours. The branches inherit the common end-of-day inventories. The original scenario probabilities are retained as assumed conditional weights for this teaching tree; no statistical claim is made about the probability of the hybrid paths given the common first day. Do not include the supplied mean or the derived expected-input case as a positive-probability branch. The remainder of each path is known after branching, not revealed hour by hour.
+
+~~~{mermaid}
+flowchart LR
+    I["Initial storage"] --> R["Hours 1–24: shared WS029 inputs<br/>One operating policy, probability 1"]
+    R -->|"0.5"| A["Hours 25–168: WS003<br/>respective leaf target"]
+    R -->|"0.3"| B["Hours 25–168: WS021<br/>respective leaf target"]
+    R -->|"0.2"| C["Hours 25–168: WS029<br/>respective leaf target"]
+~~~
+
+In the tree, the first-day state has only one copy: all first-day operational decisions are made without knowledge of which continuation occurs. This differs from Chapter 4, where the thermal commitment was chosen before complete path disclosure and operational decisions were then scenario specific. The perfect-information case removes only this first-day coupling, providing a matched lower bound on expected cost.

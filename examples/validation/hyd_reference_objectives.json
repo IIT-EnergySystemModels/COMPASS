@@ -1,0 +1,44 @@
+{
+  "cyclic": {
+    "objective_eur": 17947070.55400285,
+    "variables": 5880,
+    "constraint_rows": 1348,
+    "expected_unserved_mwh": 0.0,
+    "initial_inventory_marginal_cost": -27.0
+  },
+  "free_hydro": {
+    "objective_eur": 17662945.643822636,
+    "variables": 5880,
+    "constraint_rows": 1345,
+    "expected_unserved_mwh": 0.0,
+    "initial_inventory_marginal_cost": null
+  },
+  "extra_initial": {
+    "objective_eur": 17947043.55400285,
+    "variables": 5880,
+    "constraint_rows": 1348,
+    "expected_unserved_mwh": 0.0,
+    "initial_inventory_marginal_cost": null
+  },
+  "tree": {
+    "objective_eur": 11750222.72602038,
+    "variables": 15960,
+    "constraint_rows": 3660,
+    "expected_unserved_mwh": 0.0,
+    "initial_inventory_marginal_cost": null
+  },
+  "perfect_info": {
+    "objective_eur": 11733234.096765513,
+    "variables": 17640,
+    "constraint_rows": 4044,
+    "expected_unserved_mwh": 0.0,
+    "initial_inventory_marginal_cost": null
+  },
+  "physical_cyclic": {
+    "objective_eur": 17947070.55400285,
+    "variables": 5880,
+    "constraint_rows": 1516,
+    "expected_unserved_mwh": 0.0,
+    "initial_inventory_marginal_cost": -6750.0
+  }
+}
