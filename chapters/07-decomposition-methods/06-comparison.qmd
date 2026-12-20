@@ -1,0 +1,162 @@
+## Compare the methods on the same case {#sec-dec-comparison}
+
+### Reproduce the experiments
+
+The complete [Python/Pyomo implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/decomposition.py) and [Julia/JuMP implementation](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/decomposition.jl) use the same Chapter 6 loader and case files. Both calculate the hourly LP dual envelope and solve the master and pricing LPs with HiGHS. Each script outputs three CSV files: the final bounds, investment decisions and work counts (`summary.csv`); iteration histories (`trace.csv`); and branch node certificates (`nodes.csv`). Run from the repository root:
+
+```bash
+uv run --locked python examples/python/decomposition.py dec-python
+julia --project=. examples/julia/decomposition.jl dec-julia
+python examples/validation/decomposition_reference.py dec-python dec-julia
+```
+
+The independent reference audits the cost at every returned portfolio by dispatch in merit order, the bounds against the direct LP and enumerated binary optimum, the completeness of terminal branches, and monotonicity of the best-bound traces. Both implementations must recover the same certified objective, though degenerate LP duals, sampling sequences and counts may differ. The numerical tolerances for the algorithms are EUR 1 for the objective gap and $10^{-7}$ for build integrality. The validation allows an additional EUR 0.10 of numerical tolerance.
+
+```{python}
+#| echo: false
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import json
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+root = Path.cwd()
+while not (root / "examples/python/decomposition.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot locate COMPASS checkout")
+    root = root.parent
+summary, traces, trees = {}, {}, {}
+with tempfile.TemporaryDirectory() as directory:
+    for language, command in (
+        ("Python", [sys.executable, "examples/python/decomposition.py"]),
+        ("Julia", ["julia", "--project=.", "examples/julia/decomposition.jl"]),
+    ):
+        target = Path(directory) / language
+        subprocess.run(command + [str(target)], cwd=root, check=True, timeout=600)
+        subprocess.run([sys.executable, "examples/validation/decomposition_reference.py", str(target)],
+                       cwd=root, check=True, timeout=120)
+        summary[language] = pd.read_csv(target/"summary.csv").set_index("method")
+        traces[language] = pd.read_csv(target/"trace.csv")
+        trees[language] = pd.read_csv(target/"nodes.csv").fillna("")
+        for method in ("benders_mono_mip","benders_multi_mip","cg_lp","branch_price","lr_branch","sddp_lp"):
+            print(f"{language} DEC {method}: EUR {summary[language].loc[method,'upper_eur']:,.6f}")
+fixture = json.loads((root/"examples/validation/gep_reference_objectives.json").read_text())
+mip = fixture["base"]["objective"]/1e6
+lp = fixture["relaxed"]["objective"]/1e6
+labels = {
+    "benders_mono_mip":"Benders mono (binary)",
+    "benders_multi_mip":"Benders multi (binary)",
+    "benders_mono_lp":"Benders mono (LP)",
+    "benders_multi_lp":"Benders multi (LP)",
+    "cg_lp":"Column generation (LP)",
+    "cg_repair":"CG + rounding",
+    "lr_basic":"LR + rounding",
+    "branch_price":"Branch-and-price",
+    "lr_branch":"LR + branch-and-bound",
+    "sddp_lp":"SDDP (LP)",
+}
+def table_for(methods, language="Python"):
+    r = summary[language].loc[methods]
+    df = pd.DataFrame({
+        "Method": [labels[m] for m in methods],
+        "LB (M€/yr)":r.lower_eur.to_numpy()/1e6,
+        "UB (M€/yr)":r.upper_eur.to_numpy()/1e6,
+        "UB domain":r.upper_domain.to_numpy(),
+        "Gap (M€)":np.maximum(0,(r.upper_eur-r.lower_eur).to_numpy()/1e6),
+        "Wind":r.NewWind.to_numpy(), "Solar":r.NewSolar.to_numpy(), "Gas":r.NewOCGT.to_numpy(),
+    })
+    return df.round({"LB (M€/yr)":3,"UB (M€/yr)":3,"Gap (M€)":3,"Wind":3,"Solar":3,"Gas":3})
+
+def markdown_table(df, caption, anchor):
+    def fmt(v):
+        return f"{v:.3f}" if isinstance(v, (float, np.floating)) else str(v)
+    print("| " + " | ".join(df.columns) + " |")
+    print("| " + " | ".join(["---"] * len(df.columns)) + " |")
+    for row in df.itertuples(index=False, name=None):
+        print("| " + " | ".join(fmt(v) for v in row) + " |")
+    print(f"\n: {caption} {{#{anchor}}}\n")
+```
+
+### Basic methods
+
+The most useful initial comparison is to solve the LP with all three methods, then distinguish the binary Benders solution and the feasible integer policies recovered by CG and LR. LR's reported incumbent is integer feasible, not a fractional consensus solution.
+
+```{python}
+#| echo: false
+#| output: asis
+markdown_table(table_for(["benders_mono_lp","benders_multi_lp","cg_lp","cg_repair","lr_basic","benders_mono_mip"]), 'Bounds and returned build fractions for the basic methods (Pyomo run). LP-domain upper bounds refer to the relaxed problem; the integer heuristic rows retain continuous-copy lower bounds.', "tbl-dec-basic")
+```
+
+CG and LR initially solve the same scenario pricing LPs. CG constructs a primal-feasible LP consensus solution at every restricted master iteration; LR constructs a dual bound but the local decisions usually disagree. Rounding and repairing them is a separate operation. Benders with binary first-stage decisions evaluates a feasible integer investment at each iteration and eventually obtains both an integer incumbent and an integer lower bound. The LP methods converge to the lower, divisible gas investment; do not interpret that as an improvement over the MILP solution.
+
+```{python}
+#| echo: false
+#| label: fig-dec-bounds
+#| fig-cap: "Root-level bounds by cumulative scenario subproblem evaluations (Pyomo). The vertical range excludes the early very loose lower bounds to reveal the convergence near the two direct optima. LR's upper bound is integer feasible; the other curves are LP bounds."
+fig,ax=plt.subplots(figsize=(9,4.6),layout="constrained")
+colors={"benders_mono_lp":"#286090","benders_multi_lp":"#007F70","cg_lp":"#8D5A97","lr_basic":"#AA641B"}
+tr=traces["Python"]
+for method,color in colors.items():
+    t=tr[(tr.method==method)&(tr.node==0)]
+    x=t.subproblem_calls
+    ax.plot(x,t.lower_eur/1e6,marker="o",ms=3,color=color,label=labels[method]+" LB")
+    ax.plot(x,t.upper_eur/1e6,ls="--",color=color,alpha=.8,label=labels[method]+" UB")
+ax.axhline(lp,color="0.30",ls=":",label="Direct LP")
+ax.axhline(mip,color="0.55",ls="-.",label="Direct MILP")
+ax.set(xlabel="Scenario subproblem evaluations (cumulative)",ylabel="Expected annual cost (million EUR)",ylim=(730,805))
+ax.legend(ncol=2,fontsize=8,loc="upper right")
+plt.show()
+```
+
+The graph deliberately distinguishes a dispatch subproblem evaluation (Benders, analytical LP) from a more involved scenario pricing LP (CG/LR); equal counts do not imply equal work. The common units and optima are valid comparisons, but these timings and counts are not evidence of which decomposition is universally fastest.
+
+### Exact extensions and cut aggregation
+
+```{python}
+#| echo: false
+#| output: asis
+markdown_table(table_for(["benders_mono_mip","benders_multi_mip","branch_price","lr_branch","benders_mono_lp","benders_multi_lp","sddp_lp"]), 'Exact recovery of the direct binary MILP and the relaxed LP, including SDDP. All certified rows should agree with their matching direct reference within EUR 1.', "tbl-dec-exact")
+```
+
+Both exact tree procedures start with the corresponding basic relaxation; they do not change the economics or the set of binary portfolios. When the direct MILP and all three exact methods give the same cost, it is the independent bound and feasibility evidence that establishes agreement. A finite-budget basic relaxation alone cannot establish this result even if its repaired portfolio matches.
+
+```{python}
+#| echo: false
+#| output: asis
+work=[]
+for language,r in summary.items():
+    for method in ["benders_mono_mip","benders_multi_mip","benders_mono_lp","benders_multi_lp","cg_lp","lr_basic","branch_price","lr_branch","sddp_lp"]:
+        v=r.loc[method]
+        work.append([language,labels[method],int(v.iterations),int(v.master_size),int(v.nodes),int(v.subproblem_calls)])
+markdown_table(pd.DataFrame(work,columns=["Implementation","Method","Rounds (total)","Master size","Tree nodes","Subproblem calls"]), 'Reported algorithmic work in both language implementations. Counts include the root in the exact tree procedures. Master size is cut rows in Benders/SDDP, columns in CG, and the sum of final node column pools in branch-and-price; LR has no column or cut master.', "tbl-dec-work")
+```
+
+In Benders, multi-cut keeps more local information than mono-cut at the price of more master rows and variables. Compare the LP iteration histories and final master sizes in @tbl-dec-work; the stronger approximation can reduce iterations, but a small integer case may need the same number of rounds with either representation. In SDDP, the count includes the two forward blocks and six backward block evaluations per iteration, while the master size counts **root** cuts only (not tail cut pools). Because its root cuts are equivalent to LP monocut Benders on this particular graph, the lower/upper bounds converge to the same relaxed objective. More subproblem evaluations here are the cost of illustrating backward and forward passes, not an expected benefit of SDDP.
+
+```{python}
+#| echo: false
+#| output: asis
+t=trees["Python"].copy()
+t["Fixed"]=t.fixed.replace("","None (root)")
+t["LB (M€/yr)"]=t.lower_eur/1e6
+t["Incumbent (M€/yr)"]=t.incumbent_eur/1e6
+markdown_table(t[["method","node","Fixed","LB (M€/yr)","Incumbent (M€/yr)","action"]], 'Integer search certificates for both exact extensions (Pyomo run). A terminal bound at least as large as the incumbent proves that no improvement can be found on that subset.', "tbl-dec-tree")
+```
+
+### What to take away from the comparison
+
+| Method | Coordination | Immediate feasible solution? | Principal limitation |
+|:--|:--|:--|:--|
+| Benders (LP recourse, binary master) | Fix shared investment, pass supporting cuts | Yes, after recourse evaluation | Weak cuts or large masters |
+| Dantzig–Wolfe / CG | Pass dual prices, add columns | LP consensus; integer repair separate | Pricing and master degeneracy |
+| LR | Relax consensus and update multipliers | Not generally; repair is required | Difficult multiplier search; residual duality gap for MILPs |
+| Branch-and-price | CG at each branch-and-bound node | Yes, with integral decisions or repair | Repricing and search-tree complexity |
+| LR branch-and-bound | LR lower bounds at nodes | Yes, via repair or fixed leaves | Weak bounds may expand the tree |
+| SDDP (convex LP) | Sample forward paths, propagate cuts backwards | Feasible policy if stage recourse feasible | Sampling error, state design, integer decisions |
+
+The choice of decomposition should follow the formulation's actual block structure, the size and coupling of its local problems, and the quality of bounds. If a direct solve already fits comfortably in memory, an additional coordination algorithm may be unnecessary.
+
+**Exercises.** (1) Reduce LR's iteration budget to five and explain which claims are still safe. Check every bound against the printed references. (2) Change the multiplier scale from 20 to 5 million EUR; visualize the LR bound and explain the effect of smaller steps. (3) Compare the sizes of the mono- and multicut masters after the second iteration; derive why the same trial points need different numbers of cuts. (4) Modify the graph split to 56 and 112 states without altering probabilities or weights; show why the LP objective is unchanged. (5) Explain why adding chronological battery storage across that split would require passing the inventory state rather than evaluating the two blocks independently.

@@ -234,6 +234,29 @@ def check_gep(site):
     return count
 
 
+def check_dec(site):
+    """Check the live decomposition solves and rendered derivations."""
+    relative = Path("chapters/07-decomposition-methods/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    fixture = json.loads((ROOT / "examples/validation/gep_reference_objectives.json").read_text())
+    for language in ("Python", "Julia"):
+        for method in ("benders_mono_mip", "benders_multi_mip", "cg_lp",
+                       "branch_price", "lr_branch", "sddp_lp"):
+            case = "relaxed" if method in ("cg_lp", "sddp_lp") else "base"
+            value = read_metric(output, rf"{language} DEC {method}: EUR ([\d,.]+)", language)
+            require(abs(value-D(str(fixture[case]["objective"]))) <= D("1.10"),
+                    f"{language}: incorrect decomposition {method}: {value}")
+    for anchor in ("eq-dec-direct", "eq-dec-benders-cut", "eq-dec-pricing",
+                   "eq-dec-lagrangian", "eq-dec-bellman", "fig-dec-bounds"):
+        require(anchor in page.ids, f"Decomposition missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No decomposition bibliography/equation/figure references checked")
+    check_placeholders(relative.parent)
+    print(f"DEC: both live solver objectives and {count} cross-references verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -293,6 +316,7 @@ def main(report):
     evidence["sto_checked_links"] = check_sto(SITE)
     evidence["hyd_checked_links"] = check_hyd(SITE)
     evidence["gep_checked_links"] = check_gep(SITE)
+    evidence["dec_checked_links"] = check_dec(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -309,6 +333,7 @@ def main(report):
     check_sto(SITE)
     check_hyd(SITE)
     check_gep(SITE)
+    check_dec(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

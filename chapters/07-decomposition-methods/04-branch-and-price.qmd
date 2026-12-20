@@ -1,3 +1,38 @@
-## Branch-and-Price
+## Recovering the exact integer optimum {#sec-dec-exact}
 
-<!-- TODO: Add section content. -->
+The LP relaxation can guide the search, but solving it does not make fractional investments physically available. To solve the original MILP, embed each relaxation in a branch-and-bound algorithm. The important feature is that bounds must be valid on the entire subset represented by a search node, not just on the columns or local solutions already obtained.
+
+### Branch-and-price
+
+Branch-and-price combines column generation and branch-and-bound [@barnhart1998BranchPrice]. For a fractional common build $z_g$, create two children, one with $z_g=0$ and one with $z_g=1$. Enforce that decision in **every** scenario's pricing LP and in the feasible initial columns. Generate columns again at each child until the full node LP is certified. A column generation result at the root alone is insufficient: branching changes the feasible region and the required pricing problem.
+
+The master weights $\lambda$ do not need to be integer. Integrality applies to the original build decision, which is a linear combination of the columns. For instance, a convex combination of two different feasible operating schedules can still represent an integer capacity mix. Branching on weights can destroy useful pricing structure and needlessly restrict operation.
+
+### Lagrangian branch-and-bound
+
+Instead of solving a column master at each node, use LR to get valid lower bounds on the remaining binary problem. A finite number of multiplier steps is enough for a valid (possibly weak) lower bound. It is not necessary to optimize the dual fully for correctness of the tree search. If the lower bound cannot prune a node, split on an unfixed build. At a leaf, all builds are fixed, so evaluate all scenario operating LPs to get the exact feasible cost.
+
+The LR tree may require substantially more nodes than branch-and-price because its bound can be weaker. A well-tuned LR with more iterations or stronger local subproblems may reduce the number of nodes at the cost of more effort per node. We use the same branching decisions and common feasible repair as far as possible.
+
+### Common tree procedure
+
+1. Start with the root relaxation and an evaluated binary incumbent.
+2. For the current node, obtain a valid lower bound. If it cannot improve the incumbent (within tolerance), close the node.
+3. If the column-generation node solution is integral and its evaluated objective agrees with the node lower bound, close it. An LR feasible solution by itself does not suffice to close a partially fixed node.
+4. Otherwise choose an unfixed fractional build component (or any remaining unfixed component if LR copies do not agree) and create two child nodes. Process both.
+5. At a fully fixed node evaluate its actual portfolio. Continue until every node is closed. The minimum of terminal-node bounds and the incumbent provides a global certificate.
+
+The number of binary portfolios is finite, so this branching rule terminates in exact arithmetic even if LR bounds do not improve. For a time-limited run maintain the minimum bound of **open** nodes, in addition to the best incumbent; do not replace it by the best node bound visited so far.
+
+```{mermaid}
+%%| label: fig-dec-tree
+%%| fig-cap: "Illustrative search tree when the common gas build is fractional. Reprice or reevaluate the Lagrangian at each child."
+flowchart TB
+  R["Root: all builds free<br/>Relaxation bound; binary incumbent"]
+  R -->|"gas = 0"| A["Node: no new gas<br/>Decomposed bound"]
+  R -->|"gas = 1"| B["Node: full gas block<br/>Decomposed bound"]
+  A --> C["Prune if bound cannot improve incumbent"]
+  B --> D["Prune or branch further"]
+```
+
+With three candidates this tree is deliberately small. The implementation does not use the independent enumeration of eight portfolios to select branches or close unfixed nodes. Enumeration remains an independent reference. The results below report the actual node bounds and decisions, including whether the initial heuristic portfolio was already optimal and how the search proves it.

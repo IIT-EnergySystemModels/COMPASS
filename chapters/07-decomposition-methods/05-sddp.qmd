@@ -1,0 +1,59 @@
+## Stochastic dual dynamic programming
+
+### From two stages to a sequence of decisions
+
+The Benders master approximates a future cost function. Nested Benders repeats this construction stage by stage: the state exiting one stage becomes an input to the next stage. Stochastic dual dynamic programming (SDDP) uses the same supporting hyperplanes, samples paths in the forward pass and uses backward passes to refine approximations of the future cost [@ramos2012SDDP, PDF pp. 39–49 and 60–68; @pereiraPinto1991SDDP].
+
+Consider a risk-neutral finite-horizon multistage LP. Let $x_{t-1}$ be the incoming state (e.g., storage inventory, installed capacity), $\xi_t$ information observed before the stage decision, and $x_t$ the outgoing state. For stagewise independent uncertainty, conditional on the current stage's information, the Bellman recursion can be written
+
+$$
+V_t(x_{t-1},\xi_t)=\min_{u_t,x_t}\left\{
+c_t^\top u_t+\mathbb E[V_{t+1}(x_t,\xi_{t+1})\mid\xi_t]
+:(u_t,x_t)\in X_t(x_{t-1},\xi_t)\right\}.
+$$ {#eq-dec-bellman}
+
+The conditional expectation may depend on a Markov state in a more general policy graph; the state must contain the information needed for the transition law. For convex LP stage problems, under the usual feasibility and boundedness assumptions, the expected future cost is convex in the incoming state. It can be approximated below by a maximum of affine cuts. At the final stage the future cost is zero.
+
+A standard iteration consists of:
+
+1. **Forward pass:** sample a path of uncertainty, solve first stage and subsequent stage problems using current future cost cuts, and save the trial states and decisions.
+2. **Backward pass:** starting at the end of the sampled path, solve child LPs at the saved trial states (often over all child outcomes). Use optimal duals of the state linking constraints to construct and probability-weight supporting cuts for the preceding stage. Proceed backwards to the root.
+3. Solve the root with the updated cuts to obtain a lower bound. Evaluate the policy by independent forward simulations or, for a sufficiently small tree, by traversing every path. Simulation estimates expected cost and has sampling error; a single path cost is not a deterministic upper bound.
+
+In a two-stage problem with one root and a finite set of scenario LPs, performing the backward expectation exactly gives the monocut Benders update. A multicut representation keeps child cuts separately. SDDP is especially attractive when explicitly enumerating all complete paths in a long horizon is impractical. Ordinary LP SDDP does not by itself supply exact integer recourse cuts; specialized approaches for nonconvex problems are needed (e.g., @cerisola2012NonconvexHydro).
+
+### Illustrating SDDP without changing the GEP
+
+We must not invent new uncertainties or investment periods merely to apply SDDP. The original GEP has one investment decision followed by a complete operational scenario, fully revealed at the start of operation. For an instructive finite policy graph, split each original 168-hour path into two blocks of 84 states. The root continuous investment $z$ is the state that passes unchanged to both blocks. The first block reveals which path is realized; the second has a deterministic transition along that same path. The original conditional operating costs, weights and probabilities are unchanged; the three paths are neither resampled independently in the second block nor multiplied by their probabilities again.
+
+```{mermaid}
+%%| label: fig-dec-sddp
+%%| fig-cap: "Equivalent finite policy graph for the relaxed GEP: probability at the first transition; deterministic continuation. No investments or uncertainty revelations are added."
+flowchart LR
+  R["Root: continuous<br/>investment z"]
+  R -->|"0.5"| A["WS003<br/>states 1–84"]
+  R -->|"0.3"| B["WS021<br/>states 1–84"]
+  R -->|"0.2"| C["WS029<br/>states 1–84"]
+  A -->|"1"| D["WS003<br/>states 85–168"]
+  B -->|"1"| E["WS021<br/>states 85–168"]
+  C -->|"1"| F["WS029<br/>states 85–168"]
+```
+
+Write $Q_{s,A}$ and $Q_{s,B}$ for the probability-weighted operating LPs over the first and second blocks. Clearly $Q_s(z)=Q_{s,A}(z)+Q_{s,B}(z)$ because the case has no intertemporal operational constraints. Maintain distinct cut pools for the tail of each scenario; this choice preserves the conditional information. At each trial $z^k$:
+
+- Forward: draw one of the three scenarios using its original probability. Compute the cost of operating its two blocks. (Dispatch decisions are trivial given capacity and the revealed path; dividing by $p_s$ reports the conditional sampled operating cost.)
+- Backward: at the inherited trial state, solve the tail subproblem for each scenario, append a tight tail cut and propagate it through the first block. At $z^k$, that tail cut is exact, so the predecessor cut is the sum of the first-block support and the active tail support.
+- At the root sum all three probability-weighted cuts, solve the updated continuous investment master and repeat.
+
+```python
+first, c1 = oracle(case, s, z, 0, midpoint)
+last, c2 = oracle(case, s, z, midpoint)
+tails[s].append(c2)
+active = max(tails[s], key=lambda c: c[0] + c[1:] @ z)
+cuts.append(c1 + active)
+# The root receives sum(cuts); the exact UB uses all first + last costs.
+```
+
+The code enumerates all three paths in the backward pass and uses their true expected policy cost as a deterministic LP upper bound. The sample is for illustration and logging; it does not affect the inherited root state or introduce a different capacity decision later. This is a small, degenerate SDDP example implemented explicitly rather than invoking a package. It should be compared with **the relaxed direct problem and LP Benders**, not the integer GEP optimum. Since the state is constant and tail cuts are tight at the same trial state, the root cut is algebraically equivalent to a monocut Benders cut. The example demonstrates the mechanics, not a computational advantage or a test of general stochastic policy convergence.
+
+For a less degenerate application, Chapter 5's hydrothermal model has meaningful water-state transitions. In an actual multistage generation expansion application, future capacity could be chosen after new information is observed, storage could carry across stages, and the number of possible paths could grow substantially. Decisions and resource states must then obey the information structure and chronological linking equations. A package such as [SDDP.jl](https://sddp.dev/stable/tutorial/first_steps/) facilitates policy graph modelling, simulation and managed cut training. Merely splitting a two-stage GEP does not establish a different multistage economic problem.

@@ -1,0 +1,53 @@
+## Implementation recommendations
+
+The examples prioritize clarity, reproducibility and correct certificates rather than speed. For a large model, use the following sequence, informed by @ramos2025Stochastic (PDF pp. 107–116, 168–171, 185–194 and 199–209) and @ramos2012SDDP (PDF pp. 51–57), supplemented by the Benders review [@rahmaniani2017Benders] and the transmission-planning study [@lumbreras2016Benders].
+
+### Choose the partition before tuning the solver
+
+- **Benders:** when a small set of first-stage decisions induces many independent convex recourse problems, such as capacity investment and operational weather scenarios. Ensure fixing first-stage decisions really makes the blocks independent. Shared transmission constraints, emissions budgets, reservoir states or inter-period restrictions may need to remain in the master or be coordinated explicitly.
+- **CG or LR:** when relaxing a small number of linking equalities separates difficult blocks, such as a system balance linking individual generators. A useful LR bound depends on the local relaxation; retain local integrality when tractable and evaluate the resulting gap. Choose CG when the restricted master is tractable and primal convex combinations are meaningful. For integer exactness, design branching rules that preserve pricing structure.
+- **SDDP:** when uncertainty arrives sequentially and a low-dimensional state can describe how decisions affect later stages. Model the conditional law or Markov information state correctly. If a fixed set of scenarios is already fully revealed, the problem may only need two-stage Benders.
+
+The production tools give context. [The openTEPES solution methods documentation](https://opentepes.readthedocs.io/en/latest/SolutionMethods.html) describes stage Benders with investment in the master, operating stages as subproblems, and a choice of parallel or sequential solves [@openTEPESSolutions]. It explicitly fixes storage inventories at stage ends for that decomposition, rather than linking stages chronologically. That is a boundary assumption; it is not automatically exact relative to a model with free interstage inventory. The documented candidate DC line restriction maintains convexity with respect to investment. Its full model also permits binary operating and switching decisions, which require checking whether the chosen recourse configuration is continuous. [openSDUC](https://opensduc.readthedocs.io/en/latest/Introduction.html) instead represents stochastic daily or weekly UC, reserves and storage with binary and continuous operation [@openSDUCIntro]. Relaxing commitment without accounting for the difference, or using ordinary LP duals as cuts for mixed-integer recourse, can change the represented optimization problem. These tools are complementary motivation, not code reused in this chapter.
+
+### Build once; update many times
+
+Construct reusable indexed models before entering the coordination loop. In Benders, update the RHS of capacity or state-linking constraints; in CG and LR, update objective coefficients of the local variables; in SDDP, update incoming states and cut pools. Use the optimizer's persistent interface or direct model modifications when possible. The teaching scripts reconstruct small master and pricing models to keep the logic explicit; that is not a recommendation for large instances.
+
+LP subproblems often change only slightly across iterations. Reusing a valid simplex basis can be much faster than restarting from scratch. Benchmark dual simplex for repeated RHS changes and primal simplex for adding columns or objective changes; neither strategy is universally best. Interior-point with crossover may be attractive on large LPs, but a starting basis and accurate duals are important in decomposition. Check the selected solver's actual support for modification and basis warm starts.
+
+In a JuMP implementation, keep a reference to the constraint or variable and use `set_normalized_rhs` or `set_objective_coefficient`. In Pyomo, use mutable parameters or an appropriate persistent solver interface and verify that changes have been sent to the solver. Never assume a fix, cut or changed multiplier was propagated merely because a modelling-language object changed.
+
+### Solver controls and stopping criteria
+
+For the HiGHS interface, see its [options reference](https://ergo-code.github.io/HiGHS/stable/options/definitions/) [@highsOptions]. Separate tolerance for algorithm termination from tolerances inside the LP/MIP solver. The following settings are useful starting points, not prescriptions to improve every model.
+
+| Control | Use | Practical warning |
+|:--|:--|:--|
+| `threads` | One thread per subproblem initially; benchmark more for difficult masters | Avoid multiplying workers by solver threads beyond physical cores |
+| `solver`, `simplex_strategy` | Benchmark simplex and interior point; test dual/primal simplex for repeated LP solves | Check actual basis/dual availability; do not force an LP engine on an integer model |
+| `mip_rel_gap`, `mip_abs_gap` | Manage the binary master or local MIP search | Inexact master: use the solver's proven best bound, not its incumbent as $LB$ |
+| `primal_feasibility_tolerance`, `dual_feasibility_tolerance` | Control the accuracy of primal and dual residuals | Scale the model before tightening tolerances; weak numerical cuts can be invalid |
+| `time_limit` | Limit individual solves plus a separate global algorithm budget | A time-limit status is not optimal; use certified bounds if available or stop without a certificate |
+| `random_seed` | Reproducible testing of tie-breaking or solver choices | Record seed, solver version and hardware; stochastic sampling needs its own seed |
+
+Both examples set `threads=1`, `mip_rel_gap=0`, `mip_abs_gap=0`, a 120-second solve limit and require `optimal` status before reading values or pricing duals. A relative master MIP gap is not the same as the overall Benders gap. For a minimization problem with inexact pricing, use a valid **lower** bound on the reduced cost, not a feasible pricing incumbent, in @eq-dec-dw-bound. In LR, add only valid local lower bounds to form a dual bound. If no certified solver bound exists, do not claim optimality.
+
+Costs in million EUR and build fractions in $[0,1]$ keep coefficients relatively moderate. If a model mixes MW, GW, MWh and EUR, the implied multipliers change. Dimensional analysis and numerical scaling must be consistent with the formulas for cuts, reduced costs and multipliers.
+
+### Improve convergence
+
+- Start with valid lower bounds on recourse and good feasible investments. Benders can add carefully chosen stronger/Pareto cuts, stabilization, grouped cuts (between mono- and multi-cut), relaxation strengthening and incumbent cuts. For example, a small master may benefit from disaggregation; a huge scenario set may benefit from grouping. Measure the master time as well as the iteration count.
+- CG may initially need artificial columns or a feasibility phase if a common feasible starting solution is unavailable. Prefer valid feasible columns where possible. Stabilize dual signals; multiple equally optimal RMP duals can cause slow progress. Carry reusable columns to compatible child nodes, discard those incompatible with node fixes, then reprice to prove the new bound.
+- In LR, monitor disagreements as well as best bounds, not just the current dual value. Try a stabilized bundle or cutting-plane method where oscillation or tailing-off is problematic. For LR based on integer subproblems, ensure the feasible repair is physically valid and couple LR to an exact tree if required.
+- In SDDP, compare sampling strategies and group or select cuts carefully to control their growth; do not delete cuts if that would invalidate a reported bound. In a large stochastic study, evaluate final policies on an independent sample and report uncertainty in the estimated performance. For a hard feasibility requirement, ensure it holds for the actual distribution (or model support), not just the training paths.
+
+### Parallelize independent solves, not the coordination logic
+
+After a master solution or set of multipliers is known, the independent subproblems can run concurrently. In the basic synchronous algorithm, wait for every required result before aggregating cuts or certified bounds. Use separate model and solver instances for each worker; never mutate one shared solver from multiple threads. Return scenario keys, status, objective, multipliers and diagnostic cost/bound residuals. Aggregate in a deterministic order, accounting for scenario probabilities exactly once.
+
+The practical bottlenecks include memory per worker, matrix construction, data serialization, licensing, load imbalance and solver threading. For example, with eight physical cores, try eight single-threaded workers for many small LPs before eight workers each using eight solver threads. Benchmark alternatives on the target hardware. For CG, pass the current duals to workers and collect negative reduced-cost columns; for LR, collect local values before updating residuals. In SDDP, independent forward paths or collections of backward subproblems can be parallelized, but dependencies between stages and consistency of the cut pools still matter.
+
+Profile total wall time, not just optimization time. Separate model generation, master solves, subproblem solves, synchronization and output. Record maximum memory, iterations, cuts/columns, nodes, primal feasibility and dual/primal gap. Compare to a warmed full-model solve with the same data, tolerances and solver resources. The small COMPASS experiment is designed to verify algorithms, not to rank runtimes.
+
+Finally, preserve an independently checkable direct or enumerative case during development. Test dual signs, cut validity and probability weighting at known trial vectors. Verify every returned integer policy against the original model. Validate the bounds at branches and check the effect of one controlled data perturbation. A sophisticated decomposition that solves the wrong model or reports an invalid bound is less useful than a simple, correct direct formulation.
