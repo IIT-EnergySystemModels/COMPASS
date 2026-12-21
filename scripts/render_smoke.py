@@ -300,7 +300,7 @@ def check_tep(site):
 
 
 def check_adv_i(site):
-    """Check only the completed Chapter 11 subsection; later ones remain deferred."""
+    """Check the first completed Chapter 11 subsection."""
     relative = Path("chapters/11-advanced-topics/index.html")
     page = Page(site / relative)
     output = "".join(page.outputs)
@@ -319,6 +319,38 @@ def check_adv_i(site):
     require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", source.read_text(), re.I),
             "Unfinished placeholder in multi-year investment")
     print(f"ADV-I: both live objectives and {count} cross-references verified", flush=True)
+    return count
+
+
+def check_adv_r(site):
+    """Validate live weekly cost records and anchors for subsection 11.2."""
+    relative = Path("chapters/11-advanced-topics/index.html")
+    page = Page(site / relative)
+    output = "".join(page.outputs)
+    bounds, incumbents = [], []
+    for language in ("Python", "Julia"):
+        full = read_metric(output, rf"{language} ADV-R full: EUR ([\d,.]+)", language)
+        rolling = read_metric(output, rf"{language} ADV-R rolling: EUR ([\d,.]+)", language)
+        bound = read_metric(output, rf"{language} ADV-R full bound: EUR ([\d,.]+)", language)
+        ens = read_metric(output, rf"{language} ADV-R rolling ENS: MWh ([\d,.]+)", language)
+        require(bound > 0 and bound <= min(full, rolling) + D("0.05") and ens >= 0,
+                f"{language}: invalid feasible weekly cost, bound or ENS")
+        # Independent SciPy/HiGHS bracket, not an assertion of identical MILP solutions.
+        require(bound <= D("9905685.23") and full >= D("9895844.57"),
+                f"{language}: full-week optimum bracket disagrees with independent solve")
+        bounds.append(bound)
+        incumbents.append(full)
+    require(max(bounds) <= min(incumbents) + D("0.05"), "Paired full-week bounds do not overlap")
+    for anchor in ("eq-rh-windows", "eq-rh-cyclic-input", "eq-rh-transfer", "eq-rh-residual",
+                   "eq-rh-terminal", "eq-rh-cost", "fig-rh-inputs", "fig-rh-windows", "fig-rh-dispatch",
+                   "fig-rh-inventory", "fig-rh-commitment", "fig-rh-cost"):
+        require(anchor in page.ids, f"Rolling horizon missing rendered anchor {anchor}")
+    count = check_crossrefs(site, [relative])
+    require(count > 0, "No Chapter 11 cross-references checked")
+    source = ROOT / relative.parent / "02-rolling-horizon.qmd"
+    require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", source.read_text(), re.I),
+            "Unfinished placeholder in rolling horizon")
+    print(f"ADV-R: live weekly cost and bound records plus {count} cross-references verified", flush=True)
     return count
 
 
@@ -385,6 +417,7 @@ def main(report):
     evidence["net_checked_links"] = check_net(SITE)
     evidence["tep_checked_links"] = check_tep(SITE)
     evidence["adv_i_checked_links"] = check_adv_i(SITE)
+    evidence["adv_r_checked_links"] = check_adv_r(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -405,6 +438,7 @@ def main(report):
     check_net(SITE)
     check_tep(SITE)
     check_adv_i(SITE)
+    check_adv_r(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

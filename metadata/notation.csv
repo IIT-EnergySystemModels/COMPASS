@@ -17,7 +17,7 @@ l,set,l,-,line IDs,1,Oriented electrical circuits,Distinct circuits even if endp
 le,subset,le,l,existing line IDs,1,Existing circuits,Disjoint from candidate circuits,09,09;11,G: existing circuits,core
 ln,subset,ln,l,candidate line IDs,1,Candidate circuits,Disjoint from le,09,09;11,G: candidate circuits,core
 br,subset,br,b,reference bus IDs,1,Angle reference buses,One per connected island for a fixed topology,08,08;09;11,G: reference node,core
-w,set,w,-,ordered window IDs,1,Rolling-horizon solve windows,Algorithm index; overlapping look-ahead is not executed twice,11,11,E: rolling horizon,proposed
+w,set,w,-,ordered window IDs,1,Rolling-horizon solve windows,Algorithm index; overlapping look-ahead is not executed twice,11,11,JuMP rolling-horizon tutorial; algorithm index,core
 pDemand,parameter,D,n,nonnegative real,MW,Interval-average power demand,Positive withdrawal; nodal extension adds b,01,01;02;03;04;05;06;07;08;09;11,C: D_n; 16g: Demand; ED: demand,core
 pDuration,parameter,DUR,n,positive real,h,Physical length of operating interval,Multiply MW by h to obtain MWh; never an index offset,01,01;02;03;04;05;06;07;08;09;11,C: DUR_n; 16g: Duration,core
 pMaxOutput,parameter,GP^{max},g,nonnegative real,MW,Available upper bound on generation output,"May extend to n,g with availability; use installed capacity separately in expansion",01,01;02;03;04;05;06;07;08;09;11,C: upper GP; ED: capacity; 16g: MaximumPower/MaximumGeneration (verify),core

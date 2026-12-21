@@ -84,8 +84,8 @@ function load_case(label::String)
                 Dict(first(k)=>v for (k,v) in tt),profile)
 end
 
-function build_model(c::Case)
-    m = Model(HiGHS.Optimizer)
+function build_model(c::Case; terminal_interval=last(c.n), optimizer=HiGHS.Optimizer)
+    m = Model(optimizer)
     set_silent(m)
     set_optimizer_attribute(m,"threads",1)
     set_optimizer_attribute(m,"random_seed",0)
@@ -171,7 +171,10 @@ function build_model(c::Case)
         vStorage[i,j]==previous(vStorage,i,j,"pInitialStorage")+q(i,j,"pEnergyInflow")
         + h(i,"pDuration")*(a(j,"pChargeEfficiency")*vCharge[i,j]-vOutput[i,j]/a(j,"pDischargeEfficiency"))
         - vSpillage[i,j])
-    @constraint(m, eStorageTerminal[j in e], vStorage[last(n),j]==a(j,"pTerminalStorage"))
+    if !isnothing(terminal_interval)
+        terminal_interval in n || throw(ArgumentError("Terminal interval outside the model"))
+        @constraint(m, eStorageTerminal[j in e], vStorage[terminal_interval,j]==a(j,"pTerminalStorage"))
+    end
     @constraint(m, eChargeMode[i in n,j in pump],vCharge[i,j]<=a(j,"pMaxCharge")*vStorageMode[i,j])
     @constraint(m, eDischargeMode[i in n,j in pump],
         vOutput[i,j]<=q(i,j,"pMaxOutput")*(1-vStorageMode[i,j]))

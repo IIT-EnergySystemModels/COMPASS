@@ -332,13 +332,40 @@
       "materialized_path": "variants/16G-ADV-I"
     },
     {
-      "id": "16G-ADV-R", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-UC;16G-HYD",
+      "id": "16G-ADV-R",
+      "chapter": "11",
+      "status": "materialized",
+      "predecessor": "16G-UC",
       "purpose": "Rolling-horizon schedule and state transfer.",
-      "selection": {"base": "validated chronological UC/HYD", "windows": null},
-      "probability_treatment": "matched forecast/information policy",
-      "active_constraints": ["inherited model", "state transfer and implemented-time accounting"],
-      "extensions": ["look-ahead and advance lengths", "initial and terminal states"],
-      "blocker": "Need valid chronological model and matching full-horizon comparison."
+      "selection": {
+        "base": "16G-UC assets and complete original WS003 canonical week",
+        "window_hours": 48,
+        "advance_hours": 24,
+        "implementation_hours": 168,
+        "cyclic_lookahead_hours": 24,
+        "CCGT_min_up_down_hours": [
+          4,
+          3
+        ],
+        "OCGT_min_up_down_hours": [
+          2,
+          2
+        ]
+      },
+      "probability_treatment": "One deterministic physical week; identical forecasts on original hours; first day repeated only for final look-ahead",
+      "active_constraints": [
+        "all Chapter 3 UC constraints",
+        "storage, commitment, output and elapsed on/off time transfer",
+        "cyclic inventory at hour 168",
+        "once-only implemented accounting"
+      ],
+      "extensions": [
+        "full-week benchmark with objective bound",
+        "seven rolling windows",
+        "independent affine primal and boundary audit",
+        "planned/implemented trajectories and costs"
+      ],
+      "materialized_path": "variants/16G-ADV-R"
     },
     {
       "id": "16G-ADV-Q", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-ED;16G-UC",

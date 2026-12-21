@@ -1,3 +1,302 @@
 ## Rolling horizon
 
-<!-- TODO: Add section content. -->
+A system operator must decide how to run today's system before all information about tomorrow is available. A long chronological unit commitment (UC) problem may also be too expensive to solve as a single MILP. Rolling horizon replaces that large problem with a sequence of smaller, overlapping problems. It implements only near-term decisions, carries the resulting physical state forward, updates the forecasts if new information is available, and optimizes again. This is a decision procedure, not an exact decomposition algorithm: even if every window is solved to optimality, the assembled schedule need not be globally optimal.
+
+The [JuMP rolling-horizon tutorial](https://jump.dev/JuMP.jl/stable/tutorials/algorithms/rolling_horizon/), originally contributed by Diego Tejada, uses a weekly power-system example, optimizes two days at a time and advances by one day [@jumpRollingHorizon]. Its dispatch and battery example motivates the window, look-ahead and visualization sequence here. We extend Chapter 3's UC model rather than reproduce the tutorial's small LP. In UC, the boundary includes not only storage inventories but also commitment, output and the time a unit has been continuously on or off.
+
+### Optimization window and move forward
+
+Let $N=168$ denote the physical operating horizon (one week in hourly time steps), $W=48$ the number of hours optimized at once, and $M=24$ the number of hours implemented before the next optimization. The overlap or look-ahead is $W-M=24$ hours. Require $1\le M\le W$. In window $w$, beginning at hour $b_w=1+(w-1)M$, optimize over the following set and implement only its first $M$ hours (or fewer if the physical horizon ends):
+
+$$
+\begin{aligned}
+\mathcal{N}_w &= \{b_w,\ldots,b_w+W-1\},\\
+\mathcal{I}_w &= \{b_w,\ldots,\min(b_w+M-1,N)\}.
+\end{aligned}
+$$ {#eq-rh-windows}
+
+The implementation sets partition the original week: every actual hour is counted exactly once. Look-ahead helps a planner anticipate high demand, low renewable availability or future operating obligations. The plan for those hours can change at the next solve; it is **not** an implemented schedule. Without look-ahead the model may use all stored energy or shut a thermal unit down at a point where its future value is omitted.
+
+| Window | Optimize (hours) | Implement | Look-ahead only |
+|:--|--:|--:|--:|
+| 1 | 1–48 | 1–24 | 25–48 |
+| 2 | 25–72 | 25–48 | 49–72 |
+| 3 | 49–96 | 49–72 | 73–96 |
+| 4 | 73–120 | 73–96 | 97–120 |
+| 5 | 97–144 | 97–120 | 121–144 |
+| 6 | 121–168 | 121–144 | 145–168 |
+| 7 | 145–192 | 145–168 | 169–192 (cyclic extension) |
+
+Instead of truncating the last solve to 24 hours or implementing its whole 48-hour solution, we retain the same daily buffer. The seventh window uses the first day of the week as a **cyclic forecast** for hours 169–192. Map a global model hour $n$ to the input-profile hour
+
+$$
+\widetilde n = 1 + ((n-1) \bmod N).
+$$ {#eq-rh-cyclic-input}
+
+Demand, renewable availability, reserves and inflows all use that mapping. The repeated day is a teaching proxy for what follows the week, not observed subsequent data. State variables do not wrap to their initial values at hour 169: the operating model continues from its computed hour-168 state. The additional 24 forecast hours are optimized, then discarded. There are seven optimizations of 48 hours, 336 optimized hourly blocks in total, but only 168 implemented hours.
+
+```{mermaid}
+flowchart TD
+  A[Load week and physical initial state] --> B[Select next 48-hour forecast]
+  B --> C[Build and solve UC with carried state]
+  C --> D[Keep first 24 hours]
+  D --> E[Transfer storage, commitment, output and elapsed times]
+  E --> F{Week complete?}
+  F -->|No| B
+  F -->|Yes| G[Audit stitched schedule and compare with full-week UC]
+```
+
+### Reference case: a chronological week of Chapter 3 UC
+
+The 16G-ADV-R variant extends the 24-hour Chapter 3 16G-UC case with all 168 original contiguous one-hour intervals of scenario WS003 (13–19 January, source period 2027). It uses the same 22 generation and storage assets, costs, capacities, hourly reserve requirements, ramp rates, start-up and shutdown costs, inflows and all four storage assets. No annual repeat weight or scenario probability is applied to the weekly cost.
+
+In Chapter 3 the nuclear units have 168-hour minimum up and down times, whereas the gas units have no minimum times in the source data. To make shorter residual commitments visible, this exercise adds illustrative minimum up/down times of 4/3 hours for combined-cycle gas turbines and 2/2 hours for the open-cycle turbine. Initially, gas units are off and have completed their minimum down time; nuclear units are on at minimum output and have completed their minimum up time, as in Chapter 3. Ramp rates are unchanged. These gas minimum times are teaching assumptions, not measured data. The original 24-hour UC and canonical tables are unchanged.
+
+The full-horizon benchmark sees the entire week's operating profiles and solves the UC MILP in one problem. Each rolling window sees its own operating profiles, exactly the same data over the corresponding physical hours. No forecast errors are introduced; we isolate the effect of limited look-ahead and state transfer rather than uncertainty about future data.
+
+### Initial conditions: what must cross the boundary?
+
+All Chapter 3 operating constraints are used in each window: balance, available output, reserve, commitment logic, thermal ramping, minimum up/down times and storage inventory with inflow and spillage. The only structural adaptation is when to impose the terminal storage target. The algorithm updates the initial conditions at the boundary of the **implemented** interval, not at the end of the optimization window.
+
+Let $a_w=\max\mathcal{I}_w$ be its last implemented hour. Using the Chapter 3 symbols $uc_{nt}$ for commitment, $gp_{nt}$ for output, and $i_{ne}$ for storage inventory, initialize the next window:
+
+$$
+UC^0_{w+1,t}=uc_{a_w,t},\qquad
+GP^0_{w+1,t}=gp_{a_w,t},\qquad
+I^0_{w+1,e}=i_{a_w,e}.
+$$ {#eq-rh-transfer}
+
+The first commitment transition and both ramp constraints use actual preceding commitment and output. The storage inventory starts with the actual preceding inventory. Copying only $UC^0$ is **not sufficient**: a recently started unit must continue running even if a new optimization would prefer to shut it down. A recently shut-down unit cannot restart until its minimum down time is completed.
+
+Let $TU_t$ and $TD_t$ be minimum up and down times in hours, and $TU^0_{wt}$ and $TD^0_{wt}$ the elapsed continuous on and off times at the start of the window. Update elapsed time over each implemented interval: if the status is unchanged, add its duration to the current age; if it switches, reset the age to that interval's duration. The elapsed time for the opposite status is zero. This also handles an initial run that started before the week. At the next window boundary the residual obligations are
+
+$$
+\begin{aligned}
+R^{up}_{wt} &= UC^0_{wt}\max(0,TU_t-TU^0_{wt}),\\
+R^{down}_{wt} &= (1-UC^0_{wt})\max(0,TD_t-TD^0_{wt}).
+\end{aligned}
+$$ {#eq-rh-residual}
+
+During the first $R^{up}_{wt}$ hours the unit must remain committed, and during the first $R^{down}_{wt}$ hours it must remain off. These are the initial-commitment constraints from Chapter 3 (`eInitialCommitment`), in addition to the within-window minimum up/down constraints. For example, a gas turbine with a four-hour minimum up time starts at hour 23 and is still on at the end of hour 24. It has been on for two hours; the second window must keep it on through hours 25 and 26 regardless of its provisional plan for those hours in the first solve. A 168-hour minimum down time can extend over several windows, so correctly carrying elapsed time is essential.
+
+The same principle applies to any state coupling decisions across time (e.g., remaining fuel budgets, maintenance counters, hydro travel times, emissions budgets or delayed starts). Such constraints would require additional boundary states; they are not present here. Reinitializing them at each window would change the physical problem.
+
+### Terminal inventory and cyclic look-ahead
+
+The weekly comparison uses the same original storage initial and terminal values. For every storage asset $e$,
+
+$$
+i_{168,e}=I^0_e.
+$$ {#eq-rh-terminal}
+
+The target is the **original week-start** inventory, not the inventory at the start of the latest window. The full horizon imposes it at hour 168. In rolling horizon it is imposed whenever the planning window contains hour 168 (windows 6 and 7). Other window ends have free inventory within the physical bounds; requiring every short window to return to its starting inventory would distort the inter-day storage schedule. The seventh solve still contains another 24 hours of cyclic input data, with normal UC and storage equations through hour 192. The equality is deliberately at hour 168, before the look-ahead, so the implemented schedule and full-horizon benchmark satisfy the same boundary. No second terminal equality is imposed at hour 192.
+
+The cyclic condition concerns storage and the forecast extension, not a forced weekly repetition of thermal commitment or output. Thermal states continue normally into the cyclic extension, honoring remaining obligations. In particular, forcing all gas units to return to their initially off status at the end of the week would conflict with the reserve requirement. The full-week benchmark, like Chapter 3, has no additional terminal thermal condition; it is a lower-bound problem for any feasible implemented schedule. The rolling solve uses the extra look-ahead to help avoid end effects, which may itself affect implemented cost. A genuinely periodic repeated weekly schedule would require consistent cyclic thermal states or successor obligations in both benchmarks.
+
+### Example in Python
+
+The [Python example](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/python/rolling_horizon.py) imports the Chapter 3 Pyomo formulation directly. A small change to the shared model builder allows the storage terminal row to be omitted or positioned at the physical-week boundary; the original Chapter 3 default is unchanged. The controller uses globally unique time keys, reads forecasts with the modulo-week mapping, solves and stores the entire window, and transfers only the implemented state.
+
+```bash
+python examples/data/compass_16g/build_adv_r_case.py --check
+uv run --locked python examples/python/rolling_horizon.py adv-r-python
+uv run --locked python examples/validation/adv_r_reference.py adv-r-python
+```
+
+The essential rolling loop is:
+
+```python
+assets = week.assets
+for window in windows("rolling"):
+    case = subcase(week, window, assets)
+    x, stats = solve_window(case, window.target)
+    # Store x for diagnostic plots; keep only window.kept for weekly accounting.
+    assets = carry(case, x, window.kept)
+```
+
+The transfer updates `pInitialStorage`, `pInitialCommitment`, `pInitialOutput`, `pInitialUpTime` and `pInitialDownTime`. Boundary records are copies so the original data are preserved. HiGHS returns a feasible objective and a lower bound for each MILP. Save these, solver status, model dimensions and times alongside the schedules.
+
+### Example in Julia
+
+The [Julia example](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/julia/rolling_horizon.jl) uses the same Chapter 3 UC equations in JuMP and reads the same generated tables. Its controller is analogous:
+
+```bash
+julia --project=. examples/julia/rolling_horizon.jl adv-r-julia
+python examples/validation/adv_r_reference.py adv-r-julia
+```
+
+```julia
+assets = week.assets
+for w in windows("rolling")
+    c = subcase(week, w, assets)
+    x, stats = solve_window(c, target(w))
+    assets = carry(c, x, kept(w))
+end
+```
+
+The JuMP tutorial demonstrates an alternative for repeated model solves using ParametricOptInterface (POI) to change demand, availability and initial storage without rebuilding [@jumpRollingHorizon]. Our teaching implementation rebuilds each UC window, including its residual initial-commitment rows and optional terminal target. A larger implementation could retain a fixed model structure, use parameters or update bounds and coefficients, and supply compatible previous decisions as a warm start. Benchmark those changes rather than assuming reuse or warm starts always improve MILP time.
+
+### Results
+
+Both implementations execute below. The independent Chapter 3 affine-row formulation audits all window solutions and the stitched weekly solutions. The audit reconstructs boundary conditions from the implemented history (not the solver's reported state alone), verifies each physical bound and constraint including transitions across windows, recomputes costs and checks exactly one implemented value for every weekly variable. Individually feasible subproblems do not guarantee global feasibility when their initial states are inconsistent.
+
+```{python}
+#| echo: false
+import sys
+import subprocess
+from pathlib import Path
+import tempfile
+from IPython.display import display, Markdown
+import matplotlib.pyplot as plt
+
+root = Path.cwd()
+while not (root / "examples/python/rolling_horizon.py").exists():
+    if root == root.parent:
+        raise RuntimeError("Cannot find COMPASS root")
+    root = root.parent
+sys.path.insert(0,str(root/"examples/python"))
+from rolling_horizon_plots import (read, input_windows, planned_windows, weekly_dispatch,
+                                   storage_states, commitment_states, cost_curves)
+from rolling_horizon_data import load_week
+week=load_week()
+with tempfile.TemporaryDirectory() as folder:
+    targets=[]
+    for language,cmd in (("Python",[sys.executable,"examples/python/rolling_horizon.py"]),
+                         ("Julia",["julia","--project=.","examples/julia/rolling_horizon.jl"])):
+        output=Path(folder)/language
+        subprocess.run(cmd+[str(output)],cwd=root,check=True,capture_output=True,text=True,timeout=1100)
+        targets.append(output)
+    subprocess.run([sys.executable,"examples/validation/adv_r_reference.py",*map(str,targets)],
+                   cwd=root,check=True,capture_output=True,text=True,timeout=180)
+    rh_results={language:{r["case"]:r for r in read(output/"summary.csv")}
+                for language,output in zip(("Python","Julia"),targets)}
+    rh_weekly=read(targets[0]/"weekly.csv")
+    rh_detail=read(targets[0]/"window_metrics.csv")
+    fig_inputs=input_windows(week)
+    fig_windows=planned_windows(targets[0],week)
+    fig_dispatch=weekly_dispatch(rh_weekly)
+    fig_storage=storage_states(rh_weekly,week)
+    fig_commit=commitment_states(rh_weekly,week)
+    fig_cost=cost_curves(rh_weekly)
+    for language,data in rh_results.items():
+        for case in ("full","rolling"):
+            print(f"{language} ADV-R {case}: EUR {float(data[case]['objective']):,.6f}")
+        print(f"{language} ADV-R full bound: EUR {float(data['full']['full_bound']):,.6f}")
+        print(f"{language} ADV-R rolling ENS: MWh {float(data['rolling']['ens_mwh']):,.6f}")
+for f in (fig_inputs,fig_windows,fig_dispatch,fig_storage,fig_commit,fig_cost):
+    plt.close(f)
+```
+
+```{python}
+#| echo: false
+#| label: fig-rh-inputs
+#| fig-cap: "Demand and wind/solar availability. Dark shading is implementation; pale shading is look-ahead. The final window wraps the first day as a forecast. The dotted line marks hour 168."
+display(fig_inputs)
+```
+
+@fig-rh-inputs illustrates the first two windows and the final one, following the style of the JuMP tutorial. Renewable availability is high at the beginning of the week and much lower in the middle. The value of keeping generation available may not be apparent from a short initial window.
+
+```{python}
+#| echo: false
+#| label: fig-rh-windows
+#| fig-cap: "Seven Python UC window plans. Generation and storage discharge (plus any unserved load) are stacked above zero; storage charging is below zero. Dashed lines separate retained from discarded decisions."
+display(fig_windows)
+```
+
+The windows in @fig-rh-windows overlap, but the schedule is assembled only from their retained first-day portions. The last forecast day is not part of weekly dispatch or cost.
+
+```{python}
+#| echo: false
+#| label: fig-rh-dispatch
+#| fig-cap: "Full-week and stitched rolling-horizon dispatch (Python). The positive stack equals demand plus charging; negative charging is a withdrawal, not generation."
+display(fig_dispatch)
+```
+
+```{python}
+#| echo: false
+#| label: fig-rh-inventory
+#| fig-cap: "Storage inventories, initialized at hour zero. Both schedules satisfy the same cyclic inventory at hour 168; dotted lines mark the implemented daily boundaries."
+display(fig_storage)
+```
+
+The profiles in @fig-rh-dispatch and @fig-rh-inventory can differ despite matched physical constraints and initial and terminal inventories. Storage anticipates future scarcity differently under 48-hour and 168-hour horizons. Inventory trajectories may also differ between alternative near-optimal solutions.
+
+```{python}
+#| echo: false
+#| label: fig-rh-commitment
+#| fig-cap: "Thermal unit commitment in the full-week and stitched rolling solutions. A preceding shutdown can impose remaining down-time obligations across multiple windows."
+display(fig_commit)
+```
+
+@fig-rh-commitment reveals a mechanism beyond storage scheduling. Nuclear units inherit a 168-hour minimum down time. They can shut down when renewable production is plentiful, but then cannot return within the physical week. A short initial window may not recognize the expensive gas generation this causes later. The full-week solution can internalize the value of keeping these units committed. The gas teaching assumptions exercise the same logic on shorter time scales.
+
+#### Weekly cost and model size
+
+Do not sum the objectives of rolling subproblems: they include provisional hours twice and include the cyclic forecast hours. Using hourly cost contributions $c_n$ from Chapter 3, the implemented cost is
+
+$$
+C^{RH}=\sum_w\sum_{n\in\mathcal{I}_w} c_n.
+$$ {#eq-rh-cost}
+
+This includes energy, no-load and shortage costs weighted by duration, and start-up/shutdown costs per actual transition. The full-week reference has a feasible incumbent $C^F$ and certified lower bound $LB^F$. If all executed constraints are satisfied, the unknown optimal physical-week cost obeys $LB^F\le C^*\le \min(C^F,C^{RH})$. The excess over the feasible full-week solution and over its lower bound bracket the true percentage excess of rolling horizon (truncate the lower end at zero if the rolling schedule outperforms the incumbent). Individual rolling-window bounds cannot be summed into a globally valid lower bound because initial conditions and overlapping objectives differ.
+
+```{python}
+#| echo: false
+rows=["| Language / case | Cost (M EUR) | ENS (MWh) | Starts | Nuclear (GWh) | Wind + solar curtailment (GWh) |",
+      "|:--|--:|--:|--:|--:|--:|"]
+for language,data in rh_results.items():
+    for case,label in (("full","Full"),("rolling","Rolling")):
+        r=data[case]
+        rows.append(f"| {language} / {label} | {float(r['objective'])/1e6:.3f} | {float(r['ens_mwh']):.1f} | {r['starts']} | {float(r['nuclear_mwh'])/1000:.2f} | {float(r['renewable_curtailment_mwh'])/1000:.2f} |")
+display(Markdown("\n".join(rows)))
+rows=["| Language | Full lower bound (M EUR) | Rolling excess lower (%) | Rolling excess upper (%) |",
+      "|:--|--:|--:|--:|"]
+for language,data in rh_results.items():
+    r=data["rolling"]
+    rows.append(f"| {language} | {float(r['full_bound'])/1e6:.3f} | {max(0,float(r['excess_vs_full_incumbent_pct'])):.2f} | {float(r['excess_vs_full_bound_pct']):.2f} |")
+display(Markdown("\n".join(rows)))
+```
+
+```{python}
+#| echo: false
+#| label: fig-rh-cost
+#| fig-cap: "Cumulative costs of the implemented hours only (Python). Early savings can be more than offset by subsequent costs."
+display(fig_cost)
+```
+
+In an independent SciPy/HiGHS run, the full-horizon feasible cost was EUR 9.906 million and the rolling cost EUR 13.616 million: a roughly 37.5% increase. Both had zero unserved energy. The full-week plan produced about 79.95 GWh of nuclear electricity, while the rolling plan shut both nuclear units down in the first day and produced none. Initial savings are reversed when later gas-fired generation becomes necessary. Each solver gap was below 0.1%, and the physical-week constraints were audited independently. The live results may vary slightly by solver version, search path and alternative near-optimal window schedules; the point is the operating consequence, not an exact universal percentage.
+
+```{python}
+#| echo: false
+rows=["| Language / case | Solves | Peak variables | Peak binary variables | Peak linear rows | Total build (s) | Total solve (s) | Max MILP gap (%) |",
+      "|:--|--:|--:|--:|--:|--:|--:|--:|"]
+for language,data in rh_results.items():
+    for case,label in (("full","Full"),("rolling","Rolling")):
+        r=data[case]
+        rows.append(f"| {language} / {label} | {1 if case=='full' else 7} | {int(r['max_variables']):,} | {int(r['max_binaries']):,} | {int(r['max_rows']):,} | {float(r['total_build_s']):.2f} | {float(r['total_solve_s']):.2f} | {100*float(r['max_window_gap']):.3f} |")
+display(Markdown("\n".join(rows)))
+```
+
+The full model has 16,800 variables (6,048 binary) per weekly solve, while a 48-hour window has 4,800 (1,728 binary), a 71.4% reduction in peak model size. The rolling procedure solves seven such problems, constructing 33,600 variables in total; it solves them sequentially rather than simultaneously. Initial residual commitments alter the exact linear row counts. The table reports measured model-build and solve times separately, summed over all solves; first-call compilation and solver-interface overhead may be included. The same one-thread HiGHS settings request a 0.1% relative MIP gap and allow up to 120 seconds per optimization. The verification accepts a time-limited feasible incumbent only if its gap is at most 0.5%, and reports actual bounds/gaps. Single-run times are not a language benchmark; size reduction does not establish a reduction in total computational effort or global cost.
+
+```{python}
+#| echo: false
+rows=["| Window | Planned cost (M EUR) | Implemented cost (M EUR) | Discarded look-ahead cost (M EUR) | Units with residual obligation at start |",
+      "|:--|--:|--:|--:|--:|"]
+for r in rh_detail:
+    if r["case"]=="rolling":
+        rows.append(f"| {r['window']} | {float(r['objective'])/1e6:.3f} | {float(r['implemented_cost'])/1e6:.3f} | {float(r['lookahead_cost'])/1e6:.3f} | {r['outstanding_obligations']} |")
+display(Markdown("\n".join(rows)))
+```
+
+The reconciliation makes clear why a rolling subproblem objective is not the cost of its implemented interval. The units with remaining obligations are computed from the carried state, and can include long nuclear commitments as well as shorter gas commitments. In actual operations, revised forecasts at each decision date add another reason to update the schedule; a perfect-information full-horizon optimization is then a hindsight benchmark, not an implementable policy.
+
+### Exercise
+
+1. Repeat with a 24-hour window and 24-hour advance (no look-ahead), preserving the weekly inventory condition. Compare inventories and implemented costs; report any infeasibility rather than removing constraints.
+2. An initially online unit shuts down at hour 10 and has a 168-hour minimum down time. At the start of hour 25 it has been off for 15 hours, so 153 hours remain. What goes wrong if the next window marks it available immediately?
+3. Increase look-ahead while retaining a 24-hour advance. Observe whether a horizon that sees low-renewable days avoids early nuclear shutdown. Quantify peak model size and total solve time. Explain why multiple optimal window solutions or forecast updates can break a monotonic trend in realized cost.
+4. Compare the final solve with and without cyclic forecast extension, retaining the hour-168 inventory equality. Verify that any post-week hours are excluded from cost accounting and every ramp, commitment and storage transition is checked over the physical week.
+
+Rolling horizon is a practical choice when the benefit of shorter optimizations and frequent updates outweighs the limited view of long-duration constraints. Its quality depends on look-ahead, state transfer and terminal conditions, not just solver speed.
+
