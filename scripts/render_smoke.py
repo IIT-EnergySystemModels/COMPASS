@@ -354,6 +354,26 @@ def check_adv_r(site):
     return count
 
 
+
+def check_adv_q(site):
+    """Check the completed conceptual subsection, not a new executable case."""
+    relative = Path("chapters/11-advanced-topics/index.html")
+    page = Page(site / relative)
+    for anchor in ("good-optimisation-modelling-practices", "sec-practices-formulation",
+                   "sec-practices-architecture", "sec-practices-efficiency",
+                   "sec-practices-verification"):
+        require(anchor in page.ids, f"Good modelling practices missing anchor {anchor}")
+    for key in ("ramos2026PyomoPractices", "jumpLargerModels", "jumpPerformanceTips",
+                "pyomoSparseSets", "pyomoParameters", "pyomoModelScaling",
+                "pyomoPersistentSolvers", "pyomoInfeasibilityDiagnostics"):
+        require(any(urlsplit(href).fragment == f"ref-{key}" for href in page.links),
+                f"Good modelling practices missing bibliography reference {key}")
+    check_placeholders(relative.parent)
+    count = check_crossrefs(site, [relative])
+    print(f"Chapter 11.3: overview and {count} cross-references verified", flush=True)
+    return count
+
+
 def check_links(site):
     """Check ED page navigation and each bibliography/equation anchor referenced in ED."""
     landing = ED / "index.html"
@@ -418,6 +438,7 @@ def main(report):
     evidence["tep_checked_links"] = check_tep(SITE)
     evidence["adv_i_checked_links"] = check_adv_i(SITE)
     evidence["adv_r_checked_links"] = check_adv_r(SITE)
+    evidence["adv_q_checked_links"] = check_adv_q(SITE)
     try:
         demand_path.write_bytes(modified_demand(original, D(1)))
         evidence["perturbed_seconds"] = render("+1 MW (test only)")
@@ -439,6 +460,7 @@ def main(report):
     check_tep(SITE)
     check_adv_i(SITE)
     check_adv_r(SITE)
+    check_adv_q(SITE)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Baseline, perturbation and restoration passed; evidence: {report}", flush=True)

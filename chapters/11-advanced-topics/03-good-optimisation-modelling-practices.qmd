@@ -1,3 +1,59 @@
-## Good Optimisation Modelling Practices
+## Good Optimisation Modelling Practices {#good-optimisation-modelling-practices}
 
-<!-- TODO: Add section content. -->
+A model that solves to optimality is not necessarily a good representation of the energy system. A useful model must answer the intended decision question, be computationally tractable, and produce results that another modeller can understand and verify. This becomes particularly important as the models in this book grow across assets, nodes, time steps, years and scenarios.
+
+This section summarises Andrés Ramos's [*Good Optimization Modeling Practices with Pyomo* lecture](https://pascua.iit.comillas.edu/aramos/simio/transpa/s_GoodOptimizationModelingPracticesPyomo.pdf) [@ramos2026PyomoPractices], complemented by the official JuMP and Pyomo documentation. The principles apply to both languages and to other algebraic modelling tools. The linked sources provide implementation details.
+
+### Start with the mathematical model {#sec-practices-formulation}
+
+Ramos distinguishes the mathematical formulation from its implementation, the solver, the solution algorithm and the computing environment. A change in any of these can affect performance; changing the programming language alone does not necessarily address the underlying difficulty.
+
+- **Keep the problem appropriate to the decision.** Introduce detail progressively, starting with a small, transparent formulation. State assumptions, scope and approximations before adding constraints or integer decisions.
+- **Exploit structure and sparsity.** Define sets of meaningful combinations rather than all combinations of indices. In a network model, for instance, use existing and candidate circuits rather than every possible pair of nodes. Precompute incidence sets, eligibility and chronological relationships in the input processing.
+- **Prefer compact, strong formulations.** Use valid variable bounds, fix decisions known in advance, and avoid unnecessary variables, rows and binary decisions. For mixed-integer models, seek a strong continuous relaxation as well as a manageable size. Derive the tightest practical valid big-M bounds from physical or logical limits; arbitrary large constants weaken the relaxation and can cause numerical problems.
+- **Distinguish equivalent reformulations from approximations.** A tighter equivalent formulation preserves the feasible decisions and objective; temporal aggregation or dropping network constraints changes the problem. Quantify the impact of such approximations against a suitable reference.
+
+See Ramos's [general principles and numerical recommendations (PDF pp. 2–5)](https://pascua.iit.comillas.edu/aramos/simio/transpa/s_GoodOptimizationModelingPracticesPyomo.pdf#page=2) and [set and constraint construction guidance (PDF pp. 26–31)](https://pascua.iit.comillas.edu/aramos/simio/transpa/s_GoodOptimizationModelingPracticesPyomo.pdf#page=26).
+
+### Design for maintainability and scale {#sec-practices-architecture}
+
+As a model becomes larger, maintaining the correspondence between its mathematical description, data and implementation is as important as reducing solution time. Ramos recommends consistent naming, explicit units, organised sets and subsets, and a modular structure that separates input, formulation, solution and reporting.
+
+The JuMP tutorial [*Design patterns for larger models*](https://jump.dev/JuMP.jl/stable/tutorials/getting_started/design_patterns_for_larger_models/) [@jumpLargerModels] describes how to evolve an initial script into reusable modelling software. Pyomo provides corresponding mechanisms for constructing indexed components and managing data.
+
+| Principle | Practical recommendation |
+|---|---|
+| Separate data from model logic | Store inputs independently of the formulation. Validate keys, dimensions, domains, units and completeness before constructing the model. Use meaningful asset, time and scenario identifiers. |
+| Keep the formulation modular | Organise variables and constraints by physical or mathematical function, such as generation, storage, network and investment. Build reusable functions with explicit inputs and outputs. Document how the blocks interact and use the notation consistently. |
+| Make configuration explicit | Keep solver settings, model options, boundary conditions and scenario assumptions separate from model logic. Start with simple options; introduce more structured configuration only as the number of alternatives grows. |
+| Separate construction, solution and analysis | Let the caller choose the solver. Check termination and solution availability before extracting results. Keep reporting and visualisation independent of solver-specific objects where possible. |
+| Build automated tests early | Verify small cases with known results, input validation and deliberately infeasible instances. Test each model feature and its interactions before relying on a large case. Record dependencies, input versions and settings to reproduce results. |
+
+The JuMP [performance tips](https://jump.dev/JuMP.jl/stable/tutorials/getting_started/performance_tips/) [@jumpPerformanceTips] complement these design principles: avoid unnecessary allocations and repeated work during expression construction, particularly when assembling large indexed sums. In Pyomo, [Sets](https://pyomo.readthedocs.io/en/stable/explanation/modeling/math_programming/sets.html) [@pyomoSparseSets] explains sparse indexing and network incidence sets, while [Parameters](https://pyomo.readthedocs.io/en/stable/explanation/modeling/math_programming/parameters.html) [@pyomoParameters] explains why immutable parameters are preferable when values do not need to change. Mutable parameters offer flexibility for repeated solutions at the cost of additional representation overhead.
+
+### Improve numerical robustness and computational efficiency {#sec-practices-efficiency}
+
+- **Scale quantities sensibly.** Choose consistent units that avoid extreme numerical magnitudes (for example, GW, GWh and million EUR where appropriate). Examine the ranges of constraint coefficients, right-hand sides, bounds and objective coefficients. Ramos provides indicative numerical ranges, not guarantees of numerical stability. Check that scaling preserves the physical meaning of the model and convert results back to the reporting units. Pyomo's [model scaling transformation](https://pyomo.readthedocs.io/en/stable/explanation/modeling_utils/scaling.html) [@pyomoModelScaling] provides a way to manage scaling separately from the formulation.
+- **Measure where the effort goes.** Record input processing, model construction, transfer to the solver, solution and result extraction separately, along with the number of variables, constraints and non-zero coefficients and peak memory. For a MIP, inspect the root relaxation, feasible incumbent, bound and gap. Compare changes under matched data, solver settings, hardware and stopping criteria. A smaller model is not necessarily a faster one.
+- **Inspect presolve and the generated model.** Export a readable algebraic model when investigating a small case. Examine solver logs and presolve reductions to identify opportunities for better bounds or redundant model components. A presolve reduction is not by itself proof that a constraint can be removed from the original formulation for every input.
+- **Reuse the model when appropriate.** Sensitivity analysis, rolling horizon and decomposition often solve related problems repeatedly. Avoid rebuilding unchanged structures when a supported interface can update bounds, coefficients or other data. Pyomo's [persistent solver interfaces](https://pyomo.readthedocs.io/en/stable/explanation/solvers/persistent.html) [@pyomoPersistentSolvers] describe the benefits and the essential requirement to keep the solver's model synchronised with the modelling-layer representation. Check the capabilities of the chosen solver and interface before using incremental updates or warm starts.
+
+For more detail, see Ramos's [performance and diagnostic recommendations (PDF pp. 30–41)](https://pascua.iit.comillas.edu/aramos/simio/transpa/s_GoodOptimizationModelingPracticesPyomo.pdf#page=30).
+
+### Verify the model and interpret the results {#sec-practices-verification}
+
+The modeller is responsible for validating the decision-support model, not just obtaining a solver status. The following checks complement those presented throughout the book.
+
+| Check | What to verify |
+|---|---|
+| Input consistency | Unique keys, missing data, units, physical bounds, time durations and weights, scenario probabilities and initial or terminal conditions. |
+| Mathematical implementation | Agreement with the stated equations; test limiting cases, independently reconstruct important objective components, and calculate constraint residuals in physical units. |
+| Solution quality | Distinguish an optimal solution, a feasible incumbent with a remaining optimality gap, an infeasible problem and an interrupted solve without a feasible solution. Report the status, relevant tolerances and gap. |
+| Physical and economic interpretation | Reconcile energy balances, capacities, flows and inventories; scrutinise unmet demand, binding limits, commitment transitions and unexpected costs or prices. Explain why decisions change under controlled sensitivity tests. |
+| Infeasibility and unexpected results | First check the data and boundary conditions. Use supported infeasibility diagnostics to locate conflicting requirements; controlled diagnostic slack variables with reported violations can help isolate shortages or inconsistent assumptions. Do not silently accept relaxed physical constraints. |
+
+Pyomo's [Infeasibility Diagnostics](https://pyomo.readthedocs.io/en/stable/explanation/analysis/iis.html) [@pyomoInfeasibilityDiagnostics] describes tools including irreducible infeasible subsystems (IIS) for supported solvers. An IIS identifies a conflicting subsystem, not necessarily the underlying data error or the only conflict. Available diagnostics depend on solver and problem class.
+
+Ramos's [model inspection guidance (PDF pp. 16–22)](https://pascua.iit.comillas.edu/aramos/simio/transpa/s_GoodOptimizationModelingPracticesPyomo.pdf#page=16) and [energy-system implementation structure (PDF pp. 56–69)](https://pascua.iit.comillas.edu/aramos/simio/transpa/s_GoodOptimizationModelingPracticesPyomo.pdf#page=56) provide further practical recommendations.
+
+The objective is not simply to solve the largest possible instance. It is to deliver a transparent, numerically reliable model whose assumptions, results and limitations can be defended when it is used to support an energy-system decision.
