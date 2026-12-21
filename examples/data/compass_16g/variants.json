@@ -368,13 +368,13 @@
       "materialized_path": "variants/16G-ADV-R"
     },
     {
-      "id": "16G-ADV-Q", "chapter": "11", "status": "planned_blocked", "predecessor": "16G-ED;16G-UC",
-      "purpose": "Controlled data and model diagnostics.",
-      "selection": {"base": "copies of validated reference variants"},
-      "probability_treatment": "same as chosen base",
-      "active_constraints": ["inherited model"],
-      "extensions": ["controlled fault manifest; no changes to canonical case"],
-      "blocker": "Select validated cases and fault checks when Chapter 11 is developed."
+      "id": "16G-ADV-Q", "chapter": "11", "status": "superseded", "predecessor": "16G-ED;16G-UC",
+      "purpose": "Historical controlled-diagnostics proposal superseded by conceptual subsection 11.3.",
+      "selection": {"base": "not applicable; no data variant required"},
+      "probability_treatment": "not applicable",
+      "active_constraints": [],
+      "extensions": [],
+      "scope_decision": "21 December 2026: summary of Ramos, JuMP and Pyomo guidance only; no executable examples."
     }
   ]
 }
