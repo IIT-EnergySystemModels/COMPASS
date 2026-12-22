@@ -1,3 +1,193 @@
-## Network Reduction
+## Network Reduction {#network-reduction}
 
-<!-- TODO: Add section content. -->
+In the network-constrained models of Chapter 8, every bus has a power balance, and every physical AC branch affects the distribution of power among the other branches. Repeating these constraints for thousands of buses, hours, scenarios and investment periods can make a planning problem extremely large. **Network reduction** reduces the spatial detail of the transmission system while trying to preserve the information necessary for the decision.
+
+Spatial reduction can also align the model with the resolution of available generation and demand data, focus on a region of interest, and make results easier to interpret at the level of market zones or investment corridors. As with time aggregation, the central trade-off is computational tractability versus decision fidelity. For example, reducing 2,000 buses to 100 zones removes 95% of the locations requiring explicit balances, but it need not remove 95% of the original assets, candidate investments or transmission constraints. Nor does the reduction guarantee a particular improvement in solve time. A compact network with a dense set of equivalent branches or sensitivities may itself be computationally demanding.
+
+### Basic network reduction: from copperplate to zones {#sec-agg-n-basic}
+
+Consider the following approaches, starting with the simplest.
+
+- **Single node (copperplate).** Aggregate all demand and generation at one bus, without internal transmission constraints. This is the economic dispatch model of Chapter 2. It is useful for system-wide energy accounting or a first estimate of generation needs, but cannot reveal where congestion separates generation from demand.
+- **Transport model.** Retain several nodes or zones and connect them through corridors with transfer limits. Enforce balance at each node and limits on the corridor flows, but not the voltage-angle relationships of AC lines. This approximation can be appropriate for controllable interconnections or studies with known interzonal transfer capabilities. In a meshed AC network, electricity cannot generally be routed independently along each corridor (Chapter 8).
+- **Geographical or administrative zones.** Group buses by country, market zone, province or another meaningful geographical area. Treat each zone as internally unconstrained; represent its exchanges through interzonal corridors. The result can align with available data or a market design, but a large zone can hide important internal congestion, including bottlenecks that limit renewable integration.
+- **Series and parallel simplification.** Where a bus has no net injection, two series-connected lossless DC lines can be replaced by one with the sum of their reactances and the smaller of their ratings. Parallel lines connecting the same two buses have an equivalent susceptance equal to the sum of their susceptances. If their ratings are not proportional to their susceptances, summing ratings generally overestimates their combined limit: the first individual rating reached limits the total transfer. These simplifications depend on the assumptions about injections, line physics, limits and contingencies.
+
+The [openTEPES input documentation](https://opentepes.readthedocs.io/en/latest/InputData.html) illustrates the distinction between a single-node analysis (`IndBinSingleNode`, which relaxes line capacities and still reports flows) and explicit network operation. It includes node-to-zone, zone-to-area and area-to-region assignments, line reactances, forward and backward transfer ratings and security factors [@openTEPESInputData]. A modeller can supply a reduced network using these data structures; the presence of a zone identifier alone does not equate to performing network reduction.
+
+#### What is being aggregated?
+
+Let $b$ index original buses and $z(b)$ their assigned zones. Denote by $q_b$ the net power injection, total generation minus total consumption, in MW. Under a hard spatial assignment, the zonal injection and demand are
+
+$$
+q_z=\sum_{b:z(b)=z}q_b,
+\qquad
+D_z=\sum_{b:z(b)=z}D_b.
+$$ {#eq-agg-n-zone}
+
+Total power is conserved, but the within-zone distribution of injections is lost if the original locations are discarded. Retain the original-to-zone mapping, and distinguish spatial grouping of buses from merging generators. For instance, two generators at the same reduced node can still have different marginal costs, capacities and commitment constraints. Summing their capacity and assigning one common cost is another approximation.
+
+One possible interzonal transport limit is the sum of the ratings of the original lines crossing a boundary. This is a necessary upper bound on the net exchange across that cut in a lossless network with symmetric line limits; it is not generally an attainable transfer. Individual lines may overload long before the sum of their ratings is reached. A capacity derived from a power-flow or security analysis is more informative, but its validity still depends on the operating conditions considered.
+
+### Data-driven spatial clustering {#sec-agg-n-clustering}
+
+**Spatial clustering** generalises predefined zones: identify groups of buses with similar characteristics, select representative locations and construct an equivalent network. The selection of groups and the calculation of equivalent branch parameters are separate problems, just as period clustering and representative-profile construction are separate in time aggregation.
+
+A typical workflow is:
+
+1. Clean the topology, check the AC islands, voltage levels, transformers and controllable DC connections, and decide which regions, assets, boundaries and critical branches must retain their detail.
+2. Choose features, a similarity measure and weights. Candidates include geographical coordinates, demand or generation profiles, installed capacity and electrical distances derived from reactances or power-flow sensitivities. Normalise multi-attribute features and enforce connectivity or other partition restrictions when appropriate.
+3. Select a target number of areas and assign each original bus to an area. Retain the bus mapping, original asset locations and aggregation rules.
+4. Aggregate compatible inputs and construct the reduced corridors, including their electrical parameters and transfer limits. Preserve different asset technologies, candidate costs and operational restrictions where relevant.
+5. Optimise with the reduced network and evaluate its decisions on the original grid, then refine the partition or equivalent constraints if important effects are missed.
+
+```{mermaid}
+%%| label: fig-agg-n-process
+%%| fig-cap: "Spatial grouping and electrical equivalencing are distinct steps. Retain the original-to-reduced mappings; assess the reduced decisions on the physical network."
+flowchart TD
+    A["Original buses, branches, demand and assets"] --> B["Retain critical branches and regions"]
+    B --> C["Group buses or select retained buses"]
+    C --> D["Map injections and assets"]
+    C --> E["Construct corridors and electrical equivalents"]
+    D --> F["Reduced optimisation"]
+    E --> F
+    A --> G["Original-grid replay"]
+    F --> G
+    G -->|Refine if needed| B
+```
+
+| Clustering or partition | Main idea | Important limitation |
+|---|---|---|
+| Predefined zones | Assign buses according to known regions or market boundaries. | Internal bottlenecks need not coincide with those boundaries. |
+| $k$-means or $k$-medoids | Minimise distance to a centroid or actual representative bus, respectively, with optional weighting. | A small geographical error does not ensure an electrically meaningful or connected region. |
+| Hierarchical agglomerative clustering | Merge groups of similar buses, optionally limiting merges to adjacent network components. | Features and linkage determine the hierarchy; similarity of profiles is not equivalence of transfer limits. |
+| Graph partitioning | Group buses based on network connectivity or electrically weighted edges; modularity is one possible objective. | Topology alone does not identify the constraints driving costs and investments. |
+| Electrical or congestion-informed clustering | Include electrical distances, power-flow sensitivities or results from representative operating and planning conditions. | Results are conditional on the chosen network, scenarios and decision objective. |
+
+The [PyPSA network clustering documentation](https://docs.pypsa.org/latest/user-guide/clustering/) [@pypsaNetworkClustering] describes user-defined bus maps, geographical $k$-means (including node weights), hierarchical agglomerative clustering using network adjacency and features, and greedy modularity clustering. It illustrates constructing a smaller network from a bus map, with rules for aggregating component attributes. These choices affect both the location of assets and the representation of their interconnection; inspect the aggregation of each relevant attribute instead of assuming that all are summed.
+
+### Recovering electrical relationships and transfer limits {#sec-agg-n-physics}
+
+A zonal transport representation retains exchange limits without retaining all Kirchhoff relationships. Two related techniques improve fidelity: model how transactions distribute over branches, and eliminate some of the original electrical buses analytically.
+
+**Power transfer distribution factors (PTDFs).** For a fixed lossless DC network, let $H$ be the PTDF matrix of Chapter 8 and $\mathbf q$ the vector of balanced bus injections. The physical branch flows are $\mathbf f=H\mathbf q$. These factors encode the effect of a balanced change in injections on every branch. A transaction between two zones requires assumptions about its distribution among the original buses. Let $\mathbf a$ be a balanced unit-transaction vector (injection of 1 MW in total and withdrawal of 1 MW in total); positive and negative entries specify the locations and participation factors. From a zero-flow base case, with symmetric ratings $\bar F_l$ (MW), the maximum incremental transfer in this fixed direction is
+
+$$
+T^{\max}=\min_{l:\,(H\mathbf a)_l\ne0}
+             \frac{\bar F_l}{|(H\mathbf a)_l|}.
+$$ {#eq-agg-n-ttc}
+
+A physical branch with a small rating or a large sensitivity can limit the interzonal transfer even if the sum of the interzonal ratings is large. Nonzero base flows, directional ratings and contingencies require the corresponding residual margins and sensitivity calculations. Transfer capacities for different pairs, computed independently, are not necessarily simultaneously feasible. A flow-based representation can instead constrain selected physical branches using zonal PTDFs and available margins; the zonal generation shift factors, representing how zonal injection changes are distributed, still matter.
+
+**Kron reduction.** For a fixed connected, lossless DC network, write $\mathbf q=B\boldsymbol\theta$, where $B$ is the network susceptance Laplacian in MW/rad and $\boldsymbol\theta$ contains the bus voltage angles (rad), with a reference angle fixed. Divide the buses into retained buses $r$ (including the reference) and eliminated buses $e$. Eliminating the latter by block substitution gives
+
+$$
+\begin{aligned}
+B^{\mathrm{red}} &= B_{rr}-B_{re}B_{ee}^{-1}B_{er},\\
+\tilde{\mathbf q}_r &= \mathbf q_r-B_{re}B_{ee}^{-1}\mathbf q_e,\\
+\tilde{\mathbf q}_r &= B^{\mathrm{red}}\boldsymbol\theta_r.
+\end{aligned}
+$$ {#eq-agg-n-kron}
+
+Here $B_{ee}$ must be nonsingular, as when at least one bus in each connected AC component is retained. This Schur complement is a classical network equivalencing technique [@dorfler2013Kron]. It gives precisely the original angles at retained buses for the transformed injections, under the stated fixed DC assumptions. In implementation, solve linear systems rather than explicitly forming a matrix inverse.
+
+If eliminated buses have nonzero or variable injections, their influence must be retained through the transformed right-hand side, not assigned arbitrarily to one neighbouring bus. The reduced electrical coupling may introduce synthetic branches where no original physical branch exists. The original branch flows can be recovered by reconstructing the eliminated angles, $\boldsymbol\theta_e=B_{ee}^{-1}(\mathbf q_e-B_{er}\boldsymbol\theta_r)$. However, the limits of the original branches are not automatically preserved by the reduced admittance matrix. Equivalent branch ratings must be chosen or the relevant original constraints retained in terms of the reduced variables. Keeping every original inequality with the exact injection mapping is an exact reformulation for this fixed lossless DC problem, not necessarily a large reduction in constraint count. In a transmission expansion or switching problem, the matrices can change with the selected topology.
+
+The [openTEPES mathematical formulation](https://opentepes.readthedocs.io/en/latest/MathematicalFormulation.html) [@openTEPESMathematical] shows DC angle and cycle formulations, and its inputs provide options for flow-based PTDF coupling. The [PyPSA power-flow optimisation documentation](https://docs.pypsa.org/latest/user-guide/optimization/power-flow/) [@pypsaPowerFlow] also describes equivalent ways of imposing linear Kirchhoff relationships. Changing from angles to PTDFs or cycle constraints on the **same** physical network is a reformulation, not necessarily a spatial reduction: it may improve numerical performance without grouping or eliminating any assets.
+
+### More advanced approaches {#sec-agg-n-advanced}
+
+Recent and more sophisticated methods seek to preserve the limiting transfers or the constraints that actually influence a decision, rather than only reducing the geographical complexity.
+
+**Decision-informed partitioning and critical-branch preservation.** Andrés Ramos's [transmission expansion lecture](https://pascua.iit.comillas.edu/aramos/presentaciones/MOD_10b.pdf#page=6) (PDF p. 6) points to methods for reducing the complexity of transmission expansion planning [@ramos2026TEP]. @ploussard2018NetworkReduction identify important branches using an approximate TEP solution, then partition the network by solving a multicut problem that places the endpoints of those branches in different areas. They apply successive Kron reductions within areas, retaining inter-area interfaces and critical connections. The paper reports similar or equally effective investments in its test systems; a different generation mix or future operating regime could change the relevant branches. The related search-space refinement of @ploussard2020TEP reduces transmission investment candidates and should not be confused with eliminating physical buses.
+
+**Reduce, expand, develop.** The e-Highway2050 methodology in Ramos's [practical transmission planning lecture](https://pascua.iit.comillas.edu/aramos/presentaciones/MOD_10b_RealCases.pdf#page=74) (PDF pp. 74–79) [@ramos2019TEPCases] uses a zonal long-term expansion problem before refining the near-term investments on the nodal grid. @lumbreras2017ZonalNodal combine geographical and electrical distances with critical-branch preservation, calibrate corridor characteristics against the full network, and translate the resulting zonal plan into a detailed plan. This addresses not just run time, but also the relationship between long-term strategic decisions and implementable local projects. The detailed stage matters: an interzonal expansion does not uniquely identify which physical lines must be built.
+
+**Transfer-capability fitting and hybrid resolution.** [ElectricityNetworkReduction.jl](https://github.com/TulipaEnergy/ElectricityNetworkReduction.jl) [@tulipaNetworkReduction] provides a recent implementation of DC-flow-based electrical equivalencing. Its [documented workflow](https://tulipaenergy.github.io/ElectricityNetworkReduction.jl/dev/01-introduction/) selects retained representatives in predefined zones (e.g. by degree or user selection), constructs the admittance matrix for AC lines and transformers, evaluates canonical interzonal transfers using PTDFs, applies Kron reduction, and fits equivalent AC branch capacities with LP, QP or MILP formulations. It exports the resulting mappings, electrical parameters and comparisons of transfer capability. DC interconnectors are treated separately, with their contributions added to interzonal transfer capability as documented; they do not form part of the AC susceptance Laplacian. A hybrid representation retains selected zones at original bus resolution and reduces other zones, for instance to study congestion within one country and exchanges with its neighbours.
+
+The Schur complement preserves the stated electrical relationships exactly when its assumptions hold. Selecting one representative bus per zone, approximating injections, filtering synthetic branches, and fitting capacities to selected transfer targets are further choices. Matching canonical pairwise transfer capacities, even closely, does not prove that the reduced feasible region reproduces all simultaneous exchanges, redispatch, security constraints or future topologies. Recompute or validate the equivalent when the topology, operating assumptions or study objective changes.
+
+### Illustration: how network reduction affects dispatch and congestion {#sec-agg-n-illustration}
+
+Use the unchanged, synthetic three-bus network from Chapter 8 (16G-NET) with the same one-hour WS003/n019 demand (3,918.96 MW) and available generation and marginal costs of Chapter 2. Demand shares at A, B and C are 15%, 40% and 45%, respectively. A is rich in zero-variable-cost renewable generation; B and C have thermal generation. Each original line has reactance 0.1 p.u. on the 1,000 MW base, with limits of 700 MW (AB), 1,200 MW (AC), and 800 MW (BC). This is an illustrative dispatch comparison, not a full transmission expansion or security assessment. There are no losses, storage, commitment, reserves, contingencies or unserved energy.
+
+```{mermaid}
+%%| label: fig-agg-n-topology
+%%| fig-cap: "The original three-bus mesh, a two-zone transport approximation and a two-bus Kron equivalent. In the Kron example, half of B's net injection is transferred algebraically to each retained bus; this is not a geographical reassignment."
+flowchart LR
+    subgraph Original["Original network"]
+        direction TB
+        A((A)) ---|700 MW| B((B))
+        A ---|1200 MW| C((C))
+        B ---|800 MW| C
+    end
+    subgraph Zonal["Zonal transport"]
+        X((A)) ---|"1900 MW summed / 1428 MW calibrated"| Y((BC))
+    end
+    subgraph Kron["Kron equivalent"]
+        R((A)) ---|"x = 0.0667 p.u."| S((C))
+    end
+```
+
+Let $q_A,q_B,q_C$ be original net injections, with $q_C=-q_A-q_B$. From the equal reactances and the balances, the original branch flows (positive A to B, A to C and B to C) are
+
+$$
+f_{AB}=\frac{q_A-q_B}{3},\quad
+f_{AC}=\frac{2q_A+q_B}{3},\quad
+f_{BC}=\frac{q_A+2q_B}{3}.
+$$ {#eq-agg-n-replay}
+
+Compare six representations, retaining the individual generator limits and costs in each optimisation:
+
+1. **Full DC reference:** constrain all three physical flows using @eq-agg-n-replay and their ratings.
+2. **Copperplate:** omit all physical line limits and balance total generation and demand.
+3. **Zonal transport with summed ratings:** merge B and C; constrain the net exchange $q_A$ by 700 + 1,200 = 1,900 MW.
+4. **Zonal transport with calibrated limit:** calibrate the A-to-BC transfer using a canonical unit withdrawal split proportional to original B and C demand (8/17 and 9/17). Applying @eq-agg-n-ttc to the original flows gives 1,428 MW, limited by AB. Impose this symmetric exchange limit; individual B and C injections remain free within the zone.
+5. **Kron equivalent with fitted limit only:** retain A and C, eliminate B. @eq-agg-n-kron gives $\tilde q_A=q_A+q_B/2$, $\tilde q_C=q_C+q_B/2$ and equivalent reactance $0.1/1.5=0.0667$ p.u. The flow $F=\tilde q_A$ is bounded by 1,800 MW, the maximum A-to-C transaction when $q_B=0$ in the original network. This is a simple one-transaction fit, not a run of ElectricityNetworkReduction.jl.
+6. **Kron equivalent with original limits:** use the same equivalent reactance and injections, but retain the three physical inequalities on $F/3-q_B/2$, $2F/3$ and $F/3+q_B/2$, respectively, for AB, AC and BC. Do not impose the additional fitted 1,800 MW cap, which is conditional on a particular injection pattern. This exactly preserves the original feasible DC injections in this example.
+
+Each model minimises the hourly variable generation cost subject to its selected network constraints and the common generator limits. After each solution, retain the actual generators at their original buses, recompute the injections and calculate all three physical flows with @eq-agg-n-replay. This **fixed-dispatch replay** exposes overloads without hiding them through redispatch. The maximum overload is $\max_l\{0,|f_l|-\bar F_l\}$ (MW).
+
+| Representation | Electrical buses | Branches | Original lines monitored | Model cost (€) | Max. replay overload (MW) |
+|---|---:|---:|---:|---:|---:|
+| Full DC reference | 3 | 3 | 3 | 91,080 | 0.0 |
+| Copperplate | 1 | 0 | 0 | 73,312 | 336.0 |
+| Two zones: summed ratings | 2 | 1 | 0 | 85,299 | 245.3 |
+| Two zones: calibrated limit | 2 | 1 | 0 | 125,687 | 47.3 |
+| Kron: equivalent limit only | 2 | 1 | 0 | 73,312 | 336.0 |
+| Kron: original limits | 2 | 1 | 3 | 91,080 | 0.0 |
+
+: Indicative network reduction benchmark for the COMPASS hour. Costs are the objectives of the individual representations; only rows with zero replay overload are feasible on the original network. Electrical buses and represented branches are counts, not total optimisation variables, constraints or measured runtimes. {#tbl-agg-n-comparison}
+
+![Physical line utilisation after replaying each reduced dispatch on the full three-bus grid. Values above 100% violate the original ratings; only the reference and the equivalent monitoring all three original lines satisfy every rating.](figures/agg-n-replay.svg){#fig-agg-n-replay}
+
+The copperplate dispatch appears 19.5% cheaper than the full DC dispatch but loads the AB circuit to 1,036 MW, well beyond its 700 MW limit. The summed-rating transport model restores some cost pressure but does not determine how the two boundary lines share the 1,900 MW transfer. In its replay, AB carries 945 MW and AC 955 MW, although 700 and 1,200 MW, respectively, are feasible at the same total transfer with a different distribution of generation.
+
+Calibrating the zonal limit for one distribution of withdrawals reduces the overload but also makes the reduced dispatch more expensive than the full DC reference. The reduced model curtails additional inexpensive generation in A, and the actual distribution of withdrawals within BC differs from that used for calibration. This example demonstrates that an approximation can be conservative for one transfer while still allowing an infeasible physical dispatch. Its objective is neither a guaranteed lower nor upper bound on the constrained original optimum.
+
+The Kron model with only a fitted limit does not detect that the eliminated bus B's withdrawal changes the flow on AB; it returns the copperplate dispatch. Retaining the three original inequalities, however, recovers the full dispatch cost and flows exactly. We remove one electrical bus and two represented branches, but not the three limiting physical constraints or the information on original injections. With a larger network, eliminating many buses may help or may produce dense equivalents; the useful balance between electrical size and monitored constraints is problem-specific.
+
+The [numerical summary](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-N/summary.csv), [dispatch](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-N/dispatch.csv), [physical branch replay](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-N/flows.csv), [injection mapping](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-N/mapping.csv), [equivalent parameters](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-N/equivalents.csv) and [case manifest](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-N/manifest.json) document the calculations. The [reproducible audit](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/build_agg_n.py) enumerates the vertices of the piecewise-linear merit-order cost in the two-dimensional injection space, using exact rational arithmetic. The example is independent of the choice of optimisation modelling language.
+
+### Practical selection and validation {#sec-agg-n-guidance}
+
+| Decision or modelling need | Initial candidate | Check especially |
+|---|---|---|
+| Aggregate energy or preliminary generation adequacy without congestion | Copperplate | Deliverability, import dependence and location-specific scarcity |
+| Interzonal exchange and market studies | Zonal transport or flow-based constraints | Simultaneous feasible transfers, generation shift factors and internal congestion |
+| Regional or continental expansion | Geographical/electrical clustering with critical branches and calibrated equivalents | Renewable curtailment, investment locations, corridor choices and nodal refinement |
+| Detailed study of one region with a large surrounding system | Hybrid resolution or boundary equivalents | External injections, critical interfaces, congestion and consistency across resolution boundaries |
+| Fixed topology with important physical limits | Kron reduction with original constraints or carefully fitted equivalents | Angle/flow reconstruction, eliminated-bus injections, rating errors and constraint density |
+
+Choose spatial detail according to the question. Verify network connectivity and mappings, conservation of net injections and energy, and the physical and cost attributes of retained assets. Compare the reduced network across diverse dispatch, demand, renewable, storage and interchange conditions, not just one transaction at zero base flow. Evaluate flow errors and overloads, curtailment, unserved energy, operating costs, locational prices where relevant, and the feasibility and costs of investment decisions. For security or AC studies, check contingencies, voltage and other applicable physical limits separately on the original network. For expansion studies, fix the reduced investment choices through a documented nodal mapping and solve the detailed operation and/or refinement problem; do not simply assume zonal investments are implementable.
+
+Compare different reduction sizes, record variables, constraints and nonzeros as well as model-build time, solve time and memory, and include the cost of generating and validating the equivalents. Increase resolution or add monitored constraints near missed bottlenecks. A smaller network that leads to infeasible or misleading decisions is not a successful reduction.
+
+For implementation details, consult the original software and literature:
+
+- [openTEPES inputs](https://opentepes.readthedocs.io/en/latest/InputData.html) and [formulations](https://opentepes.readthedocs.io/en/latest/MathematicalFormulation.html) for single-node, network, PTDF and cycle-flow representations and line parameters.
+- [PyPSA repository](https://github.com/PyPSA/PyPSA) and its [network clustering guide](https://docs.pypsa.org/latest/user-guide/clustering/) for bus maps, custom and algorithmic clustering and component aggregation.
+- [ElectricityNetworkReduction.jl repository](https://github.com/TulipaEnergy/ElectricityNetworkReduction.jl) and [documentation](https://tulipaenergy.github.io/ElectricityNetworkReduction.jl/dev/) for Kron reduction, PTDF/TTC fitting and mixed spatial resolution.
+- @dorfler2013Kron for the mathematical properties of Kron reduction; @ploussard2018NetworkReduction and @lumbreras2017ZonalNodal for decision-informed reduction and nodal refinement in transmission expansion.
+
+The next section turns from aggregating locations to aggregating generating units while preserving important unit commitment constraints.

@@ -284,10 +284,14 @@
       "scope": "Analytic illustration only; not a full UC/GEP/storage or paired solver benchmark."
     },
     {
-      "id": "16G-AGG-N", "chapter": "10", "status": "deferred", "predecessor": "16G-NET",
-      "purpose": "Reserved Chapter 10 topic; no method or parameters selected.",
-      "selection": null, "probability_treatment": null, "active_constraints": [], "extensions": [],
-      "blocker": "After Chapter 11 and receipt of author supplementary research."
+      "id": "16G-AGG-N", "chapter": "10", "status": "materialized", "predecessor": "16G-NET",
+      "purpose": "Indicative spatial reduction, fixed lossless DC dispatch and original-grid replay comparison.",
+      "selection": {"scenario": "WS003", "load_level": "n019", "duration_h": 1, "network": "unchanged 16G-NET three-bus triangle"},
+      "probability_treatment": "deterministic conditional scenario; no probability weighting",
+      "active_constraints": ["strict MW balance", "individual available generation bounds", "representation-specific corridor or original physical limits", "fixed-dispatch original-grid replay"],
+      "extensions": ["copperplate", "summed and calibrated two-zone transport", "Kron with one fitted limit", "Kron with original monitored line constraints"],
+      "materialized_path": "variants/16G-AGG-N",
+      "scope": "Analytic illustration only; no new paired solver benchmark, expansion, N-1 or AC validation."
     },
     {
       "id": "16G-AGG-U", "chapter": "10", "status": "deferred", "predecessor": "16G-UC",

@@ -1,0 +1,19 @@
+method,line,replay_flow_MW,rating_MW,overload_MW
+Full DC reference,AB,700.000000,700.000000,0.000000
+Full DC reference,AC,1200.000000,1200.000000,0.000000
+Full DC reference,BC,500.000000,800.000000,0.000000
+Copperplate,AB,1036.025418,700.000000,336.025418
+Copperplate,AC,1004.467490,1200.000000,0.000000
+Copperplate,BC,-31.557928,800.000000,0.000000
+Two zones: summed ratings,AB,945.336772,700.000000,245.336772
+Two zones: summed ratings,AC,954.663228,1200.000000,0.000000
+Two zones: summed ratings,BC,9.326456,800.000000,0.000000
+Two zones: calibrated limit,AB,747.336772,700.000000,47.336772
+Two zones: calibrated limit,AC,680.663228,1200.000000,0.000000
+Two zones: calibrated limit,BC,-66.673544,800.000000,0.000000
+Kron: equivalent limit only,AB,1036.025418,700.000000,336.025418
+Kron: equivalent limit only,AC,1004.467490,1200.000000,0.000000
+Kron: equivalent limit only,BC,-31.557928,800.000000,0.000000
+Kron: original limits,AB,700.000000,700.000000,0.000000
+Kron: original limits,AC,1200.000000,1200.000000,0.000000
+Kron: original limits,BC,500.000000,800.000000,0.000000

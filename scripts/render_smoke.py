@@ -358,6 +358,55 @@ def check_agg_t(site):
     return count
 
 
+def check_agg_n(site):
+    """Check network reduction's rendered concepts and audited comparison."""
+    relative = Path("chapters/10-trade-off-modelling/index.html")
+    page = Page(site / relative)
+    for anchor in (
+        "network-reduction", "sec-agg-n-basic", "sec-agg-n-clustering",
+        "sec-agg-n-physics", "sec-agg-n-advanced", "sec-agg-n-illustration",
+        "sec-agg-n-guidance", "eq-agg-n-zone", "eq-agg-n-ttc", "eq-agg-n-kron",
+        "eq-agg-n-replay", "fig-agg-n-process", "fig-agg-n-topology",
+        "fig-agg-n-replay", "tbl-agg-n-comparison",
+    ):
+        require(anchor in page.ids, f"Network reduction missing rendered anchor {anchor}")
+    for key in (
+        "ramos2026TEP", "ramos2019TEPCases", "openTEPESInputData",
+        "openTEPESMathematical", "pypsaNetworkClustering", "pypsaPowerFlow",
+        "dorfler2013Kron", "ploussard2018NetworkReduction", "ploussard2020TEP",
+        "lumbreras2017ZonalNodal", "tulipaNetworkReduction",
+    ):
+        require(any(urlsplit(href).fragment == f"ref-{key}" for href in page.links),
+                f"Network reduction missing bibliography reference {key}")
+    source = (ROOT / relative.parent / "02-network-reduction.qmd").read_text()
+    require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", source, re.I),
+            "Unfinished placeholder in network reduction")
+    require((site / relative.parent / "figures/agg-n-replay.svg").is_file(),
+            "Rendered network reduction figure missing")
+    csv_path = ROOT / "examples/data/compass_16g/variants/16G-AGG-N/summary.csv"
+    with csv_path.open(newline="") as stream:
+        records = list(csv.DictReader(stream))
+    start = source.index("| Full DC reference")
+    end = source.index(": Indicative network reduction benchmark", start)
+    rows = [line.strip("|").split("|") for line in source[start:end].splitlines()
+            if line.startswith("|")]
+    require(len(rows) == len(records) == 6, "Network reduction table row count differs")
+    for row, record in zip(rows, records):
+        require(row[0].strip() == record["method"], "Network method label differs")
+        observed = [D(cell.strip().replace(",", "")) for cell in row[1:]]
+        expected = [D(record[key]) for key in (
+            "electrical_buses", "represented_branches", "monitored_original_lines",
+            "model_cost_EUR", "max_replay_overload_MW")]
+        tol = [D(0), D(0), D(0), D("0.5"), D("0.05")]
+        require(len(observed) == len(expected) and all(
+            abs(a-b) <= t for a,b,t in zip(observed, expected, tol)
+        ), f"Network reduction table differs for {record['method']}")
+    count = check_crossrefs(site, [relative])
+    print(f"AGG-N: concept overview, six audited records, and {count} cross-references verified",
+          flush=True)
+    return count
+
+
 def check_adv_i(site):
     """Check the first completed Chapter 11 subsection."""
     relative = Path("chapters/11-advanced-topics/index.html")
@@ -498,6 +547,9 @@ def main(report):
     subprocess.run([sys.executable, "examples/data/compass_16g/build_agg_t.py", "--check"],
                    cwd=ROOT, check=True)
     evidence["agg_t_checked_links"] = check_agg_t(SITE)
+    subprocess.run([sys.executable, "examples/data/compass_16g/build_agg_n.py", "--check"],
+                   cwd=ROOT, check=True)
+    evidence["agg_n_checked_links"] = check_agg_n(SITE)
     evidence["adv_i_checked_links"] = check_adv_i(SITE)
     evidence["adv_r_checked_links"] = check_adv_r(SITE)
     evidence["adv_q_checked_links"] = check_adv_q(SITE)
@@ -521,6 +573,7 @@ def main(report):
     check_net(SITE)
     check_tep(SITE)
     check_agg_t(SITE)
+    check_agg_n(SITE)
     check_adv_i(SITE)
     check_adv_r(SITE)
     check_adv_q(SITE)

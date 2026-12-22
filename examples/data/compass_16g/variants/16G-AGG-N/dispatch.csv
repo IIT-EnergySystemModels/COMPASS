@@ -1,0 +1,109 @@
+method,generator,original_bus,output_MW,max_output_MW,variable_cost_EUR_per_MWh
+Full DC reference,OtherRES,A,93.424996,93.424996,0.000000
+Full DC reference,RunOfRiver,A,99.116667,99.116667,0.000000
+Full DC reference,WindFarm_1,A,1132.927907,1132.927907,0.000000
+Full DC reference,WindFarm_2,A,1162.374185,1302.867093,0.000000
+Full DC reference,Nuclear_1,B,250.000000,250.000000,27.000000
+Full DC reference,Nuclear_2,B,250.000000,250.000000,27.000000
+Full DC reference,CCGT_1,B,200.000000,200.000000,85.350000
+Full DC reference,CCGT_3,B,250.000000,250.000000,85.800000
+Full DC reference,CCGT_2,B,200.000000,200.000000,86.250000
+Full DC reference,CCGT_4,B,217.583346,250.000000,86.925000
+Full DC reference,SolarPV_1,C,2.099349,2.099349,0.000000
+Full DC reference,SolarPV_2,C,3.498914,3.498914,0.000000
+Full DC reference,OtherNonRES,C,57.933002,193.943318,50.000000
+Full DC reference,CCGT_6,C,0.000000,300.000000,84.675000
+Full DC reference,CCGT_5,C,0.000000,300.000000,84.900000
+Full DC reference,CCGT_7,C,0.000000,350.000000,85.575000
+Full DC reference,CCGT_8,C,0.000000,350.000000,86.025000
+Full DC reference,OCGT_1,C,0.000000,300.000000,109.600000
+Copperplate,OtherRES,A,93.424996,93.424996,0.000000
+Copperplate,RunOfRiver,A,99.116667,99.116667,0.000000
+Copperplate,WindFarm_1,A,1132.927907,1132.927907,0.000000
+Copperplate,WindFarm_2,A,1302.867093,1302.867093,0.000000
+Copperplate,Nuclear_1,B,250.000000,250.000000,27.000000
+Copperplate,Nuclear_2,B,250.000000,250.000000,27.000000
+Copperplate,CCGT_1,B,0.000000,200.000000,85.350000
+Copperplate,CCGT_3,B,0.000000,250.000000,85.800000
+Copperplate,CCGT_2,B,0.000000,200.000000,86.250000
+Copperplate,CCGT_4,B,0.000000,250.000000,86.925000
+Copperplate,SolarPV_1,C,2.099349,2.099349,0.000000
+Copperplate,SolarPV_2,C,3.498914,3.498914,0.000000
+Copperplate,OtherNonRES,C,193.943318,193.943318,50.000000
+Copperplate,CCGT_6,C,300.000000,300.000000,84.675000
+Copperplate,CCGT_5,C,291.080122,300.000000,84.900000
+Copperplate,CCGT_7,C,0.000000,350.000000,85.575000
+Copperplate,CCGT_8,C,0.000000,350.000000,86.025000
+Copperplate,OCGT_1,C,0.000000,300.000000,109.600000
+Two zones: summed ratings,OtherRES,A,93.424996,93.424996,0.000000
+Two zones: summed ratings,RunOfRiver,A,99.116667,99.116667,0.000000
+Two zones: summed ratings,WindFarm_1,A,1132.927907,1132.927907,0.000000
+Two zones: summed ratings,WindFarm_2,A,1162.374185,1302.867093,0.000000
+Two zones: summed ratings,Nuclear_1,B,250.000000,250.000000,27.000000
+Two zones: summed ratings,Nuclear_2,B,250.000000,250.000000,27.000000
+Two zones: summed ratings,CCGT_1,B,131.573030,200.000000,85.350000
+Two zones: summed ratings,CCGT_3,B,0.000000,250.000000,85.800000
+Two zones: summed ratings,CCGT_2,B,0.000000,200.000000,86.250000
+Two zones: summed ratings,CCGT_4,B,0.000000,250.000000,86.925000
+Two zones: summed ratings,SolarPV_1,C,2.099349,2.099349,0.000000
+Two zones: summed ratings,SolarPV_2,C,3.498914,3.498914,0.000000
+Two zones: summed ratings,OtherNonRES,C,193.943318,193.943318,50.000000
+Two zones: summed ratings,CCGT_6,C,300.000000,300.000000,84.675000
+Two zones: summed ratings,CCGT_5,C,300.000000,300.000000,84.900000
+Two zones: summed ratings,CCGT_7,C,0.000000,350.000000,85.575000
+Two zones: summed ratings,CCGT_8,C,0.000000,350.000000,86.025000
+Two zones: summed ratings,OCGT_1,C,0.000000,300.000000,109.600000
+Two zones: calibrated limit,OtherRES,A,93.424996,93.424996,0.000000
+Two zones: calibrated limit,RunOfRiver,A,99.116667,99.116667,0.000000
+Two zones: calibrated limit,WindFarm_1,A,1132.927907,1132.927907,0.000000
+Two zones: calibrated limit,WindFarm_2,A,690.374185,1302.867093,0.000000
+Two zones: calibrated limit,Nuclear_1,B,250.000000,250.000000,27.000000
+Two zones: calibrated limit,Nuclear_2,B,250.000000,250.000000,27.000000
+Two zones: calibrated limit,CCGT_1,B,200.000000,200.000000,85.350000
+Two zones: calibrated limit,CCGT_3,B,53.573030,250.000000,85.800000
+Two zones: calibrated limit,CCGT_2,B,0.000000,200.000000,86.250000
+Two zones: calibrated limit,CCGT_4,B,0.000000,250.000000,86.925000
+Two zones: calibrated limit,SolarPV_1,C,2.099349,2.099349,0.000000
+Two zones: calibrated limit,SolarPV_2,C,3.498914,3.498914,0.000000
+Two zones: calibrated limit,OtherNonRES,C,193.943318,193.943318,50.000000
+Two zones: calibrated limit,CCGT_6,C,300.000000,300.000000,84.675000
+Two zones: calibrated limit,CCGT_5,C,300.000000,300.000000,84.900000
+Two zones: calibrated limit,CCGT_7,C,350.000000,350.000000,85.575000
+Two zones: calibrated limit,CCGT_8,C,0.000000,350.000000,86.025000
+Two zones: calibrated limit,OCGT_1,C,0.000000,300.000000,109.600000
+Kron: equivalent limit only,OtherRES,A,93.424996,93.424996,0.000000
+Kron: equivalent limit only,RunOfRiver,A,99.116667,99.116667,0.000000
+Kron: equivalent limit only,WindFarm_1,A,1132.927907,1132.927907,0.000000
+Kron: equivalent limit only,WindFarm_2,A,1302.867093,1302.867093,0.000000
+Kron: equivalent limit only,Nuclear_1,B,250.000000,250.000000,27.000000
+Kron: equivalent limit only,Nuclear_2,B,250.000000,250.000000,27.000000
+Kron: equivalent limit only,CCGT_1,B,0.000000,200.000000,85.350000
+Kron: equivalent limit only,CCGT_3,B,0.000000,250.000000,85.800000
+Kron: equivalent limit only,CCGT_2,B,0.000000,200.000000,86.250000
+Kron: equivalent limit only,CCGT_4,B,0.000000,250.000000,86.925000
+Kron: equivalent limit only,SolarPV_1,C,2.099349,2.099349,0.000000
+Kron: equivalent limit only,SolarPV_2,C,3.498914,3.498914,0.000000
+Kron: equivalent limit only,OtherNonRES,C,193.943318,193.943318,50.000000
+Kron: equivalent limit only,CCGT_6,C,300.000000,300.000000,84.675000
+Kron: equivalent limit only,CCGT_5,C,291.080122,300.000000,84.900000
+Kron: equivalent limit only,CCGT_7,C,0.000000,350.000000,85.575000
+Kron: equivalent limit only,CCGT_8,C,0.000000,350.000000,86.025000
+Kron: equivalent limit only,OCGT_1,C,0.000000,300.000000,109.600000
+Kron: original limits,OtherRES,A,93.424996,93.424996,0.000000
+Kron: original limits,RunOfRiver,A,99.116667,99.116667,0.000000
+Kron: original limits,WindFarm_1,A,1132.927907,1132.927907,0.000000
+Kron: original limits,WindFarm_2,A,1162.374185,1302.867093,0.000000
+Kron: original limits,Nuclear_1,B,250.000000,250.000000,27.000000
+Kron: original limits,Nuclear_2,B,250.000000,250.000000,27.000000
+Kron: original limits,CCGT_1,B,200.000000,200.000000,85.350000
+Kron: original limits,CCGT_3,B,250.000000,250.000000,85.800000
+Kron: original limits,CCGT_2,B,200.000000,200.000000,86.250000
+Kron: original limits,CCGT_4,B,217.583346,250.000000,86.925000
+Kron: original limits,SolarPV_1,C,2.099349,2.099349,0.000000
+Kron: original limits,SolarPV_2,C,3.498914,3.498914,0.000000
+Kron: original limits,OtherNonRES,C,57.933002,193.943318,50.000000
+Kron: original limits,CCGT_6,C,0.000000,300.000000,84.675000
+Kron: original limits,CCGT_5,C,0.000000,300.000000,84.900000
+Kron: original limits,CCGT_7,C,0.000000,350.000000,85.575000
+Kron: original limits,CCGT_8,C,0.000000,350.000000,86.025000
+Kron: original limits,OCGT_1,C,0.000000,300.000000,109.600000
