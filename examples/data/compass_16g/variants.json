@@ -294,10 +294,14 @@
       "scope": "Analytic illustration only; no new paired solver benchmark, expansion, N-1 or AC validation."
     },
     {
-      "id": "16G-AGG-U", "chapter": "10", "status": "deferred", "predecessor": "16G-UC",
-      "purpose": "Reserved Chapter 10 topic; no method or parameters selected.",
-      "selection": null, "probability_treatment": null, "active_constraints": [], "extensions": [],
-      "blocker": "After Chapter 11 and receipt of author supplementary research."
+      "id": "16G-AGG-U", "chapter": "10", "status": "materialized", "predecessor": "16G-UC",
+      "purpose": "Indicative clustered unit commitment, individual flexibility and fixed-decision replay comparison.",
+      "selection": {"assets": ["CCGT_1", "CCGT_2"], "backup_proxy": "OCGT_1 capacity and marginal cost only", "hours": 4, "scenario": "synthetic homogeneous stress variant", "dispatch_grid_MW": 20},
+      "probability_treatment": "deterministic synthetic residual-demand and reserve profile; no probability weighting",
+      "active_constraints": ["strict energy and reserve balance", "integer online/start/stop counts or individual commitment", "two-hour minimum on/off times", "scheduled ramp and reserve endpoints", "startup/shutdown capabilities", "individual-unit fixed-decision replay"],
+      "extensions": ["classic CUC", "individual UC", "state-aware symmetry reduction", "continuing-ramp and commanded-shutdown stress tests", "10 MW grid sensitivity"],
+      "materialized_path": "variants/16G-AGG-U",
+      "scope": "Controlled teaching enumeration with individual replay and local continuous LP confirmation; not a full paired solver benchmark or replication of the published CUC MILP."
     },
     {
       "id": "16G-ADV-I",

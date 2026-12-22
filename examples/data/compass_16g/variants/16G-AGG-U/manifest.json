@@ -1,0 +1,74 @@
+{
+  "case_id": "16G-AGG-U",
+  "predecessor": "16G-UC",
+  "source_assets": [
+    "CCGT_1",
+    "CCGT_2",
+    "OCGT_1 (capacity and marginal cost only)"
+  ],
+  "source_sha256": {
+    "assets.csv": "3b6d683632e4c01c2ffcf1ce84321ebfb508b63f3a29e0d630785e0f2f4fa7b9",
+    "intervals.csv": "3889e6160b1529c446654ebd34b5126e2dad63182ba895e2d5b7d1ee603b4c2f",
+    "availability.csv": "b290327560d3c313899226b118c1b5ca2268a9edb92db6ea0edcdb42fa160420"
+  },
+  "scope": "Controlled 4-hour residual-demand variant. Two homogeneous CCGTs; backup perfectly flexible. No other assets, storage, network, ENS, investment or reserve activation trajectory.",
+  "parameters": {
+    "pmin": "80",
+    "pmax": "200",
+    "ramp": "40",
+    "event": "100",
+    "min_time": "2",
+    "variable": "429/5",
+    "fixed": "14337/160",
+    "startup": "40000",
+    "shutdown": "0",
+    "backup_cap": "300",
+    "backup_cost": "548/5",
+    "reserve_cost": "10"
+  },
+  "initial_unit_states": [
+    [
+      200,
+      2
+    ],
+    [
+      80,
+      2
+    ]
+  ],
+  "hours_residual_demand_up_down_MW": [
+    [
+      340,
+      20,
+      0
+    ],
+    [
+      300,
+      40,
+      0
+    ],
+    [
+      200,
+      20,
+      40
+    ],
+    [
+      260,
+      40,
+      20
+    ]
+  ],
+  "duration_h": 1,
+  "dispatch_grid_MW": 20,
+  "verification_grid_MW": 10,
+  "assumptions": "Previous scheduled dispatch, not prior reserve activation; reserve endpoints within one-hour feasible interval; backup has headroom/footroom, no commitment, no fixed/start cost. Minimum times are enforced inside the horizon; no terminal target.",
+  "symmetry": "State-aware CUC canonicalises the multiset of individual (output, signed age) states, preserving feasible transitions; not a full implementation of the published CUC MILP.",
+  "tie_break": "Minimum total cost, then lexicographic sequence of decision tuples.",
+  "generated_sha256": {
+    "summary.csv": "c22389edb9aa7c18c66ced02f7f8602ee9b374f4e14597d471d2082b39692e3c",
+    "schedule.csv": "56b823e83e8b03f23cd20b4239182965479c87bd0882218de8952e2787790e4f",
+    "states.csv": "11fc40c63c06cd8cb305ab925cf2ef2b96dbf66fb36b8818acd288e0fe4ecee3",
+    "individual_dispatch.csv": "aa10328a744672b60653417cae50daa775e39e1c9a5e36073e8e83701e37fae6",
+    "stress.csv": "6c857a5f8cf65e7319dff011451638bc57371a1c4de36151dc97b011001b4326"
+  }
+}

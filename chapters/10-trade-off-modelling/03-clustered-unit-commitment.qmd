@@ -1,3 +1,236 @@
-## Clustered Unit Commitment
+## Clustered Unit Commitment {#clustered-unit-commitment}
 
-<!-- TODO: Add section content. -->
+Chapter 3 models each thermal generating unit separately, with a binary decision indicating whether it is online in each interval, following the individual-unit baseline in Andrés Ramos's short-term generation planning lecture [@ramos2026SDUC]. When a planning model includes hundreds of similar units, thousands of intervals and many scenarios, the number of commitment decisions can be a major computational burden. **Clustered unit commitment (CUC)** replaces the individual commitment decisions of a group of similar units by an integer count of the units online.
+
+For example, representing ten identical units over 8,760 hourly intervals requires 87,600 individual commitment status variables. A single cluster requires 8,760 integer status variables instead. This is a 90% reduction in the number of commitment status entries, not necessarily in the number of binary variables in a solver's internal representation, total constraints, or solution time. Start-ups, shutdowns, reserves, dispatch and the chronological relationships between states also have to be represented.
+
+CUC also addresses symmetry. If ten units are genuinely interchangeable, several different assignments of unit identities can describe the same fleet operation. Reducing the number of equivalent solutions can help a solver, and a cluster can be a convenient representation when a planning study knows the number of future units of a technology but not their individual identities. Neither motivation justifies discarding physical differences that determine system flexibility.
+
+### Basic unit aggregation: from continuous generation to integer unit counts {#sec-agg-u-basic}
+
+Consider the following approaches, starting with the simplest.
+
+- **Economic dispatch of an aggregated fleet.** Represent a technology by its available capacity and a variable generation cost. This is appropriate for a preliminary analysis without commitment restrictions, but does not represent discrete start-ups, minimum stable output, no-load costs, or minimum on/off times. Additional aggregate ramp limits may be imposed, but they do not necessarily represent the ramping of each unit.
+- **One binary commitment for a whole fleet.** Represent all units as one large plant with one on/off status. With identical units, the resulting capacity and minimum output when online scale with the number of units. However, the fleet is either entirely online or entirely offline, which removes the flexibility to choose an intermediate number of units.
+- **Relax individual commitment to continuous variables.** Allow each unit's linearised commitment, start-up and shutdown variables to take values between zero and one. When all other constraints remain unchanged this is an LP relaxation of the individual MILP (Chapter 3). It may provide a lower bound on the cost of a minimisation problem, but a fractional online unit is not a physical commitment schedule.
+- **Classical CUC.** Replace the binary commitment of each unit by an integer number of online units bounded by the size of the cluster. Start-up and shutdown variables count events. Scale unit costs, minimum and maximum output, ramp rates and other appropriate quantities by the number of units involved. Intermediate commitments are available without tracking every unit's identity.
+
+The [openTEPES input documentation](https://opentepes.readthedocs.io/en/latest/InputData.html) describes the inputs for individual thermal units, including minimum and maximum generation, binary commitment, ramp limits, start-up and shutdown costs, and reserve eligibility. The [mathematical formulation](https://opentepes.readthedocs.io/en/latest/MathematicalFormulation.html) includes the status transition, minimum up/down times and ramp limits on the second output block with reserves [@openTEPESInputData; @openTEPESMathematical]. These are useful reference formulations from which to derive aggregate constraints; a technology label or relaxation of the binary option does not by itself implement integer unit counts.
+
+The [PyPSA unit commitment guide](https://docs.pypsa.org/latest/user-guide/optimization/unit-commitment/) [@pypsaUnitCommitment] similarly describes binary operational status and transition constraints, minimum times, and normal and event ramp rates. Its [modular and committable components documentation](https://docs.pypsa.org/latest/user-guide/optimization/capacity-limits/#modular-and-committable-components) [@pypsaModularCommitment] describes integer numbers of capacity modules and committed modules when capacity is built in discrete blocks. This provides an example of count-based operation combined with capacity expansion. Consult the documented constraints before assuming that a particular software implementation also captures the individual flexibility within a cluster.
+
+#### Commitment counts and costs
+
+For simplicity, consider one cluster of $K$ identical units and equally long hourly intervals $n$. Denote by $U_n$, $S_n$ and $Z_n$ the integer numbers of units online, starting up and shutting down, respectively. If $u_{i,n}$, $su_{i,n}$ and $sd_{i,n}$ are the corresponding binary variables of the individual units $i=1,\ldots,K$, then
+
+$$
+U_n=\sum_{i=1}^K u_{i,n},\qquad
+S_n=\sum_{i=1}^K su_{i,n},\qquad
+Z_n=\sum_{i=1}^K sd_{i,n}.
+$$ {#eq-agg-u-count}
+
+The aggregate state transition and event bounds are
+
+$$
+\begin{aligned}
+U_n-U_{n-1}&=S_n-Z_n,\\
+0\le U_n&\le K,\\
+0\le S_n&\le K-U_{n-1},\\
+0\le Z_n&\le U_{n-1}.
+\end{aligned}
+$$ {#eq-agg-u-transition}
+
+These bounds prevent starting a unit that was already online or shutting down a unit that was offline. They allow different units to start and stop in the same interval. For minimum up and down times $T_U,T_D$ measured in integer hours, the recent events must fit within the online and offline counts:
+
+$$
+\sum_{k=n-T_U+1}^{n} S_k\le U_n,
+\qquad
+\sum_{k=n-T_D+1}^{n} Z_k\le K-U_n.
+$$ {#eq-agg-u-mintime}
+
+Include any required events or residual obligations from before the model horizon. An initial online count alone is not sufficient if units have different elapsed times in their current status. For non-hourly or unequal durations use elapsed physical time, as in Chapter 3.
+
+Let $P_n$ be total cluster output (MW), $P^{min}$ and $P^{max}$ the per-unit minimum and maximum stable outputs (MW), and $R_n^+$ and $R_n^-$ the cluster upward and downward reserves (MW). A basic capacity representation is
+
+$$
+P_n+R_n^+\le P^{max}U_n,
+\qquad
+P_n-R_n^-\ge P^{min}U_n.
+$$ {#eq-agg-u-capacity}
+
+These conditions concern headroom and footroom. They do not alone establish that reserves can be activated within the required time. The one-hour operating cost of a homogeneous cluster is $CV P_n DUR_n + CF U_n DUR_n + CSU S_n + CSD Z_n$, using the marginal, no-load, start-up and shutdown cost conventions of Chapter 3. Start-up and shutdown costs occur per event, not per hour. With a candidate homogeneous fleet, replace the fixed upper bound $K$ by the integer number of installed units, accounting for investment timing and availability.
+
+### Selecting clusters and preserving technical differences {#sec-agg-u-clustering}
+
+The count formulation is particularly natural for truly identical units. If real units differ, the process of forming a cluster introduces a separate input approximation. A useful procedure is:
+
+1. Group units by compatible technology, fuel, location, operating mode and availability pattern. Avoid combining assets whose output or reserves have different effects on network constraints.
+2. Compare unit ratings, minimum stable output, normal and event ramp capabilities, minimum up/down times, marginal and no-load costs, start-up costs, reserve eligibility and relevant initial conditions. Distinguish a missing input from a zero value or a nonbinding limit.
+3. Choose a representative per-unit parameter set and an integer number of units. Document the original unit identities, capacities and the rules used to construct the representative parameters. Keep important atypical units separate.
+4. Construct the cluster's commitment and dispatch constraints. For time-varying outages, track which units or how many interchangeable units are available, rather than applying an average availability as if it were always physically attainable.
+5. Solve the aggregated model and assess whether the implied commitment, dispatch and reserve schedules can be assigned to the original units. Refine the groups or constraints if the planned operation is infeasible or materially alters the decision.
+
+```{mermaid}
+%%| label: fig-agg-u-process
+%%| fig-cap: "Unit grouping and operational equivalencing are distinct. A model can preserve the number of units and installed capacity while losing their individual operating flexibility."
+flowchart TD
+    A["Individual units and technical parameters"] --> B["Group interchangeable or similar units"]
+    B --> C["Select representative parameters and counts"]
+    C --> D["Choose commitment, ramp and reserve formulation"]
+    D --> E["Aggregated optimisation"]
+    A --> F["Disaggregate and verify physical schedules"]
+    E --> F
+    F -->|Refine groups or constraints| B
+```
+
+| Grouping choice | Main idea | Important limitation |
+|---|---|---|
+| Exact homogeneous groups | Only interchangeable units share a cluster. | Individual states can still differ despite identical parameters. |
+| Technology and size classes | Group similar technologies and unit sizes, using documented representative parameters. | Average characteristics may conceal a particularly slow or expensive unit. |
+| Data-driven grouping | Cluster on normalized technical and cost features with a specified distance and weights. | A small parameter error does not imply a small error in feasible dispatch or reserve. |
+| Mixed individual and clustered representation | Keep atypical, strategically located or highly constrained units explicit; aggregate the remainder. | Accuracy depends on which units and constraints are retained. |
+
+Summing capacity preserves total installed MW, but it does not determine an equivalent minimum output, start-up trajectory, reserve capability or cost curve. For example, a 100 MW unit and a 300 MW unit are not equivalent to two identical 200 MW units if the choice of which unit to start matters. Even when all technical parameters agree, the instantaneous output and elapsed on/off times of the units may differ.
+
+### Recovering hidden flexibility constraints {#sec-agg-u-flexibility}
+
+Classical CUC can overestimate flexibility even when the clustered units are **identical**. The reason is that an aggregate state does not uniquely describe the distribution of output and operating states among units. @moralesEspana2019ClusteredUC identify this problem for ramping, reserve provision and start-up/shutdown capabilities, and propose constraints that retain selected individual information within a cluster.
+
+#### Ramping and reserve capability
+
+Consider only continuing online units and one-hour intervals. For a single unit with current output $p_i$ (MW), maximum output $P^{max}$, minimum output $P^{min}$, and ramp rates $RU,RD$ (MW/h), its maximum possible upward and downward changes during $\tau$ hours, ignoring other restrictions, are
+
+$$
+\Delta_i^+(\tau)=\min\{P^{max}-p_i, RU\tau\},
+\qquad
+\Delta_i^-(\tau)=\min\{p_i-P^{min}, RD\tau\}.
+$$ {#eq-agg-u-unit-flex}
+
+For a set of continuing units, compute the sum of these quantities. Applying the minimum only **after** summing the capacities and ramp rates can overestimate that sum:
+
+$$
+\sum_{i\,\mathrm{online}}\min\{P^{max}-p_i,RU\tau\}
+\;\le\;
+\min\{P^{max}U-P, RU\tau U\}.
+$$ {#eq-agg-u-hidden-ramp}
+
+A similar inequality holds for downward flexibility. Consider two identical 200 MW units with minimum output 80 MW and normal ramp limits 40 MW/h. At the initial outputs of 200 and 80 MW, their total output is 280 MW. A count model permits an 80 MW increase because the cluster has 120 MW of headroom and two committed units. In reality, the first unit has no headroom and the second can increase its output by only 40 MW. The downside is analogous: the second unit is already at its minimum, so the maximum reduction is only 40 MW rather than 80 MW.
+
+Reserves are also limited by each unit's available headroom or footroom and its response rate. If a model combines scheduled energy changes and reserve response, it must account for the capacity already used by the scheduled ramp. Imposing only a cluster reserve limit and a separate cluster ramp limit can award the same flexibility twice. The response interval must match the product being modelled; an hourly ramp rate does not imply that the whole hourly change can be delivered within five minutes.
+
+#### Start-up and shutdown capabilities
+
+A unit may have a lower maximum output during its first online interval than its normal maximum output. Similarly, it may need to be below a specified output before it can shut down. Write $SU$ and $SD$ for these event capabilities (MW), rather than rates, with $P^{min}\le SU,SD\le P^{max}$ for the simplified one-interval transition considered here.
+
+Summing individual constraints gives necessary clustered bounds. For example, with no previous reserve activation, the start-up capacity bound for the current interval and the scheduled-output bound before a shutdown are
+
+$$
+\begin{aligned}
+P_n+R_n^+ &\le P^{max}U_n-(P^{max}-SU)S_n,\\
+P_{n-1} &\le P^{max}U_{n-1}-(P^{max}-SD)Z_n.
+\end{aligned}
+$$ {#eq-agg-u-events}
+
+If the preceding reserve must also be deliverable before a scheduled shutdown, impose the corresponding restriction on its upper endpoint. When start-ups and next-interval shutdowns affect the same interval, the minimum up time and event overlap determine how the capacity restrictions can be combined. The published paper distinguishes these cases rather than merely subtracting both event allowances in all circumstances.
+
+Even the scheduled-output bounds above can be insufficient when individual outputs are already fixed. Suppose the two 200 MW units are at 160 and 120 MW and the maximum output before shutdown is 100 MW. The aggregate output is 280 MW. The classical shutdown bound permits one unit to shut down, because 280 MW is below $200+100=300$ MW. Neither actual unit is at or below 100 MW. No individual shutdown is possible at the next boundary. If the initial unit outputs had instead been 180 and 100 MW, one shutdown would be possible at the same aggregate output. The information lost by aggregation is the allocation of the preceding production.
+
+### More advanced approaches {#sec-agg-u-advanced}
+
+**Retain individual operational constraints within a cluster.** In the formulation of @moralesEspana2019ClusteredUC, the commitment, start-up and shutdown counts and cluster-wide minimum-time logic remain, but the formulation introduces ordered individual status indicators, individual continuous production above minimum output and reserve allocations. The commitment order avoids equivalent permutations of truly identical units. The sum of the individual variables recovers the cluster commitment, production and reserves. In terms of total output (rather than production above minimum) this aggregation is
+
+$$
+U_n=\sum_i u_{i,n},
+\quad P_n=\sum_i p_{i,n},
+\quad R_n^+=\sum_i r_{i,n}^+,
+\quad R_n^-=\sum_i r_{i,n}^-.
+$$ {#eq-agg-u-disaggregate}
+
+The ordered statuses can be expressed as $u_{i,n}\ge u_{i+1,n}$ for consecutive ranks $i$. The paper's individual capacity constraints distinguish the units entering and leaving service, including the case of one-hour minimum up time. Individual ramp inequalities link the individual production and reserve variables across hours. Both groups of constraints matter: enforcing only individual normal ramp limits can miss event restrictions, while enforcing only individual event capabilities can still overstate ramping and reserves. The complete formulation and its precise reserve and transition conventions are given in the [published IEEE letter](https://doi.org/10.1109/TPWRS.2019.2908051) (Section II). Ordering statuses and taking aggregate sums alone is not a substitute for those constraints. In particular, arbitrary relabelling between hours cannot invalidate the physical ramp and minimum-time histories.
+
+The authors compared individual UC, classic CUC, two partially strengthened formulations and the complete proposed formulation on scaled versions of the IEEE 39- and 118-bus systems (Section III, Table I). Across the four tested reserve cases, classical CUC objectives were about 0.7–3.0% below the individual reference, whereas the complete improved formulation reproduced the reference objective within the solver tolerances. The authors report speedups of approximately 5–311 times relative to individual UC. These are results from those homogeneous test systems and solver settings; they do not establish speedups or exact objective agreement for arbitrary heterogeneous clusters. The strengthened formulation adds individual variables and constraints relative to classical CUC, so its benefit is a trade-off between accuracy, reduced symmetry and additional model size.
+
+**Selective and state-based refinement.** One can retain detailed commitment for the most constrained units, or augment clusters with counts of units in different operating states (such as recently started, eligible to stop, or at different output levels). Tracking state transitions rather than names can remove symmetry when units are interchangeable. Such a representation needs enough state information to enforce the transition; grouping states too coarsely can reproduce the same hidden-flexibility problem. A discrete-state representation of continuous output also introduces a resolution choice. Adaptive refinement can target the clusters and times for which disaggregation fails. These are alternatives or complements to the published strengthened formulation, not a claim that arbitrary state aggregation is exact.
+
+### Illustration: how clustered UC affects dispatch and reserve provision {#sec-agg-u-illustration}
+
+Use a controlled variant of the accepted Chapter 3 data, 16G-AGG-U. Select CCGT_1 and CCGT_2 from 16G-UC. Both have 200 MW rated capacity and 80 MW minimum output. They have different variable and no-load costs, so use their arithmetic means (85.80 €/MWh and 89.60625 €/h) for both units. Keep the common start-up cost of 40,000 €/event and zero shutdown cost. This controlled homogenisation isolates the formulation effect; it does not assert that the original units are identical.
+
+Use deliberately restrictive teaching assumptions: 40 MW/h normal ramp up/down, 100 MW first/last online output capability for start-up/shutdown, two-hour minimum up/down times, and initial outputs of 200 and 80 MW with both units online for at least two hours. The original Chapter 3 gas ramp rates are larger, minimum times are zero and initial status is offline; the original data remain unchanged. The four-hour residual demand and reserve requirements below are synthetic stress conditions, not a subset of the Chapter 3 demand series.
+
+| Hour | Residual demand (MW) | Upward reserve (MW) | Downward reserve (MW) |
+|---:|---:|---:|---:|
+| 1 | 340 | 20 | 0 |
+| 2 | 300 | 40 | 0 |
+| 3 | 200 | 20 | 40 |
+| 4 | 260 | 40 | 20 |
+
+Introduce a perfectly flexible external backup with 300 MW capacity and 109.60 €/MWh variable cost (the capacity and variable cost of OCGT_1, but not its original UC characteristics). It has no start-up or no-load costs and can supply reserves at a synthetic charge of 10 €/MW/h, subject to its own headroom and footroom. CCGT reserves have no additional procurement charge. Demand and each reserve requirement must be met exactly, with no unserved energy or reserve shortage. There is no network, storage, renewable dispatch, investment or terminal target.
+
+Compare three representations using the same parameters and initial information, except for the information explicitly removed by clustering:
+
+1. **Individual UC:** retain the on/off status, elapsed on/off duration and output of each of the two units. Enforce individual event and ramp limits and aggregate reserve provision after checking each unit.
+2. **Classical CUC:** retain only the online count, the start-up/shutdown counts and aggregate output. Enforce @eq-agg-u-transition, @eq-agg-u-mintime and @eq-agg-u-events. For the one-hour simplified transition let $C_n=U_{n-1}-Z_n$ be the number of continuing units. Summing the individual output changes gives the necessary aggregate bounds
+
+$$
+\begin{aligned}
+P_n+R_n^+-P_{n-1} &\le RU\,DUR_n C_n + SU S_n-P^{min} Z_n,\\
+P_{n-1}-(P_n-R_n^-) &\le RD\,DUR_n C_n + SD Z_n-P^{min}S_n.
+\end{aligned}
+$$ {#eq-agg-u-classic-ramp}
+
+Here $DUR_n=1$ h, so the ramp contributions are in MW. The initial output is 280 MW with two units already online. These are illustrative summed bounds for the specified transition conventions, not a transcription of the IEEE letter's complete formulation.
+
+3. **State-aware CUC:** retain counts and the unordered collection of individual physical states (output and elapsed on/off time), enforcing the same individual transitions as individual UC. Group states differing only by a permutation of identical units and keep a mapping back to the original labels. This is an exact symmetry reduction of the small enumerated problem, inspired by the paper's motivation to avoid symmetry and preserve individual flexibility. It is not an implementation of its complete MILP.
+
+For the individual and state-aware variants, the feasible lower and upper outputs of each continuing unit in a one-hour transition from its preceding scheduled output are $L_i=\max(P^{min},p_{i,n-1}-RD\,DUR_n)$ and $H_i=\min(P^{max},p_{i,n-1}+RU\,DUR_n)$. Starting units have endpoints $P^{min},SU$; stopping units must have had a previous output at most $SD$. Offline units have both endpoints zero. The scheduled production and reserve endpoints satisfy
+
+$$
+L_i\le p_{i,n}-r_{i,n}^-,
+\qquad
+p_{i,n}+r_{i,n}^+\le H_i.
+$$ {#eq-agg-u-endpoints}
+
+Thus the scheduled change and reserve activation share the same one-hour transition envelope. Previous reserve activation is not propagated into the next interval, and neither simultaneous activation of opposing reserves nor intra-hour trajectories are modelled. This is a simplified reserve convention, not the complete energy-reserve trajectory formulation in the paper.
+
+For a transparent calculation, enumerate the feasible commitment histories and output transitions on a 20 MW grid with exact rational costs. Dynamic programming keeps the least costly history for each reachable state at each hour: an individual state includes the two outputs and elapsed times, a count state includes the total output, count and recent events, and a state-aware state sorts the interchangeable individual states. With two-hour minimum times, elapsed times can be capped at two hours in this example. The sum of reachable states across all four hours measures search state counts for this particular enumeration, not the number of MILP variables or runtime. Refining the grid to 10 MW leaves each objective unchanged. Independent continuous-output LPs for the enumerated status/event schedules also agree with the objectives.
+
+After optimisation, replay the cluster decisions on the individual units: hold total generation, online/start/stop counts and reserve allocations at their selected values in each hour, and search for a feasible individual path from the original initial outputs. Do not let the replay alter the commitment decisions, shift generation to the backup, or reduce reserve awards.
+
+| Representation | Model cost (€) | Backup energy (MWh) | Backup reserve (MW·h) | Reachable states (sum) | Feasible individual replay |
+|---|---:|---:|---:|---:|---:|
+| Individual UC | 97,621.64 | 80 | 80 | 117 | Yes |
+| Classic CUC | 96,945.64 | 60 | 60 | 88 | No |
+| State-aware CUC | 97,621.64 | 80 | 80 | 99 | Yes |
+
+: Indicative four-hour clustered commitment benchmark. Backup reserve is the sum of upward and downward capacity awards multiplied by interval duration, not activated energy. Reachable states are enumeration counts, and costs from the infeasible classic schedule are not attainable operating costs. {#tbl-agg-u-comparison}
+
+![Dispatch and reserve provision over the four hours. Black dots denote residual demand; negative reserves are downward capacity. The classic count model assigns all first-hour energy and upward reserve to the cluster. The individual and state-aware models require the flexible backup to meet both requirements.](figures/agg-u-dispatch.svg){#fig-agg-u-dispatch}
+
+In the first hour, the classic model selects a cluster output of 340 MW and 20 MW of upward reserve, within its aggregate upper endpoint of 360 MW. The physically attainable upper endpoint is 320 MW: the first unit is already at its maximum 200 MW and the second cannot go above 120 MW in one hour. Meeting the first-hour demand and reserve requirements then needs 20 MW of backup production and 20 MW of backup upward reserve. The classic solution cannot be disaggregated even for the first hour. Its objective underestimates attainable cost by €676, approximately 0.69%, despite using the same number of committed units in each hour as the individual reference.
+
+The state-aware enumeration recovers the full individual cost and a feasible assignment, visiting 99 rather than 117 reachable states across the four intervals by grouping interchangeable states. The count model visits fewer states (88), but loses relevant operational information. These counts are specific to the data, discretisation and enumeration algorithm. They do not predict actual MILP solve times. The separate shutdown stress case (160 and 120 MW initially, one commanded shutdown with a 100 MW shutdown capability) also passes the classical aggregated bounds but admits no individual transition. This case is not part of the four-hour objective.
+
+The [summary](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-U/summary.csv), [hourly schedules](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-U/schedule.csv), [individual dispatch and reserves](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-U/individual_dispatch.csv), [state and replay counts](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-U/states.csv), [stress cases](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-U/stress.csv) and [manifest](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-U/manifest.json) document the comparison. The [reproducible enumeration and replay audit](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/build_agg_u.py) uses the standard library and no optimisation package. It is intended as a small learning exercise, not a scalable UC solver or a paired implementation of the cited paper.
+
+### Practical selection and validation {#sec-agg-u-guidance}
+
+| Decision or modelling need | Initial candidate | Check especially |
+|---|---|---|
+| Preliminary planning without critical thermal restrictions | Aggregated economic dispatch or continuous UC relaxation | Minimum output, unit indivisibility, start-up costs and optimistic flexibility |
+| Long-term planning with similar units | Classical CUC | Event counts, chronological minimum times, dispatch and reserve disaggregation |
+| Planning with binding ramp or reserve needs | Strengthened CUC retaining individual flexibility | Scheduled ramps plus reserve activation, startup/shutdown output and replay |
+| Large heterogeneous fleet or local congestion | Several homogeneous clusters and selected individual units | Availability, location, cost and technical differences; deliverability of reserve |
+| Short-term operational decisions requiring actual plant schedules | Individual UC or a validated disaggregation of CUC | Feasibility of each unit's commitment, output and reserves, and initial/terminal history |
+
+Choose the grouping and formulation jointly. Validate across low-output, high-output, rapid ramp and start-up/shutdown conditions, not just aggregate cost or total installed capacity. Compare individual and aggregate models on a tractable benchmark; fix aggregate choices and check physical assignment over the original chronology. For planning studies, also assess investment decisions, curtailment, unserved energy, reserve deficiencies and operational costs in a detailed model. In a rolling horizon, pass the disaggregated or sufficiently detailed state to the following window; an online count alone cannot determine the next feasible transition.
+
+Track model size, discrete variables and their domains, constraints and nonzero coefficients, memory, bounded optimality gap, and model-build and solution times. Classical CUC typically offers the greatest reduction in explicit unit detail. Adding sufficient individual constraints can improve decision fidelity while retaining some benefit from reduced symmetry. The appropriate representation depends on the problem and requires evidence, as with time and network aggregation.
+
+For implementation details, consult the original sources:
+
+- [openTEPES input documentation](https://opentepes.readthedocs.io/en/latest/InputData.html) and [mathematical formulation](https://opentepes.readthedocs.io/en/latest/MathematicalFormulation.html) for individual thermal status and flexibility constraints and cost/operating inputs.
+- [PyPSA unit commitment](https://docs.pypsa.org/latest/user-guide/optimization/unit-commitment/) and [modular and committable components](https://docs.pypsa.org/latest/user-guide/optimization/capacity-limits/#modular-and-committable-components) for binary and integer-count representations.
+- @moralesEspana2019ClusteredUC, the published IEEE letter, for the strengthened clustered formulation, individual ramp and event limits, and computational comparisons.
+
+The three aggregation dimensions in this chapter can be combined. In each case, validate the decisions against the original representation where it matters most: chronology, network feasibility and individual unit flexibility.

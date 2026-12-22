@@ -407,6 +407,56 @@ def check_agg_n(site):
     return count
 
 
+def check_agg_u(site):
+    """Validate the clustered UC overview and its audited comparison."""
+    relative = Path("chapters/10-trade-off-modelling/index.html")
+    page = Page(site / relative)
+    for anchor in (
+        "clustered-unit-commitment", "sec-agg-u-basic", "sec-agg-u-clustering",
+        "sec-agg-u-flexibility", "sec-agg-u-advanced", "sec-agg-u-illustration",
+        "sec-agg-u-guidance", "eq-agg-u-count", "eq-agg-u-transition",
+        "eq-agg-u-mintime", "eq-agg-u-capacity", "eq-agg-u-unit-flex",
+        "eq-agg-u-hidden-ramp", "eq-agg-u-events", "eq-agg-u-disaggregate",
+        "eq-agg-u-classic-ramp", "eq-agg-u-endpoints", "fig-agg-u-process",
+        "fig-agg-u-dispatch", "tbl-agg-u-comparison",
+    ):
+        require(anchor in page.ids, f"Clustered UC missing rendered anchor {anchor}")
+    for key in (
+        "ramos2026SDUC", "openTEPESInputData", "openTEPESMathematical",
+        "pypsaUnitCommitment", "pypsaModularCommitment", "moralesEspana2019ClusteredUC",
+    ):
+        require(any(urlsplit(href).fragment == f"ref-{key}" for href in page.links),
+                f"Clustered UC missing bibliography reference {key}")
+    source = (ROOT / relative.parent / "03-clustered-unit-commitment.qmd").read_text()
+    require((site / relative.parent / "figures/agg-u-dispatch.svg").is_file(),
+            "Rendered clustered UC figure missing")
+    # All three Chapter 10 subsections are now materialised.
+    check_placeholders(relative.parent)
+    csv_path = ROOT / "examples/data/compass_16g/variants/16G-AGG-U/summary.csv"
+    with csv_path.open(newline="") as stream:
+        records = list(csv.DictReader(stream))
+    start = source.index("| Individual UC")
+    end = source.index(": Indicative four-hour clustered commitment benchmark", start)
+    rows = [line.strip("|").split("|") for line in source[start:end].splitlines()
+            if line.startswith("|")]
+    require(len(rows) == len(records) == 3, "Clustered UC table row count differs")
+    for row, record in zip(rows, records):
+        require(row[0].strip() == record["method"], "Clustered UC method label differs")
+        observed = [D(cell.strip().replace(",", "")) for cell in row[1:-1]]
+        expected = [D(record[key]) for key in (
+            "cost_EUR", "backup_energy_MWh", "backup_reserve_MW_h", "reachable_states_sum")]
+        tol = [D("0.005"), D(0), D(0), D(0)]
+        require(len(observed) == len(expected) and all(
+            abs(a-b) <= t for a,b,t in zip(observed, expected, tol)
+        ), f"Clustered UC table differs for {record['method']}")
+        require(row[-1].strip() == ("Yes" if record["replay_feasible"] == "true" else "No"),
+                f"Clustered UC replay status differs for {record['method']}")
+    count = check_crossrefs(site, [relative])
+    print(f"AGG-U: concept overview, three audited records, and {count} cross-references verified",
+          flush=True)
+    return count
+
+
 def check_adv_i(site):
     """Check the first completed Chapter 11 subsection."""
     relative = Path("chapters/11-advanced-topics/index.html")
@@ -550,6 +600,9 @@ def main(report):
     subprocess.run([sys.executable, "examples/data/compass_16g/build_agg_n.py", "--check"],
                    cwd=ROOT, check=True)
     evidence["agg_n_checked_links"] = check_agg_n(SITE)
+    subprocess.run([sys.executable, "examples/data/compass_16g/build_agg_u.py", "--check"],
+                   cwd=ROOT, check=True)
+    evidence["agg_u_checked_links"] = check_agg_u(SITE)
     evidence["adv_i_checked_links"] = check_adv_i(SITE)
     evidence["adv_r_checked_links"] = check_adv_r(SITE)
     evidence["adv_q_checked_links"] = check_adv_q(SITE)
@@ -574,6 +627,7 @@ def main(report):
     check_tep(SITE)
     check_agg_t(SITE)
     check_agg_n(SITE)
+    check_agg_u(SITE)
     check_adv_i(SITE)
     check_adv_r(SITE)
     check_adv_q(SITE)
