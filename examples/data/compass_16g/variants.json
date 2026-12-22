@@ -274,10 +274,14 @@
       "materialized_path": "variants/16G-TEP"
     },
     {
-      "id": "16G-AGG-T", "chapter": "10", "status": "deferred", "predecessor": "COMPASS-16G",
-      "purpose": "Reserved Chapter 10 topic; no method or parameters selected.",
-      "selection": null, "probability_treatment": null, "active_constraints": [], "extensions": [],
-      "blocker": "After Chapter 11 and receipt of author supplementary research."
+      "id": "16G-AGG-T", "chapter": "10", "status": "materialized", "predecessor": "16G-ADV-R",
+      "purpose": "Indicative input aggregation and analytic firm-capacity replay comparison.",
+      "selection": {"scenario": "WS003", "hours": 168, "profiles": ["demand", "wind", "solar"]},
+      "probability_treatment": "one deterministic week; physical durations and occurrence counts",
+      "active_constraints": ["nonnegative firm capacity", "residual demand coverage on reduced inputs", "fixed-capacity replay with explicit unserved energy"],
+      "extensions": ["load levels", "sampling", "uniform averaging", "adaptive segments", "centroid and medoid days", "explicit scarcity day"],
+      "materialized_path": "variants/16G-AGG-T",
+      "scope": "Analytic illustration only; not a full UC/GEP/storage or paired solver benchmark."
     },
     {
       "id": "16G-AGG-N", "chapter": "10", "status": "deferred", "predecessor": "16G-NET",

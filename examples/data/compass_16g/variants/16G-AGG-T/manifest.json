@@ -1,0 +1,33 @@
+{
+  "id": "16G-AGG-T",
+  "predecessor": "16G-ADV-R",
+  "scenario": "WS003",
+  "scope": "Illustrative analytic firm-capacity sizing, not a full GEP/UC/storage solve",
+  "source_sha256": {
+    "variants/16G-ADV-R/assets.csv": "0002947414f5393e860bb12bf4cfc70a3f2f03b506a1658f659c8ca9e0a85277",
+    "variants/16G-ADV-R/intervals.csv": "cfaf5e91940b69b7f42787ecb2d31cea9a5a087ac60d30c814ddb7a0acf44799",
+    "variants/16G-ADV-R/availability.csv": "ba9943a4c322ecfb9c6df255c7156cb2ae7a9712fc40bb4dd7119a8e69379d82",
+    "variants/16G-ADV-R/manifest.json": "e86c1fe5ab52ef6450952ff77103be76c2029b104df80160a9b0b8e02232b1bf"
+  },
+  "builder_sha256": "cfc1e3ec671d6eda0751452570b048520d41f6cf5f18cd396f201a792fa26fc1",
+  "synthetic_costs": {
+    "EUR_per_MW_week": 1000.0,
+    "EUR_per_MWh": 50.0,
+    "replay_shortfall_EUR_per_MWh": 3000.0
+  },
+  "methods": {
+    "load_levels": "three demand-ranked groups of 56 hours with coincident profile means",
+    "sample_3h": "first hour of each consecutive 3-hour block",
+    "average_3h": "mean of each consecutive 3-hour block",
+    "adaptive_segments": "adjacent Ward merges of normalized profiles until 56 segments remain",
+    "centroid_days": "minimum-SSE two-cluster partition by exhaustive enumeration",
+    "medoid_days": "minimum-SSE two real days by exhaustive enumeration",
+    "extreme_plus_centroids": "exact day of largest residual demand plus two centroids of remaining six"
+  },
+  "clustering": "range normalize demand, wind and solar separately over the source week; equal squared-distance weights",
+  "generated_sha256": {
+    "profiles.csv": "48b71b6d913d7db2976464f26a9e3ab8957f2a3f0265740984fdbc59a4d9b0cb",
+    "mapping.csv": "fe7743e6a10bd7914c8df2bc2ba091556a81e3dc36b0be1eb024287f1fabd504",
+    "summary.csv": "9147caabdd67c36aea45f2cf581df6cf7bcf03489836974091797f37a374cec2"
+  }
+}

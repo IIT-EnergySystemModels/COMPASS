@@ -1,5 +1,20 @@
 # Aggregation Methods
 
+**Scope of this chapter.** This chapter is an indicative introduction to selected aggregation methods used in energy-system optimisation, not a comprehensive review of the state of the art. It explains the ideas, the trade-offs introduced by the approximations, and where to find further methodological and implementation details.
+
+A system planner often needs a detailed description of operation to make good long-term investment decisions. Yet an hourly model of a year has 8,760 time intervals before adding locations, technologies, investment years or weather scenarios. Combining fine temporal and spatial detail with unit commitment, storage and uncertainty can make a model prohibitively expensive to construct, store or solve.
+
+The main motivation for aggregation is to reduce the computational burden, but there are other reasons to aggregate:
+
+- Make otherwise intractable planning studies feasible and use the available computational resources more effectively.
+- Free resources to represent more scenarios, years, technologies, sectors or network constraints, rather than spending them on unnecessary resolution elsewhere.
+- Enable sensitivity studies, repeated model runs and exploratory analysis within the time available for a decision.
+- Remove redundant detail, match the representation to the quality of the data and the decision horizon, and make the dominant operating patterns easier to interpret.
+
+Aggregation typically replaces detailed data or decisions by fewer representative ones. Whether this is an acceptable approximation depends on the decision: a small error in annual energy may be immaterial for one study and conceal a binding adequacy, congestion or flexibility constraint in another. The benefits must therefore be evaluated against both computational effort and decision quality. Unlike the exact decomposition approaches in Chapter 7, aggregation in general changes the problem; it does not guarantee the optimum of the original formulation.
+
+This chapter examines three dimensions of aggregation: time (representative periods and reduced temporal resolution), space (network reduction), and generating units (clustered unit commitment). The following sections use references and selected illustrations to explain when each simplification may be useful and what information it can lose.
+
 {{< include 01-representative-periods.qmd >}}
 
 {{< include 02-network-reduction.qmd >}}
