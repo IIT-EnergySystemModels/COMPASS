@@ -1,0 +1,13 @@
+method,n,residual_demand_MW,up_requirement_MW,down_requirement_MW,cluster_output_MW,online_count,start_count,stop_count,backup_output_MW,cluster_up_MW,cluster_down_MW,backup_up_MW,backup_down_MW,cluster_lower_endpoint_MW,cluster_upper_endpoint_MW,cost_EUR
+Individual UC,n001,340,20,0,320,2,0,0,20,0,0,20,0,240,320,30027.212500
+Individual UC,n002,300,40,0,300,2,0,0,0,40,0,0,0,240,360,25919.212500
+Individual UC,n003,200,20,40,200,1,0,1,0,0,40,20,0,160,200,17449.606250
+Individual UC,n004,260,40,20,200,1,0,0,60,0,20,40,0,160,200,24225.606250
+Classic CUC,n001,340,20,0,340,2,0,0,0,20,0,0,0,200,360,29351.212500
+Classic CUC,n002,300,40,0,300,2,0,0,0,40,0,0,0,260,400,25919.212500
+Classic CUC,n003,200,20,40,200,1,0,1,0,0,40,20,0,160,200,17449.606250
+Classic CUC,n004,260,40,20,200,1,0,0,60,0,20,40,0,160,200,24225.606250
+State-aware CUC,n001,340,20,0,320,2,0,0,20,0,0,20,0,240,320,30027.212500
+State-aware CUC,n002,300,40,0,300,2,0,0,0,40,0,0,0,240,360,25919.212500
+State-aware CUC,n003,200,20,40,200,1,0,1,0,0,40,20,0,160,200,17449.606250
+State-aware CUC,n004,260,40,20,200,1,0,0,60,0,20,40,0,160,200,24225.606250

@@ -1,0 +1,17 @@
+method,n,unit,output_MW,online,signed_age_h,start,stop,up_MW,down_MW
+Individual UC,n001,CCGT_1,200,1,2,0,0,0,0
+Individual UC,n001,CCGT_2,120,1,2,0,0,0,0
+Individual UC,n002,CCGT_1,200,1,2,0,0,0,0
+Individual UC,n002,CCGT_2,100,1,2,0,0,40,0
+Individual UC,n003,CCGT_1,200,1,2,0,0,0,40
+Individual UC,n003,CCGT_2,0,0,-1,0,1,0,0
+Individual UC,n004,CCGT_1,200,1,2,0,0,0,20
+Individual UC,n004,CCGT_2,0,0,-2,0,0,0,0
+State-aware CUC,n001,CCGT_2,120,1,2,0,0,0,0
+State-aware CUC,n001,CCGT_1,200,1,2,0,0,0,0
+State-aware CUC,n002,CCGT_2,100,1,2,0,0,40,0
+State-aware CUC,n002,CCGT_1,200,1,2,0,0,0,0
+State-aware CUC,n003,CCGT_2,0,0,-1,0,1,0,0
+State-aware CUC,n003,CCGT_1,200,1,2,0,0,0,40
+State-aware CUC,n004,CCGT_2,0,0,-2,0,0,0,0
+State-aware CUC,n004,CCGT_1,200,1,2,0,0,0,20

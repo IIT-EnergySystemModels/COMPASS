@@ -1,0 +1,13 @@
+method,n,reachable_optimisation_states,matching_individual_replay_states
+Individual UC,n001,12,1
+Individual UC,n002,29,3
+Individual UC,n003,25,1
+Individual UC,n004,51,1
+Classic CUC,n001,12,0
+Classic CUC,n002,21,0
+Classic CUC,n003,24,0
+Classic CUC,n004,31,0
+State-aware CUC,n001,12,1
+State-aware CUC,n002,26,3
+State-aware CUC,n003,23,1
+State-aware CUC,n004,38,1

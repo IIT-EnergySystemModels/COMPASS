@@ -1,0 +1,3 @@
+case,classic_lower_endpoint_MW,classic_upper_endpoint_MW,individual_lower_endpoint_MW,individual_upper_endpoint_MW,classic_feasible,individual_feasible
+continue_200_80,200,360,240,320,true,true
+shutdown_one_from_160_120,140,200,,,true,false

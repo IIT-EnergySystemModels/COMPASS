@@ -1,0 +1,4 @@
+method,cost_EUR,backup_energy_MWh,backup_reserve_MW_h,reachable_states_sum,replay_feasible,first_failed_hour
+Individual UC,97621.637500,80,80,117,true,
+Classic CUC,96945.637500,60,60,88,false,n001
+State-aware CUC,97621.637500,80,80,99,true,
