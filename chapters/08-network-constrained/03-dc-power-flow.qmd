@@ -42,7 +42,7 @@ f=B_LA^\top\theta,\qquad
 q=Af=AB_LA^\top\theta.
 $$ {#eq-net-laplacian}
 
-The bus matrix $K=AB_LA^\top$ is singular because absolute angle is arbitrary. Delete the reference-bus row and column from $K$, and the corresponding row from $A$. If the reduced matrices are $K_r,A_r$, solve $K_r\theta_r=q_r$ and obtain $f=B_L A_r^\top\theta_r$. For a connected network $K_r$ is invertible. The injection shift factor (ISF) matrix $H$ has a zero column for the reference and remaining columns $B_L A_r^\top K_r^{-1}$. In software, solve linear systems using a factorization rather than explicitly calculating an inverse.
+For the positive-reactance network assumed here, the bus matrix $K=AB_LA^\top$ is a weighted Laplacian and is singular because absolute angle is arbitrary. Delete the reference-bus row and column from $K$, and the corresponding row from $A$. If the reduced matrices are $K_r,A_r$, solve $K_r\theta_r=q_r$ and obtain $f=B_L A_r^\top\theta_r$. For a connected network $K_r$ is invertible. The injection shift factor (ISF) matrix $H$ has a zero column for the reference and remaining columns $B_L A_r^\top K_r^{-1}$. In software, solve linear systems using a factorization rather than explicitly calculating an inverse.
 
 $$
 f=Hq,\qquad \mathbf{1}^\top q=0.

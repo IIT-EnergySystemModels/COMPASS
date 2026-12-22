@@ -251,13 +251,15 @@ sensitivity, or preventive line-outage limits. Read
 [Chapter 8 review](../../../metadata/chapter_08_review.md) for the checks
 and limitations.
 
-## Later cases
+## Materialised case catalogue
 
-Other variants are `planned_blocked` until their inputs and assumptions have
-been resolved.  Later cases reuse the same original asset/time identities.
-Candidate costs and annual weights have been selected for 16G-GEP only. The 16G-NET synthetic topology is reused by 16G-TEP with three candidate circuits; additional years remain unselected. The Chapter 5 physical reservoir is explicitly synthetic. Chapter 10 has
-three reserved variants with no method selected; complete Chapter 11 first
-and obtain the authors' supplementary research.
+All 16 teaching variant IDs are materialised (some decomposition IDs reuse
+16G-GEP rather than storing independent datasets). The two-year and weekly
+rolling cases extend GEP and UC, and 16G-AGG-T/N/U are the three controlled
+aggregation illustrations. The proposed 16G-ADV-Q is superseded by a
+conceptual good-practices section. The [registry](variants.json) records the
+specific lineage, teaching purpose and exclusions. The original full 16g
+dataset remains distinct from these teaching selections.
 
 ### Readiness and provenance
 
@@ -296,4 +298,4 @@ source audit and limitations.
 
 ### 16G-ADV-I (Chapter 11, multi-year investment)
 
-The two-year overlay in `variants/16G-ADV-I/` references unchanged 16G-GEP asset, scenario, state and availability inputs by SHA-256. `nodes.csv` defines the four decision structures and marginal node probabilities; `weather_assets.csv` identifies assets whose availability changes by weather. Both language loaders compute matched expected demand and availability from the original positive-probability GEP inputs. One original candidate block per technology can be added at each investment node; additions carry into year two. Annual charges apply to installed new stock and the 4% discount to year-two costs. Demand scale, pathway probabilities, independent yearly weather and the extra second-year block opportunity are teaching assumptions. Run `python examples/data/compass_16g/build_adv_i_case.py --check`, then the paired scripts and `examples/validation/adv_i_reference.py` as documented in the subsection. Other Chapter 11 variants and Chapter 10 remain planned/deferred.
+The two-year overlay in `variants/16G-ADV-I/` references unchanged 16G-GEP asset, scenario, state and availability inputs by SHA-256. `nodes.csv` defines the four decision structures and marginal node probabilities; `weather_assets.csv` identifies assets whose availability changes by weather. Both language loaders compute matched expected demand and availability from the original positive-probability GEP inputs. One original candidate block per technology can be added at each investment node; additions carry into year two. Annual charges apply to installed new stock and the 4% discount to year-two costs. Demand scale, pathway probabilities, independent yearly weather and the extra second-year block opportunity are teaching assumptions. Run `python examples/data/compass_16g/build_adv_i_case.py --check`, then the paired scripts and `examples/validation/adv_i_reference.py` as documented in the subsection.

@@ -2,6 +2,7 @@ project:
   type: book
   output-dir: _site
   execute-dir: project
+  post-render: scripts/group_references.py
 
 book:
   title: "The Energy Modeller’s Compass"

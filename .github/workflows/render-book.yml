@@ -27,6 +27,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check chapter reference inventory and shared notation
+        run: |
+          python3 scripts/book_references.py --check
+          python3 metadata/validate_notation.py
+          python3 metadata/validate_teaching_map.py
+
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
         with:

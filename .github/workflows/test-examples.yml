@@ -30,6 +30,7 @@ jobs:
         run: |
           uv run python -m compileall examples/python examples/validation
           uv run python -m unittest discover -s examples/tests -v
+          uv run --locked python examples/data/compass_16g/test_build_case.py
       - name: Run and validate the Python dispatch suite
         run: |
           uv run python examples/python/dispatch_model.py --output ed-python/dispatch.csv

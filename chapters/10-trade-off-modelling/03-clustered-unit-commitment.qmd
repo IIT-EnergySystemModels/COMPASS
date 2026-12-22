@@ -21,7 +21,7 @@ The [PyPSA unit commitment guide](https://docs.pypsa.org/latest/user-guide/optim
 
 #### Commitment counts and costs
 
-For simplicity, consider one cluster of $K$ identical units and equally long hourly intervals $n$. Denote by $U_n$, $S_n$ and $Z_n$ the integer numbers of units online, starting up and shutting down, respectively. If $u_{i,n}$, $su_{i,n}$ and $sd_{i,n}$ are the corresponding binary variables of the individual units $i=1,\ldots,K$, then
+For simplicity, consider one cluster of $K$ identical units and equally long hourly intervals $n$ of duration $DUR_n=1$ h. Denote by $U_n$, $S_n$ and $Z_n$ the integer numbers of units online, starting up and shutting down, respectively. If $u_{i,n}$, $su_{i,n}$ and $sd_{i,n}$ are the corresponding binary variables of the individual units $i=1,\ldots,K$, then
 
 $$
 U_n=\sum_{i=1}^K u_{i,n},\qquad

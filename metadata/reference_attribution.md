@@ -2,6 +2,8 @@
 
 Baseline: COMPASS main commit `4339967e7faffdc1264a8c5624c67e79858ff483` after PR #4. Research date: 19 December 2026. Scope: Chapters 1–9 and 11; Chapter 10 is the last chapter development milestone. The book order remains unchanged.
 
+**Book-wide review update (22 December 2026).** The following table records the historical Step 3 baseline, not the complete current bibliography. All 11 chapters are now developed. See the generated [live chapter reference map](book_reference_map.csv), [source inventory](book_source_inventory.csv) and [References chapter](../chapters/references.qmd). The original candidate register remains historical; uncited candidates are intentionally excluded from the rendered references.
+
 ## Deliverables and workflow
 
 | File | Purpose |

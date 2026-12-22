@@ -1,0 +1,151 @@
+"""Build and verify the chapter bibliography index (standard library only).
+
+Only sources included by _quarto.yml are inventoried. The rendered bibliography
+uses Quarto's native CSL entries; see group_references.py. Historical candidates
+in references.bib remain available but are excluded when they are not cited.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import re
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+INDEX = ROOT / "chapters/references.qmd"
+MAP = ROOT / "metadata/book_reference_map.csv"
+INVENTORY = ROOT / "metadata/book_source_inventory.csv"
+INCLUDE = re.compile(r"\{\{<\s*include\s+([^\s]+)\s*>\}\}")
+CITE = re.compile(r"(?<![\w/])@([\w:-]+)")
+
+
+def prose(source: str) -> str:
+    source = re.sub(r"<!--.*?-->", "", source, flags=re.S)
+    # Fenced code includes both ordinary and executable Quarto cells.
+    inside = None
+    kept = []
+    for line in source.splitlines():
+        fence = re.match(r"^\s*(`{3,}|~{3,})(.*)$", line)
+        if fence and inside is None:
+            inside = fence[1]
+        elif fence and inside and fence[1][0] == inside[0] and len(fence[1]) >= len(inside) and not fence[2].strip():
+            inside = None
+        elif inside is None:
+            kept.append(line)
+    return re.sub(r"`+[^`\n]*`+", "", "\n".join(kept))
+
+
+def bibliography():
+    entries = {}
+    source = (ROOT / "references.bib").read_text(encoding="utf-8")
+    for match in re.finditer(r"(?m)^@\w+\{([^,]+),\s*\n(.*?)(?=^@|\Z)", source, re.S):
+        key, body = match.groups()
+        title = re.search(r"(?m)^\s*title\s*=\s*\{(.+)\},?\s*$", body)
+        if title is None or key in entries:
+            raise ValueError(f"Missing title or duplicate key: {key}")
+        entries[key] = title[1].replace("{", "").replace("}", "")
+    return entries
+
+
+def pages():
+    config = (ROOT / "_quarto.yml").read_text(encoding="utf-8")
+    for name in re.findall(r"(?m)^\s+-\s+((?:index|chapters/[^\s]+)\.qmd)\s*$", config):
+        if name != "chapters/references.qmd":
+            yield ROOT / name
+
+
+def walk(path: Path, ancestors=()):
+    if path in ancestors:
+        raise ValueError(f"Cyclic include: {path}")
+    yield path
+    for name in INCLUDE.findall(prose(path.read_text(encoding="utf-8"))):
+        yield from walk(path.parent / name, (*ancestors, path))
+
+
+def chapter_title(path: Path) -> str:
+    source = path.read_text(encoding="utf-8")
+    match = re.search(r'(?m)^title: ["\']?([^"\'\n]+)["\']?\s*$|^# (.+)$', source)
+    if match is None:
+        raise ValueError(f"No chapter title: {path}")
+    return next(value for value in match.groups() if value is not None)
+
+
+def collect():
+    entries = bibliography()
+    groups = {}
+    sources = []
+    unknown = []
+    for page in pages():
+        chapter = "00" if page == ROOT / "index.qmd" else page.parent.name[:2]
+        if chapter not in groups:
+            groups[chapter] = (chapter_title(page), defaultdict(set))
+        for path in walk(page):
+            relative = path.relative_to(ROOT).as_posix()
+            source = prose(path.read_text(encoding="utf-8"))
+            if re.search(r"\[INPUT REQUIRED:|<!--\s*TODO", path.read_text(), re.I):
+                raise ValueError(f"Unfinished placeholder: {relative}")
+            keys = set()
+            for key in CITE.findall(source):
+                if key in entries:
+                    keys.add(key)
+                elif not key.startswith(("fig-", "eq-", "tbl-", "sec-", "lst-", "thm-", "lem-", "def-", "exm-")):
+                    unknown.append((relative, key))
+            for key in keys:
+                groups[chapter][1][key].add(relative)
+            sources.append((chapter, page.relative_to(ROOT).as_posix(), relative, "; ".join(sorted(keys))))
+    if unknown:
+        raise ValueError(f"Unknown citation keys: {unknown}")
+    if set(groups) != {f"{number:02d}" for number in range(12)}:
+        raise ValueError("Unexpected book chapter inventory")
+    return entries, groups, sources
+
+
+def csv_text(rows):
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\n").writerows(rows)
+    return out.getvalue()
+
+
+def content():
+    entries, groups, sources = collect()
+    # Explicit nocite list also supports rendering the references page alone.
+    used = sorted({key for _, refs in groups.values() for key in refs})
+    lines = ["---", "nocite: |", "  " + ", ".join("@" + key for key in used), "---", "",
+             "# References {.unnumbered}", "",
+             "The references below are organised by the chapter in which they are cited, including the two Economic Dispatch example pages. Sources used in several chapters are listed in each relevant group. The original publications, lecture slides, software documentation and pinned data sources are linked where available. Uncited bibliography candidates and internal navigation links are excluded.", "",
+             "<!-- Generated by scripts/book_references.py; edit citations in the chapter sources, not this index. -->", ""]
+    mapping = [("chapter", "chapter_title", "citekey", "source_files")]
+    for chapter, (title, refs) in groups.items():
+        heading = "Front matter" if chapter == "00" else f"Chapter {int(chapter)} · {title}"
+        lines += [f"## {heading} {{.unnumbered}}", "", f"::: {{#refs-chapter-{chapter}}}"]
+        for key in sorted(refs, key=lambda key: (entries[key].casefold(), key)):
+            title_text = entries[key].replace("[", "\\[").replace("]", "\\]")
+            lines.append(f"- [{title_text}](#ref-{key})")
+            mapping.append((chapter, title, key, "; ".join(sorted(refs[key]))))
+        if not refs:
+            lines.append("No additional references are cited in this chapter.")
+        lines += [":::", ""]
+    lines += ["::: {#refs}", ":::", ""]
+    return ("\n".join(lines), csv_text(mapping),
+            csv_text([("chapter", "rendered_page", "source_file", "citekeys"), *sources]),
+            len(used), sum(len(refs) for _, refs in groups.values()), len(sources))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    index, mapping, inventory, unique, placements, count = content()
+    for path, data in ((INDEX, index), (MAP, mapping), (INVENTORY, inventory)):
+        if args.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != data:
+                raise SystemExit(f"{path.relative_to(ROOT)} is stale; run python scripts/book_references.py")
+        else:
+            path.write_text(data, encoding="utf-8")
+    print(f"{unique} distinct cited references; {placements} chapter placements; {count} included source files.")
+
+
+if __name__ == "__main__":
+    main()

@@ -2,11 +2,15 @@
 
 ## Scope and runtime policy
 
-The existing book chapter list and GitHub Pages URL remain unchanged. The
-ED pilot and the independently checked eight-case test suite are the only
-complete executable examples at this stage. No later case is promoted from
-planned to validated. Chapter 10 remains deferred until after Chapter 11
-and supplementary research.
+The existing book chapter list and GitHub Pages URL remain unchanged.
+All 11 chapters are developed and merged through PR #26. The original ED
+pilot has been extended with paired Python/Julia validation for UC,
+stochastic UC, hydrothermal scheduling, GEP, decomposition, network models,
+TEP, multi-year investment and rolling horizon. Chapter 10 uses independent
+controlled reduction/replay checks rather than a new paired solver suite;
+11.3 is an overview. The final book-wide review and hosted Binder acceptance
+are tracked separately in the [master plan](COMPASS_consolidation_plan.md).
+The ED-specific procedure below remains the input-change regression.
 
 The shared acceptance case selections and synthetic fixtures now live in
 `examples/data/compass_16g/acceptance/`. Both language loaders and the

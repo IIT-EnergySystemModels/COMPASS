@@ -8,13 +8,14 @@ and power system optimisation models. A reader should be able to identify a
 decision, explain a model, predict a result, run either implementation, check
 the result and identify limitations of the formulation.
 
-Apply this sequence to the existing 11 chapters and their 28 included
-sections. Do not add numbered chapters, rename topics, change the published
-order or move the two existing Economic Dispatch language example pages.
-Methods chapters apply the sequence to each independent method or exercise.
-Chapter 10 (Aggregation Methods) is developed last, after Chapter 11 and
-receipt of supplementary research from the authors. Its three existing
-sections are reserved, not drafted here.
+Apply this sequence to the existing 11 numbered chapters. Preserve the
+published order and separate Economic Dispatch language pages. Methods
+chapters apply the sequence to each independent method or exercise.
+This is the original Step 5 teaching plan: the authored book now includes
+all three aggregation sections and the advanced topics. The original
+28-section planning maps below preserve planning evidence. Use the generated
+[book source inventory](book_source_inventory.csv) and [reference map](book_reference_map.csv)
+for current source placement; use the master plan for current acceptance.
 
 This is an editorial working agreement. It does not determine final dataset
 variants, investment assumptions, a network size, numerical solutions or new

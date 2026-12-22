@@ -1,0 +1,61 @@
+chapter,rendered_page,source_file,citekeys
+00,index.qmd,index.qmd,quarto
+01,chapters/01-introduction/index.qmd,chapters/01-introduction/index.qmd,
+01,chapters/01-introduction/index.qmd,chapters/01-introduction/01-energy-system-models.qmd,koltsaklis2018GEP; openSDUCDocs; ramos2010DSS; ramos2018PowerSystems; ramos2024GEP; ventosa2005Market
+01,chapters/01-introduction/index.qmd,chapters/01-introduction/02-optimisation.qmd,klotzNewman2013; ramosEtAlLP; ramosEtAlMIP
+01,chapters/01-introduction/index.qmd,chapters/01-introduction/03-computer-implementation.qmd,bynum2021Pyomo; hoffmann2024Frameworks; huangfuHall2018HiGHS; lubin2023JuMP; ramos2026PyomoPractices; ramos2026SDUC
+02,chapters/02-economic-dispatch/index.qmd,chapters/02-economic-dispatch/index.qmd,
+02,chapters/02-economic-dispatch/index.qmd,chapters/02-economic-dispatch/01-description.qmd,openSDUCDocs; ramos2018PowerSystems; ramos2026SDUC; ventosa2005Market
+02,chapters/02-economic-dispatch/index.qmd,chapters/02-economic-dispatch/02-formulation.qmd,ramos2026SDUC
+02,chapters/02-economic-dispatch/index-examples-in-python.qmd,chapters/02-economic-dispatch/index-examples-in-python.qmd,
+02,chapters/02-economic-dispatch/index-examples-in-python.qmd,chapters/02-economic-dispatch/03-example-in-python.qmd,bynum2021Pyomo; huangfuHall2018HiGHS
+02,chapters/02-economic-dispatch/index-examples-in-julia.qmd,chapters/02-economic-dispatch/index-examples-in-julia.qmd,
+02,chapters/02-economic-dispatch/index-examples-in-julia.qmd,chapters/02-economic-dispatch/04-example-in-julia.qmd,huangfuHall2018HiGHS; lubin2023JuMP
+03,chapters/03-unit-commitment/index.qmd,chapters/03-unit-commitment/index.qmd,
+03,chapters/03-unit-commitment/index.qmd,chapters/03-unit-commitment/01-description.qmd,gentile2017UC; montero2022UC; ramos2018OperationCases; ramos2018PowerSystems; ramos2026SDUC; tejadaArango2020UC
+03,chapters/03-unit-commitment/index.qmd,chapters/03-unit-commitment/02-formulation.qmd,damciKurt2016Ramping; gentile2017UC; moralesEspana2013UC; moralesEspana2014Reserves; openSDUCDocs; rajanTakriti2005; ramos2026SDUC; tejadaArango2020UC
+03,chapters/03-unit-commitment/index.qmd,chapters/03-unit-commitment/03-example-in-python.qmd,
+03,chapters/03-unit-commitment/index.qmd,chapters/03-unit-commitment/04-example-in-julia.qmd,
+04,chapters/04-stochastic-optimisation/index.qmd,chapters/04-stochastic-optimisation/index.qmd,
+04,chapters/04-stochastic-optimisation/index.qmd,chapters/04-stochastic-optimisation/01-description.qmd,birgeLouveaux2011; cerisola2009StochasticUC; ntaimo2024; ramos2025Stochastic; ramos2026SDUC
+04,chapters/04-stochastic-optimisation/index.qmd,chapters/04-stochastic-optimisation/02-formulation.qmd,birgeLouveaux2011; ntaimo2024; ramos2025Stochastic
+04,chapters/04-stochastic-optimisation/index.qmd,chapters/04-stochastic-optimisation/03-example-in-python.qmd,
+04,chapters/04-stochastic-optimisation/index.qmd,chapters/04-stochastic-optimisation/04-example-in-julia.qmd,
+05,chapters/05-hydrothermal-scheduling/index.qmd,chapters/05-hydrothermal-scheduling/index.qmd,
+05,chapters/05-hydrothermal-scheduling/index.qmd,chapters/05-hydrothermal-scheduling/01-description.qmd,cerisola2012NonconvexHydro; deQueiroz2016Hydro; duenas2018Iceland; gomezPerez2024Hydro; labadie2004Reservoir; latorre2007Inflows; ramos2026Hydro
+05,chapters/05-hydrothermal-scheduling/index.qmd,chapters/05-hydrothermal-scheduling/02-formulation.qmd,ramos2026Hydro
+05,chapters/05-hydrothermal-scheduling/index.qmd,chapters/05-hydrothermal-scheduling/03-example-in-python.qmd,
+05,chapters/05-hydrothermal-scheduling/index.qmd,chapters/05-hydrothermal-scheduling/04-example-in-julia.qmd,
+06,chapters/06-generation-expansion-planning/index.qmd,chapters/06-generation-expansion-planning/index.qmd,
+06,chapters/06-generation-expansion-planning/index.qmd,chapters/06-generation-expansion-planning/01-description.qmd,conejo2016Investment; koltsaklis2018GEP; openSDUCIntro; openTEPES9n7yInputs; openTEPESInputData; openTEPESRTS6yInputs; ramos1989GEP; ramos2022OpenTEPES; ramos2024GEP
+06,chapters/06-generation-expansion-planning/index.qmd,chapters/06-generation-expansion-planning/02-formulation.qmd,
+06,chapters/06-generation-expansion-planning/index.qmd,chapters/06-generation-expansion-planning/03-example-in-python.qmd,
+06,chapters/06-generation-expansion-planning/index.qmd,chapters/06-generation-expansion-planning/04-example-in-julia.qmd,
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/index.qmd,
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/00-common-problem.qmd,ramos2025Stochastic
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/01-benders.qmd,benders1962; birgeLouveaux1988Multicut; rahmaniani2017Benders; ramos2025Stochastic; vanSlykeWets1969
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/03-column-generation.qmd,dantzigWolfe1960; ramos2025Stochastic
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/02-lagrangian-relaxation.qmd,fisher1981; ramos2025Stochastic
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/04-branch-and-price.qmd,barnhart1998BranchPrice
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/05-sddp.qmd,cerisola2012NonconvexHydro; pereiraPinto1991SDDP; ramos2012SDDP; sddpFirstSteps
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/06-comparison.qmd,
+07,chapters/07-decomposition-methods/index.qmd,chapters/07-decomposition-methods/07-implementation.qmd,highsOptions; lumbreras2016Benders; openSDUCIntro; openTEPESSolutions; rahmaniani2017Benders; ramos2012SDDP; ramos2025Stochastic
+08,chapters/08-network-constrained/index.qmd,chapters/08-network-constrained/index.qmd,
+08,chapters/08-network-constrained/index.qmd,chapters/08-network-constrained/01-description.qmd,ramos2026TEP
+08,chapters/08-network-constrained/index.qmd,chapters/08-network-constrained/02-transport-formulation.qmd,ramosEtAlMIPModeling
+08,chapters/08-network-constrained/index.qmd,chapters/08-network-constrained/03-dc-power-flow.qmd,matpower81Manual; ramos2026TEP; stott2009DC
+08,chapters/08-network-constrained/index.qmd,chapters/08-network-constrained/04-example.qmd,jumpDuality
+08,chapters/08-network-constrained/index.qmd,chapters/08-network-constrained/05-implementation.qmd,openSDUCDocs; openSDUCIntro; openTEPESMathematical
+09,chapters/09-transmission-expansion-planning/index.qmd,chapters/09-transmission-expansion-planning/index.qmd,
+09,chapters/09-transmission-expansion-planning/index.qmd,chapters/09-transmission-expansion-planning/01-description.qmd,conejo2016Investment; lumbreras2016Survey; lumbreras2017TEP; openTEPESInputData; openTEPESNG2030Inputs; openTEPESsSEPInputs; ramos2019TEPCases; ramos2022OpenTEPES; ramos2026TEP
+09,chapters/09-transmission-expansion-planning/index.qmd,chapters/09-transmission-expansion-planning/02-formulation.qmd,binato2001TEP; openTEPESMathematical; ramos2026TEP
+09,chapters/09-transmission-expansion-planning/index.qmd,chapters/09-transmission-expansion-planning/03-example.qmd,
+09,chapters/09-transmission-expansion-planning/index.qmd,chapters/09-transmission-expansion-planning/04-implementation.qmd,binato2001TEP; lumbreras2016Benders; lumbreras2017TEP; openTEPESPapers; openTEPESSolutions; ploussard2020TEP
+10,chapters/10-trade-off-modelling/index.qmd,chapters/10-trade-off-modelling/index.qmd,
+10,chapters/10-trade-off-modelling/index.qmd,chapters/10-trade-off-modelling/01-representative-periods.qmd,bahl2017RigorousAggregation; gao2025FlexibleTemporalResolution; hoffmann2020TimeAggregation; kotzur2018SeasonalStorage; neustroev2025Hull; openTEPESInputData; pypsaSnapshotWeights; pypsaTimeAggregation; ramos2024GEP; ramos2026Hydro; teichgraeber2022TimeAggregation; tejada2018RepresentativeDays; tsamClustering; tsamExtremes; tsamRepresentations; tsamSegmentation; tulipaClusteringConcepts; tulipaClusteringTutorial; wogrin2014SystemStates
+10,chapters/10-trade-off-modelling/index.qmd,chapters/10-trade-off-modelling/02-network-reduction.qmd,dorfler2013Kron; lumbreras2017ZonalNodal; openTEPESInputData; openTEPESMathematical; ploussard2018NetworkReduction; ploussard2020TEP; pypsaNetworkClustering; pypsaPowerFlow; ramos2019TEPCases; ramos2026TEP; tulipaNetworkReduction
+10,chapters/10-trade-off-modelling/index.qmd,chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd,moralesEspana2019ClusteredUC; openTEPESInputData; openTEPESMathematical; pypsaModularCommitment; pypsaUnitCommitment; ramos2026SDUC
+11,chapters/11-advanced-topics/index.qmd,chapters/11-advanced-topics/index.qmd,
+11,chapters/11-advanced-topics/index.qmd,chapters/11-advanced-topics/01-multi-year-investment.qmd,conejo2016Investment; openTEPES9n7yInputs; openTEPESInputData; openTEPESMathematical; openTEPESRTS6yInputs; ramos2022OpenTEPES; ramos2024GEP; ramos2025Stochastic
+11,chapters/11-advanced-topics/index.qmd,chapters/11-advanced-topics/02-rolling-horizon.qmd,jumpRollingHorizon
+11,chapters/11-advanced-topics/index.qmd,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd,jumpLargerModels; jumpPerformanceTips; pyomoInfeasibilityDiagnostics; pyomoModelScaling; pyomoParameters; pyomoPersistentSolvers; pyomoSparseSets; ramos2026PyomoPractices

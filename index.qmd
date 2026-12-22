@@ -5,14 +5,12 @@ subtitle: "Decision-support modelling for energy systems"
 
 [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/IIT-EnergySystemModels/COMPASS/HEAD)
 
-COMPASS is a book project for computational models that help plan and support energy systems. It uses Quarto so prose, equations, Python examples, Julia examples, citations, and cross-references can live in one coherent source project.
+COMPASS introduces optimisation models for decision support in energy and power systems, from economic dispatch to planning under uncertainty. It is intended for readers who want to understand the formulation, implement it in Python (Pyomo) or Julia (JuMP), and interpret the results rather than simply run a solver.
 
-The chapter structure is scaffolded for the main modelling topics:
+Start with the [Introduction](chapters/01-introduction/index.qmd) and the common COMPASS-16G reference system. Chapters 2–5 introduce dispatch, unit commitment, stochastic optimisation and chronological hydrothermal scheduling. Chapters 6–9 extend the models to generation investment, decomposition, network constraints and transmission investment. Chapter 10 introduces aggregation methods; it is deliberately indicative, not a comprehensive survey. Chapter 11 addresses multi-year investment, rolling horizons and good modelling practices.
 
-- chapters are written in `.qmd`;
-- each chapter is a folder with one file per subchapter;
-- Python and Julia examples live in `examples/`;
-- every example is executable in CI;
-- the rendered HTML book is published to GitHub Pages.
+The teaching examples are deliberately small and transparent; the physical assumptions, input provenance, boundary conditions and validation checks are described alongside each model. The [chapter-organised references](chapters/references.qmd) link to the original literature, lecture notes and software documentation for further study.
 
-The project follows the Quarto book approach described in @quarto.
+Use the [repository](https://github.com/IIT-EnergySystemModels/COMPASS) to run and inspect the same cases locally. The executable examples and the Quarto HTML rendering are checked by GitHub Actions. Binder provides an online execution route, subject to hosted-service availability.
+
+The book is built with Quarto [@quarto].

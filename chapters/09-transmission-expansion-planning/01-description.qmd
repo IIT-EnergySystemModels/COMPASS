@@ -46,13 +46,13 @@ parameters, candidate-investment costs and the network equations.
 Two of its published cases demonstrate how candidate data are represented
 (the links refer to a pinned repository revision):
 
-- [sSEP network data](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/sSEP/oT_Data_Network_sSEP.csv):
+- [sSEP network data](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/sSEP/oT_Data_Network_sSEP.csv) [@openTEPESsSEPInputs]:
   six positive-investment-cost AC circuits carry 600 MW total transfer
   capacity each; their overnight costs range from 10 to 50 million EUR,
   with a fixed charge rate of 7.5% per year. The Bilbao–Valladolid
   candidate `cac1`, for instance, has a 30 million EUR overnight cost,
   or 2.25 million EUR/year at this charge rate.
-- [NG2030 network data](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/NG2030/oT_Data_Network_NG2030.csv):
+- [NG2030 network data](https://github.com/IIT-EnergySystemModels/openTEPES/blob/7bc695ef0db117594638d0d9b4c0916c0f18a0d3/openTEPES/cases/NG2030/oT_Data_Network_NG2030.csv) [@openTEPESNG2030Inputs]:
   positive-cost AC candidates have substantially different capacities,
   reactances and investment costs. The examples illustrate why a circuit
   is indexed by its terminal nodes **and circuit ID** (parallel circuits

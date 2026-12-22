@@ -1,6 +1,6 @@
 ## From copperplate to transport
 
-Let $n$ index operating intervals, $g$ generators, $b$ buses and $l$ oriented lines. Denote the interval duration by $h_n$ (h), variable generation cost by $c_g$ (EUR/MWh), available power by $\bar P_{ng}$ (MW), and demand at bus $b$ by $D_{nb}$ (MW). Let $p_{ng}$ be generation and $f_{nl}$ signed line flow, both in MW. The set $G_b$ contains the generators at bus $b$.
+Let $n$ index operating intervals, $g$ generators, $b$ buses and $l$ oriented lines. Denote the interval duration by $h_n$ (h), variable generation cost by $c_g$ (EUR/MWh), available power by $\bar P_{ng}$ (MW), and demand at bus $b$ by $D_{nb}$ (MW). Let $p_{ng}$ be generation and $f_{nl}$ signed line flow, both in MW. The set $G_b$ contains the generators at bus $b$. For continuity with Chapters 1–6, the local symbols $h_n$, $c_g$, $\bar P_{ng}$ and $p_{ng}$ correspond to $DUR_n$, $CV_g$, $GP^{max}_{ng}$ and $gp_{ng}$, respectively; these changes of notation do not change their physical units.
 
 The objective and generator constraints remain those of Chapter 2:
 
