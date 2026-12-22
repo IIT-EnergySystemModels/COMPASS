@@ -1,0 +1,145 @@
+chapter,chapter_title,citekey,source_files
+00,The Energy Modeller’s Compass,quarto,index.qmd
+01,Introduction,ramos2010DSS,chapters/01-introduction/01-energy-system-models.qmd
+01,Introduction,hoffmann2024Frameworks,chapters/01-introduction/03-computer-implementation.qmd
+01,Introduction,ventosa2005Market,chapters/01-introduction/01-energy-system-models.qmd
+01,Introduction,ramos2018PowerSystems,chapters/01-introduction/01-energy-system-models.qmd
+01,Introduction,ramos2024GEP,chapters/01-introduction/01-energy-system-models.qmd
+01,Introduction,ramos2026PyomoPractices,chapters/01-introduction/03-computer-implementation.qmd
+01,Introduction,ramos2026SDUC,chapters/01-introduction/03-computer-implementation.qmd
+01,Introduction,lubin2023JuMP,chapters/01-introduction/03-computer-implementation.qmd
+01,Introduction,ramosEtAlLP,chapters/01-introduction/02-optimisation.qmd
+01,Introduction,ramosEtAlMIP,chapters/01-introduction/02-optimisation.qmd
+01,Introduction,openSDUCDocs,chapters/01-introduction/01-energy-system-models.qmd
+01,Introduction,huangfuHall2018HiGHS,chapters/01-introduction/03-computer-implementation.qmd
+01,Introduction,klotzNewman2013,chapters/01-introduction/02-optimisation.qmd
+01,Introduction,bynum2021Pyomo,chapters/01-introduction/03-computer-implementation.qmd
+01,Introduction,koltsaklis2018GEP,chapters/01-introduction/01-energy-system-models.qmd
+02,Economic Dispatch,ventosa2005Market,chapters/02-economic-dispatch/01-description.qmd
+02,Economic Dispatch,ramos2018PowerSystems,chapters/02-economic-dispatch/01-description.qmd
+02,Economic Dispatch,ramos2026SDUC,chapters/02-economic-dispatch/01-description.qmd; chapters/02-economic-dispatch/02-formulation.qmd
+02,Economic Dispatch,lubin2023JuMP,chapters/02-economic-dispatch/04-example-in-julia.qmd
+02,Economic Dispatch,openSDUCDocs,chapters/02-economic-dispatch/01-description.qmd
+02,Economic Dispatch,huangfuHall2018HiGHS,chapters/02-economic-dispatch/03-example-in-python.qmd; chapters/02-economic-dispatch/04-example-in-julia.qmd
+02,Economic Dispatch,bynum2021Pyomo,chapters/02-economic-dispatch/03-example-in-python.qmd
+03,Unit Commitment,damciKurt2016Ramping,chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,montero2022UC,chapters/03-unit-commitment/01-description.qmd
+03,Unit Commitment,gentile2017UC,chapters/03-unit-commitment/01-description.qmd; chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,moralesEspana2014Reserves,chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,ramos2018PowerSystems,chapters/03-unit-commitment/01-description.qmd
+03,Unit Commitment,ramos2026SDUC,chapters/03-unit-commitment/01-description.qmd; chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,ramos2018OperationCases,chapters/03-unit-commitment/01-description.qmd
+03,Unit Commitment,rajanTakriti2005,chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,openSDUCDocs,chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,moralesEspana2013UC,chapters/03-unit-commitment/02-formulation.qmd
+03,Unit Commitment,tejadaArango2020UC,chapters/03-unit-commitment/01-description.qmd; chapters/03-unit-commitment/02-formulation.qmd
+04,Stochastic Optimisation,ntaimo2024,chapters/04-stochastic-optimisation/01-description.qmd; chapters/04-stochastic-optimisation/02-formulation.qmd
+04,Stochastic Optimisation,ramos2026SDUC,chapters/04-stochastic-optimisation/01-description.qmd
+04,Stochastic Optimisation,birgeLouveaux2011,chapters/04-stochastic-optimisation/01-description.qmd; chapters/04-stochastic-optimisation/02-formulation.qmd
+04,Stochastic Optimisation,ramos2025Stochastic,chapters/04-stochastic-optimisation/01-description.qmd; chapters/04-stochastic-optimisation/02-formulation.qmd
+04,Stochastic Optimisation,cerisola2009StochasticUC,chapters/04-stochastic-optimisation/01-description.qmd
+05,Hydrothermal Scheduling,latorre2007Inflows,chapters/05-hydrothermal-scheduling/01-description.qmd
+05,Hydrothermal Scheduling,gomezPerez2024Hydro,chapters/05-hydrothermal-scheduling/01-description.qmd
+05,Hydrothermal Scheduling,ramos2026Hydro,chapters/05-hydrothermal-scheduling/01-description.qmd; chapters/05-hydrothermal-scheduling/02-formulation.qmd
+05,Hydrothermal Scheduling,labadie2004Reservoir,chapters/05-hydrothermal-scheduling/01-description.qmd
+05,Hydrothermal Scheduling,duenas2018Iceland,chapters/05-hydrothermal-scheduling/01-description.qmd
+05,Hydrothermal Scheduling,cerisola2012NonconvexHydro,chapters/05-hydrothermal-scheduling/01-description.qmd
+05,Hydrothermal Scheduling,deQueiroz2016Hydro,chapters/05-hydrothermal-scheduling/01-description.qmd
+06,Generation Expansion Planning,ramos1989GEP,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,ramos2024GEP,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,openSDUCIntro,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,conejo2016Investment,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,openTEPES9n7yInputs,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,openTEPESInputData,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,ramos2022OpenTEPES,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,openTEPESRTS6yInputs,chapters/06-generation-expansion-planning/01-description.qmd
+06,Generation Expansion Planning,koltsaklis2018GEP,chapters/06-generation-expansion-planning/01-description.qmd
+07,Decomposition Methods,birgeLouveaux1988Multicut,chapters/07-decomposition-methods/01-benders.qmd
+07,Decomposition Methods,barnhart1998BranchPrice,chapters/07-decomposition-methods/04-branch-and-price.qmd
+07,Decomposition Methods,dantzigWolfe1960,chapters/07-decomposition-methods/03-column-generation.qmd
+07,Decomposition Methods,lumbreras2016Benders,chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,openSDUCIntro,chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,vanSlykeWets1969,chapters/07-decomposition-methods/01-benders.qmd
+07,Decomposition Methods,highsOptions,chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,pereiraPinto1991SDDP,chapters/07-decomposition-methods/05-sddp.qmd
+07,Decomposition Methods,benders1962,chapters/07-decomposition-methods/01-benders.qmd
+07,Decomposition Methods,sddpFirstSteps,chapters/07-decomposition-methods/05-sddp.qmd
+07,Decomposition Methods,openTEPESSolutions,chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,ramos2012SDDP,chapters/07-decomposition-methods/05-sddp.qmd; chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,cerisola2012NonconvexHydro,chapters/07-decomposition-methods/05-sddp.qmd
+07,Decomposition Methods,ramos2025Stochastic,chapters/07-decomposition-methods/00-common-problem.qmd; chapters/07-decomposition-methods/01-benders.qmd; chapters/07-decomposition-methods/02-lagrangian-relaxation.qmd; chapters/07-decomposition-methods/03-column-generation.qmd; chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,rahmaniani2017Benders,chapters/07-decomposition-methods/01-benders.qmd; chapters/07-decomposition-methods/07-implementation.qmd
+07,Decomposition Methods,fisher1981,chapters/07-decomposition-methods/02-lagrangian-relaxation.qmd
+08,Network-constrained Models,stott2009DC,chapters/08-network-constrained/03-dc-power-flow.qmd
+08,Network-constrained Models,openSDUCIntro,chapters/08-network-constrained/05-implementation.qmd
+08,Network-constrained Models,jumpDuality,chapters/08-network-constrained/04-example.qmd
+08,Network-constrained Models,matpower81Manual,chapters/08-network-constrained/03-dc-power-flow.qmd
+08,Network-constrained Models,ramosEtAlMIPModeling,chapters/08-network-constrained/02-transport-formulation.qmd
+08,Network-constrained Models,openSDUCDocs,chapters/08-network-constrained/05-implementation.qmd
+08,Network-constrained Models,openTEPESMathematical,chapters/08-network-constrained/05-implementation.qmd
+08,Network-constrained Models,ramos2026TEP,chapters/08-network-constrained/01-description.qmd; chapters/08-network-constrained/03-dc-power-flow.qmd
+09,Transmission Expansion Planning,binato2001TEP,chapters/09-transmission-expansion-planning/02-formulation.qmd; chapters/09-transmission-expansion-planning/04-implementation.qmd
+09,Transmission Expansion Planning,ploussard2020TEP,chapters/09-transmission-expansion-planning/04-implementation.qmd
+09,Transmission Expansion Planning,lumbreras2016Benders,chapters/09-transmission-expansion-planning/04-implementation.qmd
+09,Transmission Expansion Planning,conejo2016Investment,chapters/09-transmission-expansion-planning/01-description.qmd
+09,Transmission Expansion Planning,openTEPESInputData,chapters/09-transmission-expansion-planning/01-description.qmd
+09,Transmission Expansion Planning,openTEPESMathematical,chapters/09-transmission-expansion-planning/02-formulation.qmd
+09,Transmission Expansion Planning,openTEPESNG2030Inputs,chapters/09-transmission-expansion-planning/01-description.qmd
+09,Transmission Expansion Planning,ramos2022OpenTEPES,chapters/09-transmission-expansion-planning/01-description.qmd
+09,Transmission Expansion Planning,openTEPESPapers,chapters/09-transmission-expansion-planning/04-implementation.qmd
+09,Transmission Expansion Planning,openTEPESsSEPInputs,chapters/09-transmission-expansion-planning/01-description.qmd
+09,Transmission Expansion Planning,lumbreras2017TEP,chapters/09-transmission-expansion-planning/01-description.qmd; chapters/09-transmission-expansion-planning/04-implementation.qmd
+09,Transmission Expansion Planning,openTEPESSolutions,chapters/09-transmission-expansion-planning/04-implementation.qmd
+09,Transmission Expansion Planning,lumbreras2016Survey,chapters/09-transmission-expansion-planning/01-description.qmd
+09,Transmission Expansion Planning,ramos2026TEP,chapters/09-transmission-expansion-planning/01-description.qmd; chapters/09-transmission-expansion-planning/02-formulation.qmd
+09,Transmission Expansion Planning,ramos2019TEPCases,chapters/09-transmission-expansion-planning/01-description.qmd
+10,Aggregation Methods,wogrin2014SystemStates,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,hoffmann2020TimeAggregation,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,ploussard2020TEP,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,ploussard2018NetworkReduction,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,pypsaModularCommitment,chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd
+10,Aggregation Methods,tsamClustering,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,tulipaClusteringConcepts,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,pypsaSnapshotWeights,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,tulipaNetworkReduction,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,tejada2018RepresentativeDays,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,tsamExtremes,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,gao2025FlexibleTemporalResolution,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,ramos2024GEP,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,neustroev2025Hull,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,ramos2026SDUC,chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd
+10,Aggregation Methods,dorfler2013Kron,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,lumbreras2017ZonalNodal,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,pypsaPowerFlow,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,ramos2026Hydro,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,moralesEspana2019ClusteredUC,chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd
+10,Aggregation Methods,pypsaNetworkClustering,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,openTEPESInputData,chapters/10-trade-off-modelling/01-representative-periods.qmd; chapters/10-trade-off-modelling/02-network-reduction.qmd; chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd
+10,Aggregation Methods,openTEPESMathematical,chapters/10-trade-off-modelling/02-network-reduction.qmd; chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd
+10,Aggregation Methods,tsamRepresentations,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,bahl2017RigorousAggregation,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,tsamSegmentation,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,pypsaTimeAggregation,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,kotzur2018SeasonalStorage,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,teichgraeber2022TimeAggregation,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,ramos2026TEP,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,ramos2019TEPCases,chapters/10-trade-off-modelling/02-network-reduction.qmd
+10,Aggregation Methods,tulipaClusteringTutorial,chapters/10-trade-off-modelling/01-representative-periods.qmd
+10,Aggregation Methods,pypsaUnitCommitment,chapters/10-trade-off-modelling/03-clustered-unit-commitment.qmd
+11,Advanced Topics,jumpLargerModels,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,ramos2024GEP,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,ramos2026PyomoPractices,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,pyomoInfeasibilityDiagnostics,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,conejo2016Investment,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,pyomoModelScaling,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,openTEPES9n7yInputs,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,openTEPESInputData,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,openTEPESMathematical,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,ramos2022OpenTEPES,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,openTEPESRTS6yInputs,chapters/11-advanced-topics/01-multi-year-investment.qmd
+11,Advanced Topics,pyomoParameters,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,jumpPerformanceTips,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,pyomoPersistentSolvers,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,jumpRollingHorizon,chapters/11-advanced-topics/02-rolling-horizon.qmd
+11,Advanced Topics,pyomoSparseSets,chapters/11-advanced-topics/03-good-optimisation-modelling-practices.qmd
+11,Advanced Topics,ramos2025Stochastic,chapters/11-advanced-topics/01-multi-year-investment.qmd

@@ -1,5 +1,7 @@
 # COMPASS editorial scope and repository baseline
 
+**Historical planning baseline.** For the current, complete chapter and citation inventory, see [book_source_inventory.csv](book_source_inventory.csv), [book_reference_map.csv](book_reference_map.csv) and the [master plan](COMPASS_consolidation_plan.md).
+
 Step 1 of the consolidation plan · 19 December 2026 · Reference case confirmed
 
 **Scope:** Preserve the existing book structure. This register describes the intended content of each current section so that subsequent source collection, writing, implementation and review have explicit destinations.

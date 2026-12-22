@@ -19,6 +19,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from book_references import pages
+from group_references import check_grouped, reference_groups
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "examples/data/compass_16g/variants/16G-ED"
 SITE = ROOT / "_site"
@@ -116,7 +119,7 @@ def check_crossrefs(site, pages):
             if target is None:
                 continue
             path, fragment = target
-            if fragment.startswith(("ref-", "eq-", "fig-")):
+            if fragment.startswith(("ref-", "eq-", "fig-", "tbl-", "sec-", "lst-")):
                 require(path.is_file(), f"{relative}: missing cross-reference file {href}")
                 require(fragment in Page(path).ids, f"{relative}: missing cross-reference anchor {href}")
                 count += 1
@@ -547,6 +550,19 @@ def check_links(site):
     return count
 
 
+def check_book_bibliography(site):
+    """Check all included book pages and every grouped CSL entry."""
+    references = site / "chapters/references.html"
+    groups = reference_groups()
+    unique = check_grouped(references.read_text(encoding="utf-8"), groups)
+    relative_pages = [page.relative_to(ROOT).with_suffix(".html") for page in pages()]
+    count = check_crossrefs(site, relative_pages)
+    require(count > 0, "No whole-book cross-references were checked")
+    print(f"Book bibliography: {unique} distinct cited sources; {count} resolved cross-reference links",
+          flush=True)
+    return {"distinct_references": unique, "resolved_crossrefs": count}
+
+
 def render(label):
     command = ["quarto", "render", "--to", "html", "--execute", "--no-cache",
                "--execute-daemon-restart"]
@@ -586,6 +602,7 @@ def main(report):
     evidence["baseline_seconds"] = render("baseline")
     evidence["baseline"] = read_outputs(SITE, demand, objective)
     evidence["checked_links"] = check_links(SITE)
+    evidence["book_bibliography"] = check_book_bibliography(SITE)
     evidence["intro_checked_links"] = check_intro(SITE)
     evidence["uc_checked_links"] = check_uc(SITE)
     evidence["sto_checked_links"] = check_sto(SITE)
@@ -617,6 +634,7 @@ def main(report):
     evidence["restored"] = read_outputs(SITE, demand, objective)
     require(evidence["baseline"] == evidence["restored"], "Restored displayed results differ")
     check_links(SITE)
+    check_book_bibliography(SITE)
     check_intro(SITE)
     check_uc(SITE)
     check_sto(SITE)

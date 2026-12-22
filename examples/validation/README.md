@@ -140,7 +140,7 @@ commitment, not a MILP dual. The ED benchmark uses the independent +1 MW
 cost sensitivity (EUR 84.90/MWh at one hour); no dual export is required here.
 A future price table must include the convention and validation policy.
 
-## Chapter acceptance requirements (planned, not implemented)
+## Chapter-specific acceptance requirements
 
 | Chapter/case | Required additional evidence |
 |---|---|
@@ -150,17 +150,19 @@ A future price table must include the convention and validation policy.
 | 05, 16G-HYD | Energy/water balance with explicit units, initial and terminal policy, bounds and efficiency; perturb inflow or terminal target |
 | 06, 16G-GEP | Capacity addition and candidate limits, operating weights, investment/operation cost decomposition; perturb investment cost or demand |
 | 07, decomposition | Implemented: matched 16G-GEP LP and MILP references, returned policy costs, cut validity, independent terminal-tree coverage and bound traces; paired solver CI |
-| 08, network constrained | Kirchhoff balance, topology/reference angle, line-flow limits, consistent orientation and congestion case; network size still to be selected |
+| 08, network constrained | Kirchhoff balance, topology/reference angle, line-flow limits, consistent orientation and congestion case; synthetic three-bus network |
 | 09, transmission expansion | Candidate build and linking constraints, nodal/line feasibility, investment/operation objective; perturb a circuit or investment cost |
 | 11, advanced topics | Each selected method compared to its appropriately defined full/reference model, with feasibility and bounds where applicable |
-| 10, aggregation / trade-off modelling | Deferred until after Chapter 11 and supplementary research; compare against corresponding unreduced model and evaluate decisions on the original system |
+| 10, aggregation / trade-off modelling | Controlled aggregation illustrations; check analytical or independent reference, original-system replay and reduction limitations |
 
-The table is a test plan, not evidence that the models above already exist.
-The present implementation validates the ED LP and tests integer/binary
-domain checks on a synthetic fixture. Later MIP, multistage, decomposition
-and aggregation models need their own validated adapters, policies and
-independent references. The checker is for small linear teaching instances,
-not a substitute for full-scale model validation or performance benchmarking.
+This table describes the minimum audit requirements, not interchangeable
+certification of coefficient equivalence for every case. The chapter
+review records in `metadata/` document the implemented independent checks
+and the [CI workflow](../../.github/workflows/test-examples.yml) runs the
+paired models where applicable. Aggregation illustrations are checked
+against their unreduced reference and original-system replay. The checker
+is for small linear and mixed-integer teaching instances, not a substitute
+for full-scale model validation or performance benchmarking.
 
 
 ### Chapter 7 decomposition-specific audit

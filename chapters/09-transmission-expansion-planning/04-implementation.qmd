@@ -45,7 +45,7 @@ make a large difference.
   example. When parallelizing independent subproblems, avoid multiplying
   worker count by unrestricted solver threads. openTEPES's
   [solution methods](https://opentepes.readthedocs.io/en/latest/SolutionMethods.html)
-  describe additional implementation options.
+  [@openTEPESSolutions] describe additional implementation options.
 - **Security and physical validation.** The model only constrains
   intact-network active power. An N-1 study must test credible outages on
   the installed network with declared preventive/corrective redispatch
@@ -93,4 +93,4 @@ The small case intentionally exposes the effect of the network equations
 before introducing more dimensions of planning realism. Larger cases in
 openTEPES provide a route toward these extensions; its
 [published research list](https://opentepes.readthedocs.io/en/latest/Papers.html)
-also points to applications of the planning formulations beyond this example.
+[@openTEPESPapers] also points to applications of the planning formulations beyond this example.

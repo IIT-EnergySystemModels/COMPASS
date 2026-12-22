@@ -38,8 +38,10 @@ Each chapter introduces only the relevant symbols, distinguishing new concepts
 from extensions of previous ones. The repository's
 [`metadata/notation.csv`](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/metadata/notation.csv)
 records the common names, mathematical symbols, index domains, units and
-conventions. The existing examples will migrate to these names as their
-chapters are developed.
+conventions. The executable examples use these conventions where practical. Some later
+mathematical formulations use shorter local symbols (for example, network
+generation power `p` corresponds to `vOutput`); the chapter defines the
+equivalence when introducing those symbols.
 
 ### Units and equations
 
