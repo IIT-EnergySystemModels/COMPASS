@@ -1,3 +1,179 @@
-## Representative Periods
+## Representative Periods {#representative-periods}
 
-<!-- TODO: Add section content. -->
+In energy-system planning, many operating conditions may be similar enough that it is not necessary to optimise an independent decision for every hour. **Time-series aggregation** reduces the number of operating intervals or periods represented explicitly in a model. The challenge is to retain the conditions that determine investment and operation: demand, renewable availability, hydrological inflows, prices, simultaneous scarcity, and the chronological relationships between them.
+
+There are two largely independent ways to reduce the temporal representation: reduce the number of time steps within the horizon or a period, and reduce the number of periods represented. They can also be combined. For example, a non-leap year model with twelve representative days of 24 hourly steps has 288 operating steps instead of 8,760, or 3.3% of the original number. If each day is further reduced to eight segments, the number becomes 96. These are counts of operating steps, not guaranteed reductions in total variables, constraints or solution time. Chronological linking and additional constraints may remain on the original calendar.
+
+### Basic time aggregation: load levels and fixed intervals {#sec-agg-t-basic}
+
+Andrés Ramos's [generation expansion planning lecture](https://pascua.iit.comillas.edu/aramos/presentaciones/MOD_11_12.pdf#page=34) (PDF pp. 34, 47–49) distinguishes chronological hourly profiles from the traditional representation by load levels [@ramos2024GEP]. Consider the following approaches, starting with the simplest.
+
+- **Load-duration curve and load levels.** Sort demand from highest to lowest and plot its magnitude against the number of hours for which that demand is equalled or exceeded. Sorting alone retains every value but loses chronology. Group the sorted hours into blocks, for example peak, shoulder and off-peak, replacing each by its mean demand and corresponding duration. This can be useful for a simple capacity or energy-cost analysis with independent operating states, but it cannot determine chronological ramping, start-up or storage behaviour. With variable renewables, cluster on more than demand alone and use coincident profiles: independently sorting demand and wind destroys their joint behaviour.
+- **Calendar-based representative profiles.** Define common load levels or typical daily profiles for seasons, months and weekday/weekend categories. Ramos illustrates such representations in both the [generation expansion](https://pascua.iit.comillas.edu/aramos/presentaciones/MOD_11_12.pdf#page=48) and [hydrothermal coordination](https://pascua.iit.comillas.edu/aramos/presentaciones/MOD_7_8.pdf#page=65) lectures [@ramos2024GEP; @ramos2026Hydro]. The groups are intuitive and can reflect seasonality, but they assume that the selected days within a category behave similarly.
+- **Regular sampling.** Select every second, third or fourth original observation and make it stand for the surrounding interval. This is straightforward but can miss peaks, misestimate energy and produce sampling artefacts.
+- **Uniform averaging.** Combine consecutive observations into, for example, three-hour blocks. Demand, renewable availability and other power-rate profiles are averaged over the block, and each new interval represents its combined physical duration. The order of blocks is preserved and, for an ordinary time-weighted mean, the energy integral of each averaged power series is preserved. Nevertheless, a single dispatch decision for three hours cannot capture changes within those hours.
+
+The [openTEPES input documentation](https://opentepes.readthedocs.io/en/latest/InputData.html) describes the parameter `TimeStep` for grouping consecutive load levels and assigning averaged demand, reserves and other variable inputs to the active levels [@openTEPESInputData]. The [PyPSA time-series aggregation example](https://docs.pypsa.org/latest/examples/time-series-aggregation/) compares regular sampling, averaging and segmentation on a capacity expansion problem [@pypsaTimeAggregation]. Both are practical starting points.
+
+#### Duration, occurrence and energy
+
+Let $n$ index an original interval with duration $DUR_n$ (h). A group $B$ of consecutive intervals has duration $DUR_B=\sum_{n\in B}DUR_n$. For a power-rate profile $x_n$ (MW), its duration-weighted mean is
+
+$$
+\bar{x}_B=\frac{\sum_{n\in B}DUR_n x_n}{DUR_B},
+\qquad
+DUR_B\bar{x}_B=\sum_{n\in B}DUR_n x_n.
+$$ {#eq-agg-t-mean}
+
+An interval-energy quantity (MWh), such as an already integrated inflow, must instead be summed, not multiplied by duration a second time.
+
+For representative days or weeks, let $r$ be a representative period, $h$ its local time step, $DUR_{rh}$ its physical duration, and $w_r$ the number of base periods it represents. In a hard assignment with equally long base periods, the represented hours and integrated power are
+
+$$
+H_{\mathrm{represented}}=\sum_r w_r\sum_h DUR_{rh},
+\qquad
+E_{\mathrm{represented}}=\sum_r w_r\sum_h DUR_{rh}x_{rh}.
+$$ {#eq-agg-t-weight}
+
+Annual operating costs or energy-based emissions use the represented duration $w_r DUR_{rh}$. A power balance is still a balance in MW. A storage transition within one occurrence normally uses $DUR_{rh}$, **not** $w_r DUR_{rh}$: the repeated days may occur at different times of the year. Likewise, commitment event costs are multiplied by the number of applicable events, not by the hours of the period. Across-period events need explicit treatment. The [PyPSA design documentation](https://docs.pypsa.org/latest/user-guide/design/#snapshot-weightings) illustrates the distinction by providing different weightings for the objective, generators and storage [@pypsaSnapshotWeights]. In a stochastic model, scenario probabilities are separate from time occurrence weights.
+
+### Adaptive temporal resolution and representative days {#sec-agg-t-clustering}
+
+**Segmentation** preserves the sequence of intervals but allows their durations to differ. Rather than combining every three hours, for example, merge adjacent time steps with similar values into longer segments and retain short segments when the profiles change rapidly. Adjacent-only hierarchical clustering can select the segment boundaries using a distance between relevant normalized profiles. This is a useful alternative when demand or renewable profiles have stretches of low variability interrupted by sharp changes. Segmentation can also be applied inside an already selected representative period. The physics must use the actual duration of each segment, including its implications for ramping, minimum times and storage losses. See [tsam's segmentation explanation](https://tsam.readthedocs.io/en/latest/explanation/how-aggregation-works/06_segmentation/) [@tsamSegmentation] and the PyPSA example.
+
+**Representative periods** exploit similarity between complete days, weeks or other periods rather than just neighbouring steps. Unlike calendar grouping, data-driven grouping need not follow the calendar. A typical clustering workflow is:
+
+1. Divide the original time series into base periods with the intended length (for example, 24 or 168 hourly steps). Decide explicitly how to handle leap days, incomplete periods and different resolutions.
+2. Form a feature vector for each base period containing the simultaneous demand, renewable availability and other profiles at all local time steps. Normalise and weight the features so that their units or magnitudes do not unintentionally dominate the distance. Select features relevant to the decision, including multiple locations where needed.
+3. Choose a number of representative periods and a distance measure; cluster the vectors and construct a representative for each group.
+4. Save the representative profiles, duration of each step, occurrence counts and mapping from each original period to its representative. Reconstruct the time series and check energy, extremes, correlations and relevant changes over time.
+5. Use the reduced operating representation in the optimisation, with the appropriate chronological constraints. Validate the resulting decisions on the original profiles.
+
+The following schematic separates grouping from deciding what each group represents.
+
+```{mermaid}
+%%| label: fig-agg-t-process
+%%| fig-cap: "Two dimensions of time aggregation: reduce the number of periods, reduce the number of adjacent steps within a period, or combine both. The original-to-representative mapping is retained for reconstruction and validation."
+flowchart TD
+    A["Original chronological profiles"] --> B["Split into days or weeks"]
+    B --> C["Group similar periods"]
+    C --> D["Representative profiles + occurrence mapping"]
+    D --> E["Optional segmentation within each representative"]
+    B -->|Keep every base period| E
+    E --> F["Reduced optimisation"]
+    A --> G["Replay on original chronology"]
+    F --> G
+```
+
+| Clustering or representation | Main idea | Important limitation |
+|---|---|---|
+| $k$-means / centroid | Minimise squared distances to cluster centres; mean profiles are synthetic representatives. With unmodified centroids and count weights, profile totals are preserved. | Mean profiles smooth extremes; results depend on features, initialisation and number of clusters. |
+| $k$-medoids | Representatives are actual base periods, selected to minimise a distance to their assigned periods. | Real shapes and within-period joint profiles are retained, but occurrence-weighted profile totals may change. |
+| Hierarchical clustering | Iteratively merge groups according to a linkage rule, e.g. Ward's increase in within-cluster squared deviations. Cut the hierarchy at the desired number of groups. | Linkage and scaling choices matter; disallowing non-adjacent merges is needed for contiguous periods or segments. |
+| Distribution- or extreme-aware representation | Construct profiles to retain distributions, minima/maxima or selected unusual days (including maxoids). | Preserving individual distributions does not necessarily preserve simultaneity or chronology; synthetic combinations may not be physically observed. |
+
+Clustering and representing a cluster are distinct choices: one can group periods hierarchically and represent each by a medoid or a mean. [tsam](https://github.com/FZJ-IEK3-VSA/tsam) documents both the [clustering methods](https://tsam.readthedocs.io/en/latest/how-to/clustering_methods/) [@tsamClustering] and the [representations](https://tsam.readthedocs.io/en/latest/how-to/representations/) [@tsamRepresentations]. [TulipaClustering.jl](https://github.com/TulipaEnergy/TulipaClustering.jl) supports traditional $k$-means and $k$-medoids as well as more recent hull-based methods [@tulipaClusteringConcepts]. For broader explanations and comparisons, see @hoffmann2020TimeAggregation and @teichgraeber2022TimeAggregation.
+
+### Recovering chronology and extremes {#sec-agg-t-chronology}
+
+Time aggregation of the data and time aggregation of the mathematical formulation are different tasks. A representative day tells us the sequence within that day. It does not, by itself, tell us which day comes before or after it.
+
+**System states and transition matrices.** Instead of defining states from demand alone, several simultaneous system features can be clustered to form representative operating states. Retain the number of original hourly transitions between each pair of states, and use these counts in the formulation where appropriate. This helps model expected transitions, start-ups and other chronological information without explicitly representing every hour [@wogrin2014SystemStates]. A transition-count matrix alone does not uniquely identify the sequence of states and cannot enforce all path-dependent conditions such as consecutive low-wind days or every minimum up/down-time obligation.
+
+**Linked representative periods.** One common simplification is to impose cyclic storage within every representative day. It excludes inter-day energy transfer by construction and is therefore inappropriate for seasonal storage when it is an important decision. Alternatively, maintain a slower inter-period inventory on the original calendar and represent the intra-period changes using the shared representative operations. For example, in a lossless storage illustration, if $I_d$ is the starting inventory of original day $d$, $r(d)$ its representative, and $\Delta i_{r,h}$ the net cumulative inventory change up to local time $h$, then
+
+$$
+i_{d,h}=I_d+\Delta i_{r(d),h},
+\qquad
+I_{d+1}=I_d+\Delta i_{r(d),H}.
+$$ {#eq-agg-t-inventory}
+
+Here $H$ is the number of local steps in the representative day; inventory is in MWh. Enforce storage bounds for the reconstructed inventory and the required initial/terminal conditions on the original sequence. With standing losses, the initial inventory contribution must also decay according to elapsed time. The same representative profile can recur, but it can start with a different inventory in each occurrence. This still restricts shared operational decisions and does not reproduce every possible full-resolution dispatch. Related approaches include inter-/intra-period inventory decomposition [@kotzur2018SeasonalStorage] and transition matrices with cluster indices for representative periods [@tejada2018RepresentativeDays]. Extending the approach to commitment, ramps and other intertemporal constraints also requires appropriate state and transition information.
+
+A simple illustration shows why this matters. Let the four hourly net energy changes of a lossless storage be $(+1,-1,+1,-1)$ MWh, or $(+1,+1,-1,-1)$ MWh. They have identical distributions and total net energy, but, starting at zero, the required maximum inventory is respectively 1 MWh and 2 MWh. Both end at zero. The first path cannot be replaced by the second merely because the annual or weekly energy balances agree.
+
+**Preserving critical periods.** A day with high residual demand, a prolonged renewable drought, an extreme inflow or a stressed network may be statistically unusual yet determine investment. Add such periods explicitly, or cluster subject to retaining them, and reconcile their assignment and weights rather than double-count them. Avoid relying only on the maximum demand; hours of low renewable availability can be more important. A whole extreme period is often preferable to independently inserting an extreme value of one profile. [tsam's extreme-period options](https://tsam.readthedocs.io/en/latest/explanation/how-aggregation-works/04_extreme_periods/) [@tsamExtremes] and [TulipaClustering's initial representatives](https://tulipaenergy.github.io/TulipaClustering.jl/stable/10-tutorial/) [@tulipaClusteringTutorial] give mechanisms for specifying them. Including a representative in a set is not sufficient if it receives no assignment or is omitted from the binding constraints.
+
+### More advanced approaches {#sec-agg-t-advanced}
+
+Recent and more sophisticated methods address different shortcomings of the simplest aggregation approaches; they are not necessarily successive replacements for every problem.
+
+**Optimisation-informed or adaptive aggregation.** Instead of selecting periods only from the statistics of the input profiles, solve a reduced planning problem and then fix its investment decisions and evaluate operation on the full chronology. Identify infeasible, expensive or otherwise poorly represented periods, introduce them into the reduced problem and repeat. This can focus resolution on decision-relevant conditions, but requires additional solves and a stopping criterion. Formal objective bounds require a separately justified bounding formulation; arbitrary clustered problems are not automatically upper or lower bounds on the full optimum [@teichgraeber2022TimeAggregation; @bahl2017RigorousAggregation].
+
+**Hull clustering with blended representative periods.** In a traditional hard assignment, every original period is approximated by one representative. Hull clustering selects extreme points in profile space that may be important for binding constraints, and blended mappings allow several representatives to approximate a base period [@neustroev2025Hull]. For an original period $d$ with profile vector $\mathbf{x}_d$ and representative vectors $\mathbf{z}_r$,
+
+$$
+\widehat{\mathbf{x}}_d=\sum_r a_{dr}\mathbf{z}_r.
+$$ {#eq-agg-t-blend}
+
+With hard assignments $a_{dr}$ is zero or one, with exactly one unit entry per row. With convex blending $a_{dr}\geq0$ and $\sum_r a_{dr}=1$. The base profiles are approximated within the convex hull of the selected representatives. The [TulipaClustering concepts documentation](https://tulipaenergy.github.io/TulipaClustering.jl/stable/20-concepts/) [@tulipaClusteringConcepts] also describes a hull including the zero vector (sub-unit conic weights, row sum at most one) and general conic blends (nonnegative weights without a unit row sum).
+
+For example, if two representative vectors are $(2,6)$ and $(6,2)$, the base vector $(4,4)$ is reproduced exactly by assigning weights 0.5 and 0.5, whereas either single representative has an approximation error. A convex blend's column sums can weight additive contributions across the base periods when their durations align. Conic weights are scaling coefficients rather than ordinary occurrence counts: the original elapsed calendar time must be accounted for separately. A model must be formulated to use these mappings for physical balances and chronological states, not simply treat fractional weights as successive calendar periods. Even exact reconstruction of the inputs does not generally imply exact reconstruction of an optimal dispatch, particularly for binary or nonlinear constraints. The 2025 hull-clustering preprint reports encouraging case-specific results; these are not universal speed or accuracy guarantees.
+
+**Flexible temporal resolution.** Instead of requiring the same temporal resolution for every variable and constraint, use finer resolution where it is important (e.g. electricity dispatch or fast storage) and coarser resolution for slower decisions or less variable assets (e.g. long-term hydrogen inventory or a slow-varying flow). At exchanges, compare quantities over the overlapping physical intervals, preserving energy and the relevant balances. Merely adding MW values defined on different time grids without this mapping is not valid. The formulation in @gao2025FlexibleTemporalResolution demonstrates asset- and constraint-specific temporal resolution. It can combine with representative periods and segmentation, but needs a model capable of consistently handling distinct time grids.
+
+### Illustration: how aggregation affects a planning decision {#sec-agg-t-illustration}
+
+Use the same 168 hourly observations (one WS003 week) as the rolling horizon example in Chapter 11, taking demand and the maximum available output of wind and solar assets from the accepted COMPASS-16G data. This is a pedagogical input-aggregation comparison, not a forecast or a complete generation-expansion, UC, adequacy or storage investment study.
+
+Consider a simplified planning decision: how much perfectly flexible firm generation is needed to meet demand after available wind and solar in each interval? Use nonnegative continuous capacity $C$ (MW), generation $g_n$ (MW), with freely curtailable wind and solar and no other generation, storage, reserve, start-up or ramp limits. Define $R_n=D_n-W_n-S_n$ as residual demand. Minimising a positive weekly capacity charge $c_C C$ plus energy costs $c_g\sum_n DUR_n g_n$, subject to $C\geq g_n\geq\max(0,R_n)$, has the solution
+
+$$
+C^*=\max_n\max(0,R_n),
+\qquad g_n^*=\max(0,R_n).
+$$ {#eq-agg-t-firm}
+
+For each aggregation, use the representative profiles and their represented hours to solve the same small problem analytically. To evaluate the capacity decision, fix $C$ to the aggregated result and dispatch against the **original** hourly residual demand, allowing explicitly penalised energy not served (ENS):
+
+$$
+ENS(C)=\sum_n DUR_n\max(0,R_n-C).
+$$ {#eq-agg-t-replay}
+
+The synthetic weekly capacity charge is 1,000 EUR/MW, the variable cost is 50 EUR/MWh and the replay penalty for unserved energy is 3,000 EUR/MWh. These are teaching assumptions only, and the penalty is not used to select capacity in the perfect-service planning problem. The reduced cost is computed on the reduced profiles; replay cost includes the same capacity cost, actual served firm energy and the explicit ENS penalty on the original timeline.
+
+We compare three equal-frequency demand-ranked load levels using coincident mean wind and solar; first-hour sampling and averaging by three-hour blocks; 56 adaptive contiguous segments; two centroid days or two actual medoid days; and two centroids of the other six days plus the exact day of maximum original residual demand. Clustering uses squared Euclidean distance after independently range-scaling demand, wind and solar; the small two-cluster cases can be enumerated exactly. No data from the original week are overwritten.
+
+![Residual demand reconstructed from selected reduced representations on the original hourly axis. The dotted line is the original maximum residual demand. The first and third panels show the mapping back to chronology for comparison only; the independent reduced states or days do not automatically enforce chronological constraints.](figures/agg-t-reconstruction.svg){#fig-agg-t-reconstruction fig-alt="Four aligned plots of residual demand over seven days, comparing original hourly values with three load levels, three-hour means and adaptive segments, two centroid and medoid days, and two centroids plus the preserved scarcity day."}
+
+@fig-agg-t-reconstruction shows that a profile can retain annual or weekly energy while missing the short scarcity events that drive capacity. The numerical comparison in @tbl-agg-t-comparison uses the same investment decision under the different approximations.
+
+| Method | Model steps | Demand energy (MWh) | Firm capacity (MW) | Original replay ENS (MWh) | Reduced cost (million EUR) | Replay cost (million EUR) |
+|---|---:|---:|---:|---:|---:|---:|
+| Full hourly reference | 168 | 604,266 | 3,064.1 | 0.0 | 17.154 | 17.154 |
+| Three load levels | 3 | 604,266 | 2,277.9 | 13,404.2 | 16.163 | 55.910 |
+| 3 h sampling | 56 | 605,765 | 3,064.1 | 0.0 | 17.289 | 17.154 |
+| 3 h averaging | 56 | 604,266 | 2,971.7 | 125.1 | 17.005 | 17.431 |
+| Adaptive segments | 56 | 604,266 | 2,907.8 | 252.8 | 16.986 | 17.743 |
+| Two centroid days | 48 | 604,266 | 2,815.6 | 596.5 | 16.721 | 18.665 |
+| Two medoid days | 48 | 604,265 | 2,770.4 | 893.4 | 16.372 | 19.496 |
+| Two centroid days + exact scarcity day | 72 | 604,266 | 3,064.1 | 0.0 | 16.969 | 17.154 |
+
+: Indicative time aggregation benchmark for the COMPASS week. All representations account for 168 hours, but not necessarily the same energy in each profile or the same feasible capacity. Costs and penalty are for this synthetic one-technology weekly problem, not real-world investment costs. Steps are counts, not measured solution times. {#tbl-agg-t-comparison}
+
+The simplest three-load-level representation saves 98% of operating steps; despite exact integrated demand, wind and solar energy, it underestimates firm capacity by 786 MW. The two-centroid case accounts for all integrated energy and reduces steps by 71%, but misses the highest residual demand. Medoids preserve actual within-day profiles yet change aggregate wind and solar energy and miss the peak. Regular sampling happens to retain the critical observation in this particular week; this is a coincidence of the sampling alignment, not a general guarantee. At the same 56 steps, adaptive segmentation is not automatically better for this peak-sizing objective; the distance criterion targets entire profiles, not scarcity specifically.
+
+Preserving the exact peak day recovers the capacity and yields no original replay ENS in this deliberately simple problem. This result does not demonstrate adequacy in a system with limited energy storage, generator outages, ramp limits or uncertainty. Nor does it mean that any representative-period or segmentation method universally underestimates costs: these comparisons depend on the data, formulation and replay policy. A larger replay cost with ENS is a penalty-inclusive comparison, not the cost of a feasible perfect-service alternative. In the exported summary, the largest absolute difference between successive original-hour residual-demand values is 1,170 MW/h, whereas repeating three-hour means over their original blocks yields an apparent 1,576 MW/h jump at a block boundary. This reconstructed jump is a diagnostic of temporal distortion, not the ramp rate enforced by a coarser dispatch model.
+
+The [numerical summary](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-T/summary.csv), [representative profiles](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-T/profiles.csv), [original-hour mapping](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-T/mapping.csv) and [case manifest](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/variants/16G-AGG-T/manifest.json) document the calculations. The [reproducible aggregation audit](https://github.com/IIT-EnergySystemModels/COMPASS/blob/main/examples/data/compass_16g/build_agg_t.py) uses the same source week and no optimisation package; the closed-form result above is independent of the implementation language.
+
+### Practical selection and validation {#sec-agg-t-guidance}
+
+| Decision or modelling need | Initial candidate | Check especially |
+|---|---|---|
+| Simple energy or cost accounting without intertemporal limits | Load levels or uniform averaging | Weighted energy and coincidence of demand and production |
+| Short-term operation at coarser resolution | Chronological averaging or segmentation | Peaks, ramps, minimum time constraints and losses |
+| Long-horizon expansion with diurnal flexibility | Representative days or weeks with extremes | Peak residual demand, capacity, storage boundaries and replay costs |
+| Long-duration or seasonal storage | Chronologically linked periods, longer periods or multiple time resolutions | Energy droughts, inventory trajectories, terminal conditions and bounds |
+| High-dimensional planning under tight computational limits | Blended periods, flexible resolution, or adaptive refinement | Reconstruction, model-specific mapping, original-chronology feasibility and decision quality |
+
+Choose the method for the question and validate it, rather than choosing the number of representative periods solely from reconstruction error. Compare alternative resolutions; track model size, model-build time, solve time and memory; and evaluate capacities, cost, unserved energy, dispatch, ramps, congestion and storage feasibility as applicable on the original chronology. The entire model may need finer resolution at a few critical periods. A compact model that misses the conditions determining the decision is not a successful aggregation.
+
+For implementation details, consult the original software and literature:
+
+- [openTEPES](https://opentepes.readthedocs.io/en/latest/InputData.html) for consecutive-step aggregation of model inputs.
+- [PyPSA repository](https://github.com/PyPSA/PyPSA) and its [time-series aggregation example](https://docs.pypsa.org/latest/examples/time-series-aggregation/) for sampling, averaging, segmentation and optimisation comparisons.
+- [tsam repository](https://github.com/FZJ-IEK3-VSA/tsam) and [documentation](https://tsam.readthedocs.io/en/latest/) for clustering, choices of representative profiles, extremes and variable-duration segments.
+- [TulipaClustering.jl repository](https://github.com/TulipaEnergy/TulipaClustering.jl) and its [concepts and references](https://tulipaenergy.github.io/TulipaClustering.jl/stable/20-concepts/) for representative periods, hull methods and blended weights.
+- @hoffmann2020TimeAggregation and @teichgraeber2022TimeAggregation for more comprehensive reviews of the methodological literature.
+
+The next section addresses a different dimension of model complexity: how much of the transmission network needs to be represented explicitly.

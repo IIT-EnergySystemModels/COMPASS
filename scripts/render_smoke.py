@@ -12,6 +12,7 @@ import io
 import json
 import re
 import subprocess
+import sys
 import time
 from decimal import Decimal as D
 from html.parser import HTMLParser
@@ -299,6 +300,64 @@ def check_tep(site):
     return count
 
 
+
+def check_agg_t(site):
+    """Validate the indicative subsection and its source-based analytic example."""
+    relative = Path("chapters/10-trade-off-modelling/index.html")
+    page = Page(site / relative)
+    for anchor in (
+        "representative-periods", "sec-agg-t-basic", "sec-agg-t-clustering",
+        "sec-agg-t-chronology", "sec-agg-t-advanced", "sec-agg-t-illustration",
+        "sec-agg-t-guidance", "eq-agg-t-mean", "eq-agg-t-weight",
+        "eq-agg-t-inventory", "eq-agg-t-blend", "eq-agg-t-firm",
+        "eq-agg-t-replay", "fig-agg-t-process", "fig-agg-t-reconstruction",
+        "tbl-agg-t-comparison",
+    ):
+        require(anchor in page.ids, f"Time aggregation missing rendered anchor {anchor}")
+    for key in (
+        "ramos2024GEP", "ramos2026Hydro", "openTEPESInputData",
+        "pypsaTimeAggregation", "pypsaSnapshotWeights", "tsamClustering",
+        "tsamRepresentations", "tsamSegmentation", "tsamExtremes",
+        "tulipaClusteringConcepts", "tulipaClusteringTutorial",
+        "hoffmann2020TimeAggregation", "teichgraeber2022TimeAggregation",
+        "wogrin2014SystemStates", "kotzur2018SeasonalStorage",
+        "tejada2018RepresentativeDays", "bahl2017RigorousAggregation",
+        "neustroev2025Hull", "gao2025FlexibleTemporalResolution",
+    ):
+        require(any(urlsplit(href).fragment == f"ref-{key}" for href in page.links),
+                f"Time aggregation missing bibliography reference {key}")
+    path = ROOT / relative.parent / "01-representative-periods.qmd"
+    source = path.read_text()
+    require(not re.search(r"<!--\s*TODO|\b\[INPUT REQUIRED:", source, re.I),
+            "Unfinished placeholder in time aggregation")
+    require((site / relative.parent / "figures/agg-t-reconstruction.svg").is_file(),
+            "Rendered time-aggregation figure missing")
+    # Compare the displayed rounded numbers to the committed, audited results.
+    csv_path = ROOT / "examples/data/compass_16g/variants/16G-AGG-T/summary.csv"
+    with csv_path.open(newline="") as stream:
+        records = list(csv.DictReader(stream))
+    start = source.index("| Full hourly reference")
+    end = source.index(": Indicative time aggregation benchmark", start)
+    rows = [line.strip("|").split("|") for line in source[start:end].splitlines()
+            if line.startswith("|")]
+    require(len(rows) == len(records) == 8, "Time aggregation table row count differs")
+    for row, record in zip(rows, records):
+        observed = [D(cell.strip().replace(",", "")) for cell in row[1:]]
+        expected = [
+            D(record["model_steps"]), D(record["demand_MWh"]), D(record["firm_capacity_MW"]),
+            D(record["replay_ENS_MWh"]), D(record["reduced_cost_EUR"]) / D(1_000_000),
+            D(record["replay_cost_EUR"]) / D(1_000_000),
+        ]
+        tolerances = [D(0), D("0.5"), D("0.05"), D("0.05"), D("0.0005"), D("0.0005")]
+        require(len(observed) == len(expected) and all(
+            abs(a-b) <= tol for a,b,tol in zip(observed, expected, tolerances)
+        ), f"Time aggregation table differs for {record['method']}")
+    count = check_crossrefs(site, [relative])
+    print(f"AGG-T: concept overview, eight analytic records, and {count} cross-references verified",
+          flush=True)
+    return count
+
+
 def check_adv_i(site):
     """Check the first completed Chapter 11 subsection."""
     relative = Path("chapters/11-advanced-topics/index.html")
@@ -436,6 +495,9 @@ def main(report):
     evidence["dec_checked_links"] = check_dec(SITE)
     evidence["net_checked_links"] = check_net(SITE)
     evidence["tep_checked_links"] = check_tep(SITE)
+    subprocess.run([sys.executable, "examples/data/compass_16g/build_agg_t.py", "--check"],
+                   cwd=ROOT, check=True)
+    evidence["agg_t_checked_links"] = check_agg_t(SITE)
     evidence["adv_i_checked_links"] = check_adv_i(SITE)
     evidence["adv_r_checked_links"] = check_adv_r(SITE)
     evidence["adv_q_checked_links"] = check_adv_q(SITE)
@@ -458,6 +520,7 @@ def main(report):
     check_dec(SITE)
     check_net(SITE)
     check_tep(SITE)
+    check_agg_t(SITE)
     check_adv_i(SITE)
     check_adv_r(SITE)
     check_adv_q(SITE)
