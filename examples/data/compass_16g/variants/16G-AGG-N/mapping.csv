@@ -1,0 +1,21 @@
+method,original_bus,represented_bus,injection_weight
+Full DC reference,A,A,1.000000
+Full DC reference,B,B,1.000000
+Full DC reference,C,C,1.000000
+Copperplate,A,System,1.000000
+Copperplate,B,System,1.000000
+Copperplate,C,System,1.000000
+Two zones: summed ratings,A,A,1.000000
+Two zones: summed ratings,B,BC,1.000000
+Two zones: summed ratings,C,BC,1.000000
+Two zones: calibrated limit,A,A,1.000000
+Two zones: calibrated limit,B,BC,1.000000
+Two zones: calibrated limit,C,BC,1.000000
+Kron: equivalent limit only,A,A,1.000000
+Kron: equivalent limit only,B,A,0.500000
+Kron: equivalent limit only,B,C,0.500000
+Kron: equivalent limit only,C,C,1.000000
+Kron: original limits,A,A,1.000000
+Kron: original limits,B,A,0.500000
+Kron: original limits,B,C,0.500000
+Kron: original limits,C,C,1.000000

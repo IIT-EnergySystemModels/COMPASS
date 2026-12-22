@@ -1,0 +1,27 @@
+{
+  "case_id": "16G-AGG-N",
+  "predecessor": "16G-NET",
+  "scope": "One-hour fixed lossless DC topology, continuous dispatch. No UC, losses, storage, expansion or N-1.",
+  "scenario": "WS003",
+  "load_level": "n019",
+  "duration_h": 1,
+  "zonal_calibration_B_share": "8/17",
+  "zonal_canonical_TTC_MW": "1428.000000",
+  "kron_canonical_TTC_MW": "1800.000000",
+  "tie_break": "Minimum hourly cost, then lexicographically smallest q_A and q_B; equal-cost generators by name.",
+  "source_sha256": {
+    "16G-NET/buses.csv": "a5b1caf927dfafeba0a00149b340f6417111cc93d93be7a49a36063e4549891e",
+    "16G-NET/asset_bus.csv": "a34a1591994e1b38196616f3a9d09dcb8cb3ec3eab48abefc298ac58a563ca68",
+    "16G-NET/lines.csv": "a7a4d8c95e52fea2c65c288b0ee0c0ac60e0e69fa9d7ff1131fb349fb1758fd8",
+    "16G-NET/system.csv": "cb7786346140961de3eb1af10fe8f50fd0f50da050ef3e79837e097e8dc872c0",
+    "16G-ED/generators.csv": "28eba592ec59ba2a35e98e31fb0b1f2b91b635fa63189001a8f09970ffc8e7d9",
+    "16G-ED/demand.csv": "5c98b1c0752ea0f5160f85bfde2728d62d2c554d989c7b6c263f0fd80bb92bb2"
+  },
+  "generated_sha256": {
+    "summary.csv": "b44eb721a61cee9b5f690da4f633c63f9e2b605728022fbed49889cdcbe9f846",
+    "flows.csv": "8adb707d97ee770b7ff09d404c6685638f49114dbac7f1c01396f61dcd6fdbac",
+    "dispatch.csv": "6140c2dff9a7a7835ae172654733b250d5288a2e96a4d5f34fd8f5eab381d9a0",
+    "mapping.csv": "527bac5d365dbd3817eebadada7f8d4d153e44cd7c17aa5f62abebc4f7e30a6e",
+    "equivalents.csv": "70954c673332acd82989d7311995ab60d259ff6b239b8e7f4dd9f7a14ab77e60"
+  }
+}

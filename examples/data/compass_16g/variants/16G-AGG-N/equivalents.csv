@@ -1,0 +1,8 @@
+method,line_or_corridor,q_A_coefficient,q_B_coefficient,symmetric_limit_MW,reactance_pu
+Two zones: summed ratings,A-BC,1,0,1900.000000,
+Two zones: calibrated limit,A-BC,1,0,1428.000000,
+Kron: equivalent limit only,A-C,1,0.5,1800.000000,0.066667
+Kron: original limits,A-C,1,0.5,,0.066667
+Kron: original limits,AB,0.333333,-0.333333,700.000000,
+Kron: original limits,AC,0.666667,0.333333,1200.000000,
+Kron: original limits,BC,0.333333,0.666667,800.000000,
