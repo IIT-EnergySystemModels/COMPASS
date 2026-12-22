@@ -3,13 +3,12 @@
 ## Scope and runtime policy
 
 The existing book chapter list and GitHub Pages URL remain unchanged.
-All 11 chapters are developed and merged through PR #26. The original ED
+All 11 chapters and the book-wide review are developed and merged through PR #27. The original ED
 pilot has been extended with paired Python/Julia validation for UC,
 stochastic UC, hydrothermal scheduling, GEP, decomposition, network models,
 TEP, multi-year investment and rolling horizon. Chapter 10 uses independent
 controlled reduction/replay checks rather than a new paired solver suite;
-11.3 is an overview. The final book-wide review and hosted Binder acceptance
-are tracked separately in the [master plan](COMPASS_consolidation_plan.md).
+11.3 is an overview. The final book-wide review passed CI and the author confirmed manual hosted Binder validation on 22 December 2026; see the [master plan](COMPASS_consolidation_plan.md) for remaining release housekeeping and the limits of the evidence.
 The ED-specific procedure below remains the input-change regression.
 
 The shared acceptance case selections and synthetic fixtures now live in
@@ -84,8 +83,7 @@ The disposable checkout runs three full HTML builds:
 The smoke check also verifies optimal/infeasible statuses, ED chapter
 navigation, bibliography/equation reference anchors in completed ED pages,
 and absence of unfinished placeholder comments in ED source. The full
-Quarto render covers all current chapters; incomplete chapters outside ED
-are intentionally not treated as finished. The script writes
+Quarto render covers all 11 complete chapters, including the chapter-organised bibliography and book-wide cross-reference checks. The script writes
 `render-evidence.json` to the GitHub run. The source-input change is
 temporary, is not committed, and must be run in a disposable checkout.
 
@@ -104,9 +102,18 @@ repository rules or protections were changed.
 
 **Step 10 decision (19 December 2026):** defer the Binder-compatible image
 check and independent hosted Binder sessions to the final book-wide review.
-The Binder workflow is manual-only until that review; the standard fresh
+The Binder workflow remains manually dispatched. The standard fresh
 Jupyter kernel, solver comparison and clean Quarto render checks continue
-for every chapter PR.
+for every PR.
+
+**First-version close-out (22 December 2026):** PR #27 and its post-merge
+main validation passed, including Pages deployment. The [main render job](https://github.com/IIT-EnergySystemModels/COMPASS/actions/runs/51084999479/job/157739759577)
+confirmed both fresh notebook kernels, 102 cited sources and 278 resolved
+cross-reference links. The restored clean render took 329.490 s after
+environment setup. Diego reported that manual Binder validation works.
+This is author-confirmed hosted functional acceptance, not a record of a
+separate repo2docker smoke run or a detailed per-language hosted-session log.
+The independent Binder container check remains available for additional assurance.
 
 The old environment installed the Python package named `julia`, which
 does not install a Julia runtime. `binder/environment.yml` specifies only the Binder bootstrap. Keeping all
